@@ -3,7 +3,7 @@
 <style>
 :root{--safe-top:86px;--safe-left:16px;--safe-right:204px;--safe-bottom:118px}
 *{box-sizing:border-box;font-family:Ubuntu,system-ui,sans-serif;-webkit-text-stroke:0}body{margin:0;background:#191919;overflow:hidden;color:#fff}
-canvas{display:block;width:100vw;height:100vh}
+#c{display:block;width:100vw;height:100vh}
 .out{-webkit-text-stroke:0;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
 #hud{position:fixed;inset:0;pointer-events:none}.box{pointer-events:auto}
 #res{position:absolute;top:10px;left:12px;font-size:18px;font-weight:700}.cyan{color:#59d7f2}.green{color:#62e05a}.yel{color:#ffd83d}
@@ -11,21 +11,21 @@ canvas{display:block;width:100vw;height:100vh}
 #board{position:absolute;top:16px;right:12px;background:#555;border:0;border-radius:6px;box-shadow:none;overflow:hidden;width:164px;max-width:44vw;min-height:170px}
 #board h3{margin:0;background:#35c759;padding:5px 8px;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows{padding:6px}#boardRows div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:3px 9px;font-size:12.5px;background:#ffe45e;color:#222;border-radius:8px;margin-bottom:4px;text-shadow:none;-webkit-text-stroke:0;paint-order:stroke fill}#boardRows .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows .score{text-align:right;font-variant-numeric:tabular-nums;min-width:38px}
 #menu{position:absolute;left:16px;bottom:16px;display:flex;gap:10px}
-button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px solid rgba(0,0,0,.35);box-shadow:none;background-image:none;border-radius:8px;padding:16px 20px;font-size:19px;font-weight:700;color:#fff;cursor:pointer;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
+button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px solid rgba(0,0,0,.19);box-shadow:none;background-image:none;border-radius:8px;padding:16px 20px;font-size:19px;font-weight:700;color:#fff;cursor:pointer;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
 #menu{align-items:flex-end;flex-wrap:nowrap}#menu button{border-width:5px;flex:none;width:92px;height:92px;padding:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap;border-radius:10px}#buildBtn{background:#ffe45e;box-shadow:none;background-image:none}#resBtn{background:#666}#menu button#thrBtn{background:#767c84;width:92px;height:42px;flex:0 0 92px;align-items:center;justify-content:center;text-align:center;font-size:14px}
-#panel{position:absolute;left:14px;bottom:92px;width:min(680px,94vw);max-height:70vh;overflow:auto;background:rgba(70,130,180,.97);border:5px solid rgba(0,0,0,.30);border-radius:10px;padding:12px;display:none}
-#panel.build{left:var(--safe-left);bottom:var(--safe-bottom);width:auto;max-width:94vw;max-height:none;overflow:visible;background:transparent;border:0;border-radius:0;padding:0;pointer-events:none}
+#panel{position:absolute;left:14px;bottom:92px;width:min(680px,94vw);max-height:70vh;overflow:auto;background:rgba(70,130,180,.97);border:5px solid rgba(0,0,0,.19);border-radius:10px;padding:12px;display:none}
+#panel.build{left:var(--safe-left);bottom:var(--safe-bottom);width:auto;max-width:94vw;max-height:none;overflow:visible;background:transparent!important;border:0;border-radius:0;padding:0;pointer-events:none}
 #panel.build button,#panel.build .card{pointer-events:auto}
 #panel.build .cards{max-width:min(620px,calc(94vw - 110px))}
 #panel.build .card{box-shadow:none}
 #panel.research{left:var(--safe-left);right:var(--safe-right);top:var(--safe-top);bottom:var(--safe-bottom);width:auto;max-height:none;background:#6fa8d8;padding:0;overflow:auto;z-index:3}
-.tabs{display:flex;gap:0;padding:12px 14px 10px;position:sticky;top:0;z-index:2;background:inherit}.tab{border:5px solid rgba(0,0,0,.30);border-bottom:5px solid rgba(0,0,0,.30);box-shadow:none;background-image:none;border-radius:8px 8px 0 0;padding:10px 22px;font-size:19px}
+.tabs{display:flex;gap:0;padding:12px 14px 10px;position:sticky;top:0;z-index:2;background:inherit}.tab{border:5px solid rgba(0,0,0,.19);border-bottom:5px solid rgba(0,0,0,.19);box-shadow:none;background-image:none;border-radius:8px 8px 0 0;padding:10px 22px;font-size:19px}
 .tab.on{background:#ffe45e;color:#fff;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}.tab.off{background:#4a86c5}
 .treeWrap{position:relative;width:1330px;height:700px;margin:4px auto 16px;transform-origin:top left}
 .treeWrap svg{position:absolute;inset:0;width:1330px;height:700px}
-.tcard{position:absolute;width:168px;height:auto;min-height:84px;border:4px solid rgba(0,0,0,.30);border-radius:8px;padding:7px 8px 34px;cursor:pointer;color:#fff;overflow:visible;box-shadow:none;background-image:none}
+.tcard{position:absolute;width:168px;height:auto;min-height:84px;border:4px solid rgba(0,0,0,.19);border-radius:8px;padding:7px 8px 34px;cursor:pointer;color:#fff;overflow:visible;box-shadow:none;background-image:none}
 .tcard .cost{position:absolute;top:7px;right:9px;font-size:14px;white-space:nowrap}.tcard b{font-size:15px;display:block;max-width:112px;line-height:1.1;overflow-wrap:break-word}
-.tcard .desc{font-size:11px;line-height:1.3;margin-top:4px;overflow:visible;overflow-wrap:break-word}.tcard .ico{position:absolute;left:8px;bottom:6px;width:24px;height:24px;border:2px solid rgba(0,0,0,.35);border-radius:5px;background:rgba(0,0,0,.18);text-align:center;font-size:16px;line-height:22px}
+.tcard .desc{font-size:11px;line-height:1.3;margin-top:4px;overflow:visible;overflow-wrap:break-word}.tcard .ico{position:absolute;left:8px;bottom:6px;width:24px;height:24px;border:2px solid rgba(0,0,0,.19);border-radius:5px;background:rgba(0,0,0,.18);text-align:center;font-size:16px;line-height:22px}
 .tcard .desc{margin-left:30px}.tcard.done{background:#f7c948;color:#fff}
 .tcard.lock{background:#767c84}.tcard.avail{box-shadow:none}.tcard.researching{background:#59b7e8}.tcard .prog{position:absolute;left:0;bottom:0;height:7px;background:#2f6fb2}
 .buildWrap{display:flex;flex-direction:column;gap:4px;align-items:flex-start;overflow:visible}.buildRow{display:flex;gap:16px;align-items:flex-end;height:92px;overflow:visible}.buildRow.open{margin:14px 0}.buildRow button{border-width:5px;flex:0 0 92px;width:92px;height:92px;padding:7px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap}.buildRow button.on{outline:4px solid #fff;outline-offset:2px;position:relative;z-index:6}
@@ -48,29 +48,29 @@ button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px 
 #menuBtn{display:none}
 .neg{color:#ff5252!important}
 .cats{display:flex;gap:6px;margin-bottom:10px}.cats button{padding:10px 14px;font-size:16px}
-.cards{display:flex;flex-wrap:wrap;gap:8px}.card{width:132px;min-height:112px;background:#59636f;border:5px solid rgba(0,0,0,.30);border-radius:8px;padding:8px;cursor:pointer;text-align:center}
-#panel.build .cards{gap:14px;margin-left:0;flex-wrap:nowrap;overflow:visible}#panel.build .card{flex:0 0 92px;position:relative;width:92px;height:92px;min-height:92px;border:5px solid rgba(0,0,0,.30);box-shadow:none;border-radius:6px;padding:4px;overflow:visible}
+.cards{display:flex;flex-wrap:wrap;gap:8px}.card{width:132px;min-height:112px;background:#59636f;border:5px solid rgba(0,0,0,.19);border-radius:8px;padding:8px;cursor:pointer;text-align:center}
+#panel.build .cards{gap:14px;margin-left:0;flex-wrap:nowrap;overflow:visible}#panel.build .card{flex:0 0 92px;position:relative;width:92px;height:92px;min-height:92px;border:5px solid rgba(0,0,0,.19);box-shadow:none;border-radius:6px;padding:4px;overflow:visible}
 #panel.build .card .cost{position:absolute;left:0;top:-18px;max-width:92px;font-size:12px;line-height:14px;pointer-events:none;white-space:nowrap;overflow:hidden}
 #panel.build .card .energy{position:absolute;left:0;bottom:-18px;max-width:92px;font-size:12px;line-height:14px;pointer-events:none;white-space:nowrap;overflow:hidden}
 #panel.build .card b{position:absolute;left:4px;right:4px;bottom:3px;font-size:11px;line-height:1.05;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #panel.build .card .icon{font-size:30px;line-height:46px}
 #panel.build .card .lockTxt{position:absolute;left:3px;right:3px;top:24px;font-size:10px;line-height:1.1;max-height:30px;overflow:hidden;overflow-wrap:break-word;background:rgba(60,70,82,.55);border-radius:4px;padding:1px 2px}
 .card.sel{outline:4px solid #fff;outline-offset:2px;position:relative;z-index:6}.card.lock{opacity:.45}.card b{display:block}.icon{font-size:34px;line-height:1.2}
-.tech{position:relative;display:inline-block;width:150px;min-height:92px;margin:18px 24px;background:#59636f;border:5px solid rgba(0,0,0,.30);border-radius:8px;padding:8px;cursor:pointer;vertical-align:top}
+.tech{position:relative;display:inline-block;width:150px;min-height:92px;margin:18px 24px;background:#59636f;border:5px solid rgba(0,0,0,.19);border-radius:8px;padding:8px;cursor:pointer;vertical-align:top}
 .tech.done{background:#ffe45e;color:#fff}.tech.avail{background:#3d9be9}.tech.lock{opacity:.5}
 #bars{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;width:min(360px,42vw);text-align:center}
 .bar{height:16px;border:0;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.14);margin:5px auto 0;position:relative}#fuel{width:78%;height:13px}#hp{width:100%;height:18px}
 .bar i{display:block;height:100%}.bar span{position:absolute;inset:0;font-size:12px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
 #fuel i{background:#ff6b6b}#hp i{background:#35c759}
-#join{position:absolute;top:90px;left:16px;background:rgba(45,52,61,.92);padding:10px;border-radius:8px;border:5px solid rgba(0,0,0,.30)}
+#join{position:absolute;top:90px;left:16px;background:rgba(45,52,61,.92);padding:10px;border-radius:8px;border:5px solid rgba(0,0,0,.19)}
 input{font:700 16px Ubuntu;padding:8px;border-radius:6px;border:3px solid #454c54;width:130px;background:#2b333d;color:#fff}
 #join button{padding:8px 12px;font-size:15px;background:#35c759}
-#thr{position:absolute;left:var(--safe-left);bottom:var(--safe-bottom);z-index:3;width:250px;height:250px;background:#c92a2a;border:5px solid rgba(0,0,0,.30);border-radius:10px;display:none;text-align:center;padding-top:8px}
+#thr{position:absolute;left:var(--safe-left);bottom:var(--safe-bottom);z-index:3;width:250px;height:250px;background:#c92a2a;border:5px solid rgba(0,0,0,.19);border-radius:10px;display:none;text-align:center;padding-top:8px}
 #thrPad{width:190px;height:190px;margin:8px auto;border:3px solid #fff;border-radius:50%;position:relative;cursor:crosshair;background:radial-gradient(circle,transparent 30%,rgba(255,255,255,.25) 31%,transparent 32%,transparent 60%,rgba(255,255,255,.25) 61%,transparent 62%)}
 #thrArrow{position:absolute;left:50%;top:50%;width:4px;height:0;background:#fff;transform-origin:bottom center}
-#destroyBox{position:absolute;display:none;transform:translateX(-50%);background:#e5484d;border:4px solid rgba(0,0,0,.30);border-radius:8px;padding:12px 34px;font-size:19px;font-weight:700;pointer-events:none;z-index:6}#msg{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:18px;max-width:min(560px,52vw);z-index:7;pointer-events:none;text-align:center;overflow-wrap:break-word}#dem{align-self:flex-start;margin-left:96px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:center;pointer-events:auto}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:54px;height:54px;display:block;margin:5px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
+#destroyBox{position:absolute;display:none;transform:translateX(-50%);background:#e5484d;border:4px solid rgba(0,0,0,.19);border-radius:8px;padding:12px 34px;font-size:19px;font-weight:700;pointer-events:none;z-index:6}#msg{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:18px;max-width:min(560px,52vw);z-index:7;pointer-events:none;text-align:center;overflow-wrap:break-word}#dem{align-self:flex-start;margin-left:96px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:center;pointer-events:auto}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:54px;height:54px;display:block;margin:5px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}.shake{animation:shake .55s ease-in-out 3}#converter{position:absolute;left:50%;transform:translateX(-50%);bottom:92px;z-index:3;width:min(420px,55vw);display:none;text-align:center;font-size:14px}#converter .bar{height:18px}#converter i{background:#9b59d0}
-#roomBar{position:absolute;top:40px;left:12px;display:flex;gap:4px;align-items:center;pointer-events:auto;z-index:4}#roomBar .roomCode{background:rgba(45,52,61,.92);border:3px solid rgba(0,0,0,.30);border-radius:8px;padding:6px 9px;font-size:13px;white-space:nowrap}#roomBar button{padding:6px 9px;font-size:13px;border-width:3px;border-radius:8px}#roomBar input{width:82px;padding:6px 7px;font-size:13px;text-transform:uppercase}#roomCopy{background:#2f9be8}
+#roomBar{position:absolute;top:40px;left:12px;display:flex;gap:4px;align-items:center;pointer-events:auto;z-index:4}#roomBar .roomCode{background:rgba(45,52,61,.92);border:3px solid rgba(0,0,0,.19);border-radius:8px;padding:6px 9px;font-size:13px;white-space:nowrap}#roomBar button{padding:6px 9px;font-size:13px;border-width:3px;border-radius:8px}#roomBar input{width:82px;padding:6px 7px;font-size:13px;text-transform:uppercase}#roomCopy{background:#2f9be8}
 @media(max-width:700px){:root{--safe-right:16px;--safe-top:92px}#board{display:none}#sys{font-size:19px}#bars{width:42vw}button{padding:12px}}
 </style></head><body>
 <canvas id=c></canvas>
@@ -95,7 +95,7 @@ const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{l
 for(let i=0;i<=220;i++){let a=i/220*6.283,r=r1+Math.sin(a*7)*18;let x=Math.cos(a)*r,y=Math.sin(a)*r;i?g.lineTo(x,y):g.moveTo(x,y)}
 for(let i=220;i>=0;i--){let a=i/220*6.283,r=r0+Math.sin(a*7)*18;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
 g.closePath();let bg=g.createRadialGradient(0,0,r0,0,0,r1);bg.addColorStop(0,'rgba(24,92,46,0)');bg.addColorStop(.32,'rgba(24,92,46,.20)');bg.addColorStop(.68,'rgba(24,92,46,.20)');bg.addColorStop(1,'rgba(24,92,46,0)');g.fillStyle=bg;g.fill()}}
-const fogCv=document.createElement('canvas');fogCv.width=fogCv.height=512;{let g=fogCv.getContext('2d');let gr=g.createRadialGradient(256,256,170,256,256,256);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.78,'rgba(0,0,0,.04)');gr.addColorStop(.94,'rgba(0,0,0,.30)');gr.addColorStop(1,'rgba(0,0,0,.52)');g.fillStyle=gr;g.beginPath();g.arc(256,256,256,0,Math.PI*2);g.fill()}
+const fogCv=document.createElement('canvas');fogCv.width=fogCv.height=512;{let g=fogCv.getContext('2d');let gr=g.createRadialGradient(256,256,170,256,256,256);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.78,'rgba(0,0,0,.04)');gr.addColorStop(.94,'rgba(0,0,0,.19)');gr.addColorStop(1,'rgba(0,0,0,.52)');g.fillStyle=gr;g.beginPath();g.arc(256,256,256,0,Math.PI*2);g.fill()}
 
 // ===== Sprite atlas: simple polygonish m28 sprites, pre-rendered once (FPS) =====
 const ATLAS=document.createElement('canvas');ATLAS.width=1024;ATLAS.height=1024;
@@ -106,7 +106,7 @@ function drawSpr(name,x,y,size,rot=0){let s=SPR[name];if(!s)return;ctx.save();ct
  ctx.drawImage(ATLAS,s.x,s.y,128,128,-size/2,-size/2,size,size);ctx.restore()}
 const OL='#222222';
 // m28 stroke: only slightly darker shade of the fill/core colour, never near-black
-function shade(hex,f=.68){let n=parseInt(hex.slice(1),16);let r=((n>>16)&255)*f|0,g=((n>>8)&255)*f|0,b=(n&255)*f|0;return `rgb(${r},${g},${b})`}
+function shade(hex,f=.81){let n=parseInt(hex.slice(1),16);let r=((n>>16)&255)*f|0,g=((n>>8)&255)*f|0,b=(n&255)*f|0;return `rgb(${r},${g},${b})`}
 const DARKSTROKE=new Set([OL,'#33200f','#2e3338','#1e5631','#b35c00','#1e7a3a']);
 function P(g,fill,fn,lw=4,stroke=OL){g.beginPath();fn(g);g.closePath();g.fillStyle=fill;g.fill();g.lineWidth=Math.min(lw,4);g.strokeStyle=(DARKSTROKE.has(stroke)&&fill[0]==='#')?shade(fill):stroke;g.stroke()}
 function circ(g,fill,x,y,r,lw=4,stroke=OL){P(g,fill,c=>c.arc(x,y,r,0,6.29),lw,stroke)}
@@ -119,7 +119,7 @@ function planetSpr(dmg){return g=>{let blobs=[[-42,-24,20],[-8,-40,15],[36,-30,1
  // segmented rim: stroke colour follows patch touching the edge (Muse visual)
  g.lineWidth=7;for(let i=0;i<64;i++){let a0=i/64*Math.PI*2,a1=(i+1.02)/64*Math.PI*2,am=(a0+a1)/2,x=Math.cos(am)*54,y=Math.sin(am)*54;
   let blue=blobs.some(b=>((x-b[0])/b[2])**2+((y-b[1])/(b[2]*.78))**2<1);
-  g.strokeStyle=dmg?(blue?'#b97a7a':'#7a4a2a'):(blue?'#2f7fb8':'#1e7a3a');
+  g.strokeStyle=dmg?(blue?'#b08282':'#895e40'):(blue?'#5a9ecb':'#319744');
   g.beginPath();g.arc(0,0,55,a0,a1);g.stroke()}}}
 sprite('planet',planetSpr(false));sprite('planetDmg',planetSpr(true));
 // sun with spots
@@ -153,7 +153,7 @@ function rrect(g,fill,x,y,w,h,r,lw=4){P(g,fill,c=>{c.moveTo(x+r,y);c.lineTo(x+w-
 function baseBar(g,fill='#7d8b96',w=84){rrect(g,fill,-w/2,36,w,14,6,4)}
 sprite('b1',g=>{ // lab: smooth dome, mirrored iron-net meridians
  P(g,'#b8ccd4',c=>{c.arc(0,36,40,Math.PI,0)});
- g.lineWidth=4;g.strokeStyle=shade('#b8ccd4',.62);
+ g.lineWidth=4;g.strokeStyle=shade('#b8ccd4',.78);
  [-22,0,22].forEach(x=>{g.beginPath();g.moveTo(x,36);
   g.quadraticCurveTo(x*1.18,2,x*.3,36-Math.sqrt(Math.max(0,1600-(x*.3)**2))+3);g.stroke()});
  g.beginPath();g.arc(0,36,40,Math.PI*1.18,Math.PI*1.82);g.stroke();
@@ -166,7 +166,7 @@ function extractor(g,u){let f=u?'#7a68a8':'#a86a38',d=u?'#9fd4e8':'#c3ccd4';
  rrect(g,f,-30,-50,60,16,7,4); // top beam
  // central symmetrical drill: smooth cone
  P(g,d,c=>{c.moveTo(-24,-34);c.quadraticCurveTo(-20,8,0,50);c.quadraticCurveTo(20,8,24,-34)});
- g.lineWidth=4;g.strokeStyle=shade(d,.62);
+ g.lineWidth=4;g.strokeStyle=shade(d,.78);
  [[-20,-12,20,-12],[-14,10,14,10]].forEach(l=>{g.beginPath();g.moveTo(l[0],l[1]);
   g.quadraticCurveTo(0,l[1]+7,l[2],l[3]);g.stroke()})}
 sprite('b2',g=>extractor(g,false));sprite('b3',g=>extractor(g,true));
@@ -178,7 +178,7 @@ sprite('b4',g=>{ // condenser: symmetrical vessel + droplet
   c.quadraticCurveTo(30,14,26,38);c.quadraticCurveTo(24,48,12,48);
   c.lineTo(-12,48);c.quadraticCurveTo(-24,48,-26,38);
   c.quadraticCurveTo(-30,14,-18,-12)},4);
- g.lineWidth=4;g.strokeStyle=shade('#35c759',.6);
+ g.lineWidth=4;g.strokeStyle=shade('#35c759',.78);
  g.beginPath();g.moveTo(-24,16);g.quadraticCurveTo(0,26,24,16);g.stroke()});
 function converter(g,q){ // smooth rings + symmetrical diamond
  circ(g,q?'#6c3fb8':'#8e6cc8',0,0,46,4);
@@ -316,7 +316,7 @@ function fitFonts(root){(root||document).querySelectorAll('.fit').forEach(el=>{
  while(size>8&&guard++<24&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)){
   size-=.5;el.style.fontSize=size+'px'}})}
 function renderPanel(){let p=document.getElementById('panel');if(!panelMode){p.style.display='none';return}p.style.display='block';
-if(panelMode==='build'){p.className='box build';p.innerHTML='<div class=buildWrap>'+["Combat","Energy","Resources","Tech"].map(c=>`<div class="buildRow${cat===c?' open':''}"><button data-cat="${c}" class="fit ${cat===c?'on':''}" style="background:${BLD.some(b=>b[2]===c&&(!b[6]||me.tech.has(b[6])))?CATCOL[c]:'#767c84'}">${c}</button>${cat===c?'<div class=cards>'+(BLD.filter(b=>b[2]===c&&(!b[6]||me.tech.has(b[6]))).length?BLD.filter(b=>b[2]===c&&(!b[6]||me.tech.has(b[6]))).map(b=>`<div class="card ${selBuild===b[0]?'sel':''}" data-b="${b[0]}" style="background:${CATCOL[c]}" title="${b[0]===14?'Battery: stores surplus energy (2000mAs each; deficit -10/s lasts 200s), covers energy deficit at full efficiency until empty; cost 100 minerals + 50 gas, uses a slot, no generation':b[0]===5?'Mass Converter: consumes gas + energy, grows mass/slots and heals; progress bar shows next slot':b[1]}"><span class="cost out fit" style="${me.min<b[3]||me.gas<b[4]?'color:#ff9a9a':''}"><span class=cyan>●</span>${b[3]}${b[4]?` <span class=green>●</span>${b[4]}`:''}</span><canvas class=cardSpr width=128 height=128 data-spr="b${b[0]}"></canvas><b class="out fit">${b[1]}</b><span class="energy out fit"><span class=yel>⚡</span>${b[5]>0?'+':''}${b[5]}/s</span></div>`).join(''):'<span class="out" style="align-self:center">No unlocked buildings — research required</span>')+'</div>':''}</div>`).join('')+'</div>';
+if(panelMode==='build'){p.className='box build';p.style.background='transparent';p.innerHTML='<div class=buildWrap>'+["Combat","Energy","Resources","Tech"].map(c=>`<div class="buildRow${cat===c?' open':''}"><button data-cat="${c}" class="fit ${cat===c?'on':''}" style="background:${BLD.some(b=>b[2]===c&&(!b[6]||me.tech.has(b[6])))?CATCOL[c]:'#767c84'}">${c}</button>${cat===c?'<div class=cards>'+(BLD.filter(b=>b[2]===c&&(!b[6]||me.tech.has(b[6]))).length?BLD.filter(b=>b[2]===c&&(!b[6]||me.tech.has(b[6]))).map(b=>`<div class="card ${selBuild===b[0]?'sel':''}" data-b="${b[0]}" style="background:${CATCOL[c]}" title="${b[0]===14?'Battery: stores surplus energy (2000mAs each; deficit -10/s lasts 200s), covers energy deficit at full efficiency until empty; cost 100 minerals + 50 gas, uses a slot, no generation':b[0]===5?'Mass Converter: consumes gas + energy, grows mass/slots and heals; progress bar shows next slot':b[1]}"><span class="cost out fit" style="${me.min<b[3]||me.gas<b[4]?'color:#ff9a9a':''}"><span class=cyan>●</span>${b[3]}${b[4]?` <span class=green>●</span>${b[4]}`:''}</span><canvas class=cardSpr width=128 height=128 data-spr="b${b[0]}"></canvas><b class="out fit">${b[1]}</b><span class="energy out fit"><span class=yel>⚡</span>${b[5]>0?'+':''}${b[5]}/s</span></div>`).join(''):'<span class="out" style="align-self:center">No unlocked buildings — research required</span>')+'</div>':''}</div>`).join('')+'</div>';
 p.querySelectorAll('[data-cat]').forEach(e=>e.onclick=()=>{cat=e.dataset.cat;renderPanel()});
 p.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{let id=+e.dataset.b;if(selSlot!==null&&!me.slots[selSlot])buildNow(id,selSlot);else{selBuild=id;renderPanel()}});
 fitFonts(p);paintCardSprites(p);
@@ -332,13 +332,13 @@ ${ups.map(o=>{let t=BLDMAP[UPGRADE[o.id]];return `<div class=card draggable=true
 <div style="flex:1;text-align:center;padding:22px">
 <h2 class=out style="margin:4px 0 30px">Choose a building to upgrade</h2>
 <div style="display:flex;justify-content:center;align-items:center;gap:26px">
-<div id=upgFrom style="width:170px;height:170px;border-radius:14px;background:#fff3b0;display:flex;align-items:center;justify-content:center">${from?`<canvas width=128 height=128 data-spr="b${from[0]}"></canvas>`:''}</div>
+<div id=upgFrom style="width:170px;height:170px;padding:14px;overflow:hidden;border-radius:14px;background:#fff3b0;display:flex;align-items:center;justify-content:center">${from?`<canvas width=256 height=256 style="width:100%;height:100%;object-fit:contain" data-spr="b${from[0]}"></canvas>`:''}</div>
 <div style="font-size:54px;color:#fff3b0" class=out>➜</div>
-<div id=upgTo title="${to?to[1]+': '+to[3]+' minerals'+(to[4]?' + '+to[4]+' gas':''):''}" style="width:170px;height:170px;border-radius:14px;background:#fff3b0;display:flex;align-items:center;justify-content:center">${to?`<canvas width=128 height=128 data-spr="b${to[0]}"></canvas>`:''}</div>
+<div id=upgTo title="${to?to[1]+': '+to[3]+' minerals'+(to[4]?' + '+to[4]+' gas':''):''}" style="width:170px;height:170px;padding:14px;overflow:hidden;border-radius:14px;background:#fff3b0;display:flex;align-items:center;justify-content:center">${to?`<canvas width=256 height=256 style="width:100%;height:100%;object-fit:contain" data-spr="b${to[0]}"></canvas>`:''}</div>
 </div>
 <button id=doUpgrade ${sel&&afford?'':'disabled'} title="${to?to[3]+' minerals'+(to[4]?' + '+to[4]+' gas':''):''}" style="margin-top:34px;padding:10px 30px;font-size:16px;text-align:center;background:${sel&&afford?'#2f9be8':'#767c84'};opacity:${sel&&afford?1:.7}">Upgrade</button>
 <div class=out style="margin-top:26px;font-size:17px">Choose upgrade</div>
-${to?`<div id=chooseUpg title="${to[1]}: ${to[3]} minerals${to[4]?' + '+to[4]+' gas':''}" style="width:92px;height:92px;margin:12px auto 0;position:relative;cursor:pointer;border-radius:8px;background:${CATCOL[to[2]]};border:4px solid rgba(0,0,0,.30)"><canvas class=cardSpr width=128 height=128 data-spr="b${to[0]}"></canvas><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11px;text-align:center">${to[1]}</b></div>`:''}
+${to?`<div id=chooseUpg title="${to[1]}: ${to[3]} minerals${to[4]?' + '+to[4]+' gas':''}" style="width:92px;height:92px;margin:12px auto 0;position:relative;cursor:pointer;border-radius:8px;background:${CATCOL[to[2]]};border:4px solid rgba(0,0,0,.19)"><canvas class=cardSpr width=128 height=128 data-spr="b${to[0]}"></canvas><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11px;text-align:center">${to[1]}</b></div>`:''}
 <div class=out style="margin-top:22px;font-size:13px">You can only choose one upgrade path for each building</div>
 </div></div>`;
 document.getElementById('tabRes').onclick=()=>{panelTab='research';renderPanel()};
