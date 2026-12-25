@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-smooth';
+const BUILD='2026-12-26-proto8-respawn';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
@@ -79,7 +79,7 @@ function extrapolated(v,now){
 }
 function cleanSlots(v){return Array.isArray(v)?v.slice(0,MAX_SLOTS).map(x=>{x=+x|0;return x>=0&&x<=20?x:0}):Array(5).fill(0)}
 function cleanTech(v){return Array.isArray(v)?[...new Set(v.map(x=>+x|0).filter(x=>x>=1&&x<=16))].slice(0,16):[]}
-function respawnFixedTech(deathSlots){deathSlots=deathSlots|0;return deathSlots>=13?[1,2]:deathSlots>=10?[1]:[]} // death >=10 slots (Mass>=7) Mass Conversion, >=13 slots (Mass>=19.9) + Gas Condensation; derived from death slots, client tech list ignored
+function respawnFixedTech(deathSlots){deathSlots=deathSlots|0;return deathSlots>=13?[1,2,10,16]:deathSlots>=10?[1,2]:[]} // death >=10 Mass+Gas, >=13 +Thrusters+Fuel Collection; derived from death slots, client tech list ignored
 function respawnSlotsFor(d){d=Math.max(5,Math.min(MAX_SLOTS,d|0||5));return d>=15?9:5+Math.round((d-5)/3)} // death5-15 -> 5,5,6,6,6,7,7,7,8,8,9
 function respawnRetainedMass(pre,d){let rs=respawnSlotsFor(d),floor=SLOT_MASS[rs-5],cap=Math.max(floor,Math.min(4,(SLOT_MASS[rs-4]??4)-.01));return Math.max(floor,Math.min(cap,(pre||0)*.45))} // exactly formula slots; cap 4.6 only death15->9
 function isDefaultName(n){return /^Commander(\s+\d+)?$/i.test(cleanName(n))}
