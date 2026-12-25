@@ -1,0 +1,15 @@
+name = "planetar-api"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Existing Durable Object namespace (SQLite-backed class Room; schema is
+# created in worker.js: room_meta / players / events).
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
