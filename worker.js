@@ -1,4 +1,5 @@
-const BUILD='2026-12-25-audit3-phase1b';
+const BUILD='2026-12-25-phase1b-audit3';
+const PROTO_VER=2,MIN_PROTO_VER=2;
 const MAX_REAL=12,MU=1152000,ACTIVE_MS=15000,RESTORE_MS=120000,BELT_R=1650,BELT_W=260;
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 function spawnFor(index,others,seed=0){
@@ -31,7 +32,7 @@ function energyEffOf(slots){
 function publicPlayer(v){
  return{id:v.id,name:v.name,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
   hp:v.hp,slots:v.slots,bldHp:v.bldHp,min:v.min,gas:v.gas,tech:v.tech,mass:v.mass,
-  fuel:v.fuel,research:v.research,researchLeft:v.researchLeft,score:scoreOf(v)};
+  fuel:v.fuel,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,score:scoreOf(v)};
 }
 function extrapolated(v,now){
  let age=Math.min(15,Math.max(0,(now-v.t)/1000));
@@ -54,6 +55,7 @@ function extrapolated(v,now){
 }
 function cleanSlots(v){return Array.isArray(v)?v.slice(0,12).map(x=>{x=+x|0;return x>=0&&x<=20?x:0}):Array(5).fill(0)}
 function cleanTech(v){return Array.isArray(v)?[...new Set(v.map(x=>+x|0).filter(x=>x>=1&&x<=16))].slice(0,16):[]}
+function isDefaultName(n){return /^Commander(\s+\d+)?$/i.test(cleanName(n))}
 function cleanName(v){return String(v||'Commander').replace(/[<>&"'\\]/g,'').trim().slice(0,32)||'Commander'}
 function stateFromPayload(p){
  const slots=cleanSlots(p.slots);
@@ -87,8 +89,8 @@ function freshBot(name,a,r){
 }
 const EVENT_RULES={
  bullet:{cap:25,slots:[10,11],range:820},mg:{cap:15,slots:[11],range:820},
- laser:{cap:35,slots:[12],range:870},rocket:{cap:120,slots:[20],range:1350},
- sat:{cap:80,slots:[19],range:1600},collision:{cap:120,slots:null,range:null}}; // collision range = sum of planet radii + margin, computed per pair
+ laser:{cap:35,slots:[12],range:870},rocket:{cap:120,slots:[20],range:1800},
+ sat:{cap:80,slots:[19],range:1600},collision:{cap:120,slots:null,range:320}}; // collision range = sum of planet radii + margin, computed per pair
 function normalizeSrc(src){
  src=String(src||'').toLowerCase();
  if(src.includes('collision'))return'collision';
@@ -143,7 +145,7 @@ export class Room{
    try{
     let s=JSON.parse(row.state_json);
     let p={...s,id:row.id,name:row.name,spawnIndex:row.spawn_idx,t:row.last_seen,
-     session:row.session,seq:row.seq,tokenHash:row.token_hash,
+     session:row.session,seq:row.seq,tokenHash:row.token_hash,joinedAt:s.joinedAt||row.last_seen,
      leftAt:row.left_at||0,closedSession:row.left_at?row.session:''};
     p.score=scoreOf(p);this.players.set(p.id,p);
     this.respawns.set(p.id,row.respawn_cnt||0);
@@ -317,9 +319,9 @@ export class Room{
   let taken=new Set([...this.players.values()]
    .filter(v=>v.id!==selfId&&now-v.t<=ACTIVE_MS&&!v.leftAt).map(v=>v.name));
   if(!taken.has(base))return base;
-  let m=base.match(/^(.*?)\s*(\d+)$/),stem=m?m[1]:base,n=m?+m[2]+1:2;
-  while(taken.has(stem+' '+n))n++;
-  return stem+' '+n;
+  let m=base.match(/^(.*?)\s+(\d+)$/),stem=(m&&m[1])?m[1]:base,n=(m&&m[1])?+m[2]+1:2;
+  while(true){let suffix=' '+n,cand=stem.slice(0,32-suffix.length).trimEnd()+suffix;
+   if(!taken.has(cand))return cand;n++}
  }
  bucket(key,now,limit,amount){
   let b=this.rate.get(key);
@@ -347,7 +349,7 @@ export class Room{
    let a=extrapolated(attacker,now),t=extrapolated(target,now);
    let dist=Math.hypot(a.x-t.x,a.y-t.y);
    // Collision: planets must actually be touching (radii grow with mass).
-   let range=src==='collision'?radiusOf(attacker)+radiusOf(target)+30:rule.range;
+   let range=src==='collision'?Math.max(rule.range,radiusOf(attacker)+radiusOf(target)+30):rule.range;
    if(dist>range){drop('range');continue}
    let hx=clamp(ev.hx,-4000,4000,t.x),hy=clamp(ev.hy,-4000,4000,t.y);
    let impactMax=src==='collision'?radiusOf(target)+70:200;
@@ -374,7 +376,7 @@ export class Room{
  snapshot(now,selfId=null,extra={}){
   let players=this.active(now).map(v=>extrapolated(v,now));
   let self=selfId&&this.players.has(selfId)?extrapolated(this.players.get(selfId),now):null;
-  let host=this.active(now).sort((a,b)=>a.spawnIndex-b.spawnIndex)[0];
+  let host=this.active(now).sort((a,b)=>(a.joinedAt||a.t)-(b.joinedAt||b.t)||a.id.localeCompare(b.id))[0];
   return{build:BUILD,cap:MAX_REAL,realCount:players.length,hostId:host?host.id:null,
    you:self?{...self}:null,bots:this.bots.map(b=>({...b,score:scoreOf(b)})),
    players,serverTime:now,...extra};
@@ -425,14 +427,17 @@ export class Room{
   let prevSession=String(p.prevSession||'').slice(0,64);
   // BUILD parity handshake: mismatched client build is rejected explicitly
   // (leave always allowed so old tabs can still terminate cleanly).
-  if(!p.leave&&p.build&&p.build!==BUILD){
-   this.log('build_mismatch',{clientBuild:String(p.build).slice(0,40),sessTag:sessTag(session)});
-   return{status:409,body:{build:BUILD,updateRequired:true,players:[],bots:[],events:[]}};
+  let clientBuild=String(p.clientBuild||p.build||'').slice(0,64);
+  let clientProto=p.proto===undefined?null:+p.proto;
+  if(!p.leave&&clientProto!==null&&Number.isFinite(clientProto)&&clientProto<MIN_PROTO_VER){
+   this.log('proto_mismatch',{clientProto,sessTag:sessTag(session)});
+   return{status:426,body:{error:'upgrade_required',reloadRequired:true,build:BUILD,proto:PROTO_VER,minProto:MIN_PROTO_VER,players:[],bots:[],events:[]}};
   }
+  let updateAvailable=!!clientBuild&&clientBuild!==BUILD;
   let seq=Math.max(0,Math.floor(+p.seq||0));
   if(!session){
    this.log('auth_fail',{reason:'missing_session'});
-   return{status:400,body:{error:'missing_session',authFail:true}};
+   return{status:400,body:{error:'missing_session',build:BUILD}};
   }
   let suppliedId=String(p.id||'').slice(0,40);
   if(!p.leave&&(this.closedSessions.has(suppliedId+'\0'+session)||this.closedSessions.has('\0'+session))){
@@ -441,6 +446,7 @@ export class Room{
     stale:true,events:[]})};
   }
   let existing=suppliedId?this.players.get(suppliedId):null;
+  let wakeAge=existing?Math.max(0,(now-existing.t)/1000):0;
   // prevSession atomic terminate: reconnect hello carries the previous
   // session; close it (all its sockets) in the same request that restores,
   // so no leave tombstone can reject the restore and no zombie socket lives.
@@ -460,8 +466,8 @@ export class Room{
   if(p.leave&&!suppliedId){
    this.recordClosed('\0'+session,now+RESTORE_MS);
    this.closeSocketsFor('',session,1000);
-   let zombie=[...this.players.values()].find(v=>v.session===session);
-   if(zombie){
+   let zombies=[...this.players.values()].filter(v=>v.session===session);
+   for(let zombie of zombies){
     if(p.terminate){this.players.delete(zombie.id);this.respawns.delete(zombie.id);
      this.dirty.add(zombie.id);this.log('terminate',{id:zombie.id,seq,sessTag:sessTag(session),activeN:this.active(now).length})}
     else{zombie.leftAt=now;zombie.closedSession=session;
@@ -477,7 +483,7 @@ export class Room{
    if(!existing||!token||!existing.tokenHash||
       !constEq(await sha256Hex(token),existing.tokenHash)||existing.session!==session){
     this.stats.authFail++;this.log('auth_fail',{id:suppliedId,reason:'leave'});
-    return{status:403,body:{error:'auth_fail',authFail:true}};
+    return{status:403,body:{error:'auth_fail',authFail:true,reason:'leave',build:BUILD}};
    }
    this.recordClosed(existing.id+'\0'+session,now+RESTORE_MS);
    this.closeSocketsFor(existing.id,session,1000); // session leave closes ALL its sockets
@@ -503,11 +509,11 @@ export class Room{
   if(existing){
    if(!token||!existing.tokenHash||!constEq(await sha256Hex(token),existing.tokenHash)){
     this.stats.authFail++;this.log('auth_fail',{id:suppliedId,reason:existing.tokenHash?'token':'legacy_no_token'});
-    return{status:403,body:{error:'auth_fail',authFail:true,resetIdentity:true}};
+    return{status:403,body:{error:'auth_fail',authFail:true,reason:existing&&existing.tokenHash?'token':'legacy_no_token',resetIdentity:true,build:BUILD}};
    }
   }else if(!p.join){
    this.stats.authFail++;this.log('auth_fail',{id:suppliedId,reason:'unknown_nonjoin'});
-   return{status:403,body:{error:'auth_fail',authFail:true,resetIdentity:true}};
+   return{status:403,body:{error:'auth_fail',authFail:true,reason:'unknown_nonjoin',resetIdentity:true,build:BUILD}};
   }
 
   if(existing&&p.join&&existing.closedSession&&session===existing.closedSession){
@@ -553,16 +559,16 @@ export class Room{
    let holder=this.active(now).find(v=>v.id!==(existing?existing.id:'')&&v.name===wantedName);
    if(holder){
     this.log('name_taken',{id:existing?existing.id:'',sessTag:sessTag(session)});
-    return{status:409,body:{build:BUILD,nameTaken:true,name:wantedName,players:[],bots:[],events:[]}};
+    return{status:409,body:{build:BUILD,nameTaken:true,nameInUse:true,name:wantedName,players:[],bots:[],events:[]}};
    }
   }
-  let spawn=null,restore=null,accepted=[];
+  let spawn=null,restore=null,accepted=[],renamedFrom='';
   if(isNew){
    id=randomId();
    while(this.players.has(id))id=randomId();
    issuedToken=randomToken();
    existing={id,tokenHash:await sha256Hex(issuedToken),session,seq:0,spawnIndex:0,
-    name:'Commander',t:now,leftAt:0,closedSession:'',...stateFromPayload(p)};
+    name:'Commander',t:now,joinedAt:now,leftAt:0,closedSession:'',...stateFromPayload(p)};
    this.players.set(id,existing);
   }
 
@@ -577,8 +583,11 @@ export class Room{
    let ex=extrapolated(existing,now);
    Object.assign(existing,{x:ex.x,y:ex.y,vx:ex.vx,vy:ex.vy,hp:ex.hp,min:ex.min,
     gas:ex.gas,fuel:ex.fuel,researchLeft:ex.researchLeft});
+   let oldRestoreName=existing.name;
    if(p.nameDirty&&p.name)existing.name=this.uniqueName(p.name,id,now);
    else existing.name=this.uniqueName(existing.name,id,now);
+   if(existing.name!==oldRestoreName){renamedFrom=oldRestoreName;
+    this.log('rename',{id,seq,cause:p.nameDirty?'dirty_collision':'restore_collision'})}
    existing.t=now;existing.session=session;existing.seq=seq;
    existing.leftAt=0;existing.closedSession='';
    restore={...extrapolated(existing,now),index:idx,name:existing.name};
@@ -604,8 +613,8 @@ export class Room{
   this.flushSql(!!(isNew||p.join||p.respawn));
   await this.scheduleAlarm(now);
   let out=this.snapshot(now,id,{spawn,restore,replaced:false,stale:false,
-   events:this.eventsFor(id,now),
-   ...(issuedToken?{authToken:issuedToken}:{})});
+   events:this.eventsFor(id,now),updateAvailable,wakeAge,proto:PROTO_VER,
+   ...(renamedFrom?{renamedFrom}:{}),...(issuedToken?{authToken:issuedToken}:{})});
   if(out.you)this.stats.ages.push(out.you.age||0);
   return{status:200,body:out,accepted,presence:(isNew||p.join)?'join':null};
  }
@@ -716,6 +725,6 @@ export class Room{
 export default{async fetch(req,env){const u=new URL(req.url);
 let name=u.pathname==='/arena'||u.pathname==='/arena/ws'?'ARENA':
  (u.pathname.match(/^\/room\/([A-Za-z0-9_-]{1,16})(\/ws)?$/)||[])[1];
-if(!name)return Response.json({service:'planetar api',build:BUILD},
+if(!name)return Response.json({service:'planetar api',build:BUILD,proto:PROTO_VER,minProto:MIN_PROTO_VER},
  {headers:{'access-control-allow-origin':'*'}});
 let stub=env.ROOMS.get(env.ROOMS.idFromName(name.toUpperCase()));return stub.fetch(req)}}
