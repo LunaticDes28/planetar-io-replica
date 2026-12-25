@@ -45,6 +45,7 @@ export class Room{
   p.bldHp=Array.isArray(p.bldHp)?p.bldHp.slice(0,12).map(v=>clamp(v,0,100,100)):p.slots.map(()=>100);
   this.players.set(id,p)}
  return Response.json({cap:MAX_REAL,realCount:this.players.size,spawn,events:myEvents,players:[...this.players.values()]},{headers:cors})}}
-export default{async fetch(req,env){const u=new URL(req.url);let m=u.pathname.match(/^\/room\/([A-Za-z0-9_-]{1,16})$/);
-if(!m)return new Response('planetar api',{headers:{'access-control-allow-origin':'*'}});
-let stub=env.ROOMS.get(env.ROOMS.idFromName(m[1].toUpperCase()));return stub.fetch(req)}}
+export default{async fetch(req,env){const u=new URL(req.url);
+let name=u.pathname==='/arena'?'ARENA':(u.pathname.match(/^\/room\/([A-Za-z0-9_-]{1,16})$/)||[])[1];
+if(!name)return new Response('planetar api',{headers:{'access-control-allow-origin':'*'}});
+let stub=env.ROOMS.get(env.ROOMS.idFromName(name.toUpperCase()));return stub.fetch(req)}}
