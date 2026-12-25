@@ -1,7 +1,7 @@
-const BUILD='2026-12-26-collector-balance-proto7';
-const PROTO_VER=7,MIN_PROTO_VER=7; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
-const MAX_REAL=12,SUN_R=525,MAX_SLOTS=12,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
-function gravG(r){r=Math.max(1,r);return 520/Math.pow(r,.7)+10*Math.exp(-Math.max(0,r-575)/380)}
+const BUILD='2026-12-26-held-batch-proto8';
+const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
+const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
+function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+15*Math.exp(-Math.max(0,r-575)/300)}
 function circVel(r){return Math.sqrt(gravG(r)*r)}
 function thrustAccel(x,y,count,mass){let r=Math.max(575,Math.hypot(x,y));
  let R=radiusOf({mass:mass||0}),inertia=Math.pow(Math.max(.6,R*R/2500),-.25);
@@ -45,7 +45,7 @@ function energyEffOf(slots){
 function publicPlayer(v){
  return{id:v.id,name:v.name,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
   hp:v.hp,slots:v.slots,bldHp:v.bldHp,min:v.min,gas:v.gas,tech:v.tech,upg:v.upg||[],mass:v.mass,
-  fuel:v.fuel,aimAng:v.aimAng??null,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0},score:scoreOf(v)};
+  fuel:v.fuel,aimAng:v.aimAng??null,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0,pendingPreMass:0,pendingDeathSlots:5,pendingTech:[]},score:scoreOf(v)};
 }
 function extrapolated(v,now){
  let age=Math.min(IDLE_MS/1000,Math.max(0,(now-v.t)/1000));
@@ -78,6 +78,9 @@ function extrapolated(v,now){
 }
 function cleanSlots(v){return Array.isArray(v)?v.slice(0,MAX_SLOTS).map(x=>{x=+x|0;return x>=0&&x<=20?x:0}):Array(5).fill(0)}
 function cleanTech(v){return Array.isArray(v)?[...new Set(v.map(x=>+x|0).filter(x=>x>=1&&x<=16))].slice(0,16):[]}
+function respawnFixedTech(deathSlots){deathSlots=deathSlots|0;return deathSlots>=13?[1,2]:deathSlots>=10?[1]:[]} // death >=10 slots (Mass>=7) Mass Conversion, >=13 slots (Mass>=19.9) + Gas Condensation; derived from death slots, client tech list ignored
+function respawnSlotsFor(d){d=Math.max(5,Math.min(MAX_SLOTS,d|0||5));return d>=15?9:5+Math.round((d-5)/3)} // death5-15 -> 5,5,6,6,6,7,7,7,8,8,9
+function respawnRetainedMass(pre,d){let rs=respawnSlotsFor(d),floor=SLOT_MASS[rs-5],cap=Math.max(floor,Math.min(4,(SLOT_MASS[rs-4]??4)-.01));return Math.max(floor,Math.min(cap,(pre||0)*.45))} // exactly formula slots; cap 4.6 only death15->9
 function isDefaultName(n){return /^Commander(\s+\d+)?$/i.test(cleanName(n))}
 function cleanName(v){return String(v||'Commander').replace(/[<>&"'\\]/g,'').trim().slice(0,32)||'Commander'}
 function stateFromPayload(p){
@@ -85,9 +88,9 @@ function stateFromPayload(p){
  return{x:clamp(p.x,-12000,12000,0),y:clamp(p.y,-12000,12000,0), // beyond far-damage 6000 so an ejected player can still thrust back, not clamped at the boundary
   vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
-  mass:clamp(p.mass,0,20,0),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,fuel:clamp(p.fuel,0,3600,1800),
+  mass:clamp(p.mass,0,120,0),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,fuel:clamp(p.fuel,0,3600,1800),
   research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10].includes(p.upgFrom|0)?p.upgFrom|0:0,upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
-  slots:slots.slice(0,MAX_SLOTS),bldHp:(Array.isArray(p.bldHp)?p.bldHp.slice(0,MAX_SLOTS).map(v=>clamp(v,0,100,100)):slots.map(()=>100)),respawnProg:{spent:clamp(p.respawnProg&&p.respawnProg.spent,0,9,0)|0,milestones:clamp(p.respawnProg&&p.respawnProg.milestones,0,511,0)|0,pendingMass:clamp(p.respawnProg&&p.respawnProg.pendingMass,0,7,0)}};
+  slots:slots.slice(0,MAX_SLOTS),bldHp:(Array.isArray(p.bldHp)?p.bldHp.slice(0,MAX_SLOTS).map(v=>clamp(v,0,100,100)):slots.map(()=>100)),respawnProg:(()=>{let pre=clamp(p.respawnProg&&p.respawnProg.pendingPreMass,0,120,0),ds=Math.max(5,Math.min(MAX_SLOTS,(p.respawnProg&&p.respawnProg.pendingDeathSlots)|0||5));return{spent:clamp(p.respawnProg&&p.respawnProg.spent,0,9,0)|0,milestones:clamp(p.respawnProg&&p.respawnProg.milestones,0,511,0)|0,pendingMass:respawnRetainedMass(pre,ds),pendingPreMass:pre,pendingDeathSlots:ds,pendingTech:respawnFixedTech(ds)}})()}; // respawn slots 5+round((death-5)/3), retained mass derived server-side grants exactly that
 }
 function b64url(bytes){let s='';for(let b of bytes)s+=String.fromCharCode(b);
  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -103,8 +106,8 @@ function constEq(a,b){a=String(a||'');b=String(b||'');let d=a.length^b.length;
 
 const BOT_NAMES=["Orbitalis","Kite","Drifter","Vesper","Comet","Nebula","Zenith","Aurora","Pulsar","Quasar","Eclipse","Solstice","Perihelion","Aphelion","Umbra","Corona","Meteor","Aster","Lyra","Vega","Orion","Cygnus","Kepler","Halley"];
 function pickBotDefs(){let p=[...BOT_NAMES];for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,3).map((nm,i)=>[nm,[2.2,3.8,5.4][i],[1750,1400,2000][i]])}
-const BLD_COST={1:[50,0,0],2:[50,0,0],4:[75,0,2],5:[75,0,1],7:[25,0,0],10:[125,0,3],17:[250,0,10],18:[250,0,16]};
-const UPGRADE={2:3,5:6,7:8,8:9,10:11},UPGRADE_COST={2:[450,375],5:[1350,250],7:[450,0],8:[675,0],10:[1575,125]}; // 9x mineral/2.5x gas
+const BLD_COST={1:[50,0,0],2:[50,0,0],3:[50,150,0],4:[75,0,2],5:[75,0,1],6:[150,100,0],7:[25,0,0],8:[50,0,0],9:[75,0,0],10:[125,0,3],11:[175,50,0],17:[250,0,10],18:[250,0,16]}; // upgraded tiers at normal base cost; 9x/2.5x is upgrade-job only (UPGRADE_COST)
+const UPGRADE={2:3,5:6,7:8,8:9,10:11},UPGRADE_COST={2:[450,375],5:[1350,250],7:[450,0],8:[675,0],10:[1575,125]}; // 9x mineral/2.5x gas, upgrade job ONLY
 const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50,[2]],16:[50,50,[2]],8:[100,50,[5]],10:[125,50,[1]]};
 
 const TURRET_ARC=80*Math.PI/180; // parity client: +-80deg from slot outward normal, outside = no fire
@@ -114,12 +117,39 @@ function turretInArc(p,aim){for(let i=0;i<(p.slots||[]).length;i++){let id=p.slo
  if(id!==10&&id!==11&&id!==12)continue;
  if(Math.abs(wrapAng(aim-slotAngleOf(p,i)))<=TURRET_ARC)return true}return false}
 function hitMomentumDv(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1,R=radiusOf(p);
- let dv=Math.min(cap,dmg*.06/Math.pow(Math.max(.6,R*R/2500),1.15));return{dvx:dx/l*dv,dvy:dy/l*dv}}
+ let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,R*R/2500),1.15));return{dvx:dx/l*dv,dvy:dy/l*dv}}
+function planetMassOf(p){let R=radiusOf(p);return R*R/2500}
+// Planet-planet contact, parity with client collidePlanets. Worker bots had
+// NO collision: snapshots reset client tx/ty into interpenetration every
+// sync, so discs stayed visually overlapped after the elastic bounce.
+// fixedA: human planets are client-authoritative, bot takes full correction.
+function collidePair(a,b,h,fixedA,positionalOnly){
+ let dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy),rr=radiusOf(a)+radiusOf(b);
+ if(dd>=rr||a.hp<=0||b.hp<=0)return 0;
+ let nx,ny;
+ if(dd>0.001){nx=dx/dd;ny=dy/dd}
+ else{let rvx0=b.vx-a.vx,rvy0=b.vy-a.vy,rl=Math.hypot(rvx0,rvy0);
+  if(rl>0.001){nx=-rvx0/rl;ny=-rvy0/rl}else{nx=1;ny=0}dd=0}
+ let invA=fixedA?0:1/planetMassOf(a),invB=1/planetMassOf(b),invSum=invA+invB;
+ let corr=(rr+0.02-dd)/invSum; // full separation, slop ~0
+ a.x-=nx*corr*invA;a.y-=ny*corr*invA;b.x+=nx*corr*invB;b.y+=ny*corr*invB;
+ let rvx=b.vx-a.vx,rvy=b.vy-a.vy,vn=rvx*nx+rvy*ny,impact=vn<0?-vn:0,jn=0;
+ if(vn<0){let e=positionalOnly?0:vn<-8?.38:vn<-2?.15:0;
+  jn=-(1+e)*vn/invSum;
+  a.vx-=jn*invA*nx;a.vy-=jn*invA*ny;b.vx+=jn*invB*nx;b.vy+=jn*invB*ny}
+ if(!positionalOnly){
+  rvx=b.vx-a.vx;rvy=b.vy-a.vy;
+  let txv=-ny,tyv=nx,vt=rvx*txv+rvy*tyv;
+  if(Math.abs(vt)>0.001){
+   let load=jn+(1/invSum)*6*Math.max(0,h||0);
+   let jt=Math.max(-0.25*load,Math.min(0.25*load,-vt*0.2/invSum));
+   a.vx-=jt*invA*txv;a.vy-=jt*invA*tyv;b.vx+=jt*invB*txv;b.vy+=jt*invB*tyv}}
+ return impact}
 const COLLECTOR_RANGE=2000;
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
  let taper=d<=1600?1:1-Math.pow((d-1600)/400,2)*(3-2*(d-1600)/400);
- return (2.6*Math.exp(-Math.max(0,d-650)/170)+.55*Math.exp(-Math.max(0,d-650)/900))*taper} // parity client unstable-zone balance
-function fuelDrainOf(p){let R=radiusOf(p);return Math.pow(Math.max(1,R*R/2500),.45)}function fuelCapOf(p){return 1800*fuelDrainOf(p)}
+ return (4.2*Math.exp(-Math.max(0,d-650)/220)+.8*Math.exp(-Math.max(0,d-650)/1000))*taper} // parity client unstable-zone balance
+function fuelDrainOf(p){let R=radiusOf(p);return Math.pow(Math.max(1,R*R/2500),.35)}function fuelCapOf(p){return 1800*fuelDrainOf(p)}
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
 function freshBot(name,a,r){
@@ -332,15 +362,17 @@ export class Room{
   this.botsT=now;this.dirtyBots=true;
   let steps=Math.min(480,Math.ceil(dt/.25)),h=dt/steps;
   let humans=[...this.players.values()].filter(v=>!v.leftAt&&v.hp>0).map(v=>extrapolated(v,now));
-  for(let s=0;s<steps;s++)for(let b of this.bots){
+  for(let s=0;s<steps;s++){for(let b of this.bots){
    let eff=energyEffOf(b.slots);
    b.rot=(b.rot||0)+h*.122;
    b.min+=(1+(countId(b.slots,2)*2.8+countId(b.slots,3)*7.5)*eff)*h;
    let empty=b.slots.indexOf(0);
-   if(empty>=0){let order=[7,2,1,7,10,5,4,2,7,10,17,18];
+   if(empty>=0){let order=[7,2,1,7,10,5,4,2,7,10,17,18,7,10,5];
     let want=order[Math.min(builtCount(b.slots),order.length-1)],wb=BLD_COST[want];
-    if(wb&&(!wb[2]||b.tech.includes(wb[2]))&&b.min>=wb[0]+60&&b.gas>=wb[1]){
-     b.min-=wb[0];b.gas-=wb[1];b.slots[empty]=want}}
+    let tier=want;while((b.upg||[]).includes(tier)&&UPGRADE[tier])tier=UPGRADE[tier];
+    let bc=BLD_COST[tier]; // upgraded tier normal base cost, multiplier upgrade-job only
+    if(wb&&bc&&(!wb[2]||b.tech.includes(wb[2]))&&b.min>=bc[0]+60&&b.gas>=bc[1]){
+     b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tier}}
    if(countId(b.slots,1)){for(let tid of[1,3,2,10,5,4,16,8]){
     if(b.tech.includes(tid))continue;let t=TECH_COST[tid];if(!t)continue;
     if(t[2].every(x=>b.tech.includes(x))&&b.min>=t[0]+80&&b.gas>=t[1]){
@@ -359,7 +391,7 @@ export class Room{
    b.fuel-=h*fuelDrainOf(b);if(countId(b.slots,18)&&b.tech.includes(16))b.fuel=Math.min(fuelCapOf(b),b.fuel+countId(b.slots,18)*eff*h*collectorGain(Math.hypot(b.x,b.y)));
    // Battle AI: fight/truce/flee by strength, health, range, energy, sun LOS.
    let tur=countId(b.slots,10)+countId(b.slots,11)*2+countId(b.slots,12)*2;
-   b.fireCd=(b.fireCd||0)-h;
+   b.fireCd=(b.fireCd||0)-h;b.hitCd=Math.max(0,(b.hitCd||0)-h);
    let cand=null,bd=1e18;
    for(let p of[...humans,...this.bots.filter(q=>q!==b)]){if(!p||p.hp<=0)continue;let dd=Math.hypot(p.x-b.x,p.y-b.y);if(dd<760&&dd<bd&&!sunOccludes(b.x,b.y,p.x,p.y)){bd=dd;cand=p}}
    let moveX=0,moveY=0;
@@ -375,19 +407,38 @@ export class Room{
      b.shotAt=now;b.shotTx=tx;b.shotTy=ty;
      let hitP=Math.max(.25,Math.min(.92,.88-dd/1800-Math.hypot(cand.vx-b.vx,cand.vy-b.vy)/900));
      if(Math.random()<hitP){let dmg=countId(b.slots,11)?18:22;
-      let mom=hitMomentumDv(cand,tx-b.x,ty-b.y,dmg,2),tr=radiusOf(cand),tl=Math.hypot(tx-b.x,ty-b.y)||1;
+      let mom=hitMomentumDv(cand,tx-b.x,ty-b.y,dmg,1.3),tr=radiusOf(cand),tl=Math.hypot(tx-b.x,ty-b.y)||1;
       let hx=cand.x-(tx-b.x)/tl*tr,hy=cand.y-(ty-b.y)/tl*tr; // exact surface point facing shooter
       if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src:'bullet',hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
       else{cand.hp=Math.max(0,cand.hp-dmg);cand.vx+=mom.dvx;cand.vy+=mom.dvy}}}
-    if(countId(b.slots,17)&&b.min>0){let want=null;
+    if(countId(b.slots,17)&&b.gas>0){let want=null; // thruster burns gas, dry = no thrust
      if(b.stance==='flee')want=[-ux,-uy];else if(fight||(tur>0&&bd<620)){let radial=dd>500?1:dd<360?-1:0;let strafe=inArc?.55:1.1;want=[ux*radial-uy*strafe,uy*radial+ux*strafe]} // out of arc: orbit until turret bears, never fireelse if(dd<650)want=[-ux*.6-uy*.4,-uy*.6+ux*.4];
-     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.72*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.min=Math.max(0,b.min-h*2.2*b.spool)}else b.spool=Math.max(0,(b.spool||0)-.9*h)}}
+     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.72*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool)} // 1.1 gas/s = old 2.2 mineral/s at gas=2x value
+     else b.spool=Math.max(0,(b.spool||0)-.9*h)}else b.spool=Math.max(0,(b.spool||0)-.9*h)}
    else b.stance='truce';
    let d=Math.hypot(b.x,b.y)||1,k=-gravG(d)/d;
    b.vx+=(k*b.x+moveX)*h;b.vy+=(k*b.y+moveY)*h;b.x+=b.vx*h;b.y+=b.vy*h;
    if(d<SUN_R+radiusOf(b))b.hp=0;else if(d>6000)b.hp-=100*h; // sun lethal; far 100hp/s (vanilla decompile dist>30000, compressed 6000)
    if(b.hp<=0||b.fuel<=0){let sp=spawnFor((Math.random()*12)|0,[...this.players.values(),...this.bots.filter(q=>q!==b)],Math.random()*6.283);Object.assign(b,freshBot(b.name,sp.angle,sp.radius))}
    b.score=scoreOf(b);
+  }
+  // Contact resolution every sub-step: humans advance in local extrapolated
+  // copy, bots separated from humans (human fixed, client-authoritative)
+  // and each other, 3 passes for clusters. Damage to bots only here;
+  // human collision damage stays client-side (no double). Cooldown gates
+  // damage only, never separation.
+  for(let p of humans){p.x+=(p.vx||0)*h;p.y+=(p.vy||0)*h}
+  for(let iter=0;iter<3;iter++){
+   for(let b of this.bots)for(let p of humans){
+    let imp=collidePair(p,b,h,true,iter>0);
+    if(iter===0&&imp>4&&(b.hitCd||0)<=0){let mu=1/(1/planetMassOf(p)+1/planetMassOf(b));
+     b.hp=Math.max(0,b.hp-Math.min(90,mu*imp*imp*.11+imp*.35));b.hitCd=1.5}}
+   for(let i=0;i<this.bots.length;i++)for(let j=i+1;j<this.bots.length;j++){
+    let a=this.bots[i],b=this.bots[j],imp=collidePair(a,b,h,false,iter>0);
+    if(iter===0&&imp>4){let mu=1/(1/planetMassOf(a)+1/planetMassOf(b));
+     let dmg=Math.min(90,mu*imp*imp*.11+imp*.35);
+     if((a.hitCd||0)<=0){a.hp=Math.max(0,a.hp-dmg);a.hitCd=1.5}
+     if((b.hitCd||0)<=0){b.hp=Math.max(0,b.hp-dmg);b.hitCd=1.5}}}}
   }
  }
  uniqueName(requested,selfId,now){
@@ -436,8 +487,8 @@ export class Room{
    if(!this.bucket('ev:'+attacker.id,now,8,1)){drop('rate_events');continue}
    if(!this.bucket('pair:'+attacker.id+'>'+targetId,now,120,dmg)){drop('rate_pair_dmg');continue}
    if(!this.bucket('recv:'+targetId,now,300,dmg)){drop('rate_recv_dmg');continue}
-   let dvx=clamp(ev.dvx,-4,4,0),dvy=clamp(ev.dvy,-4,4,0);
-   let dvl=Math.hypot(dvx,dvy);if(dvl>4){dvx*=4/dvl;dvy*=4/dvl} // momentum cap, no catapult via forged event
+   let dvx=clamp(ev.dvx,-2.6,2.6,0),dvy=clamp(ev.dvy,-2.6,2.6,0);
+   let dvl=Math.hypot(dvx,dvy);if(dvl>2.6){dvx*=2.6/dvl;dvy*=2.6/dvl} // momentum cap, no catapult via forged event
    let out={id:evId,type:'damage',target:targetId,dmg,src,hx,hy,dvx,dvy,from:attacker.id,t:now};
    this.events.push(out);this.eventKeys.add(key);this.stats.evOk++;
    accepted.push(out);
