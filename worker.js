@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-bullet';
+const BUILD='2026-12-26-proto8-hp0';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -281,7 +281,7 @@ export class Room{
  constructor(state){
   this.state=state;this.players=new Map();this.events=[];this.eventKeys=new Set();
   this.respawns=new Map();this.closedSessions=new Map();
-  this.bots=freshBots();this.botsT=0;this.projectiles=[];this.shotSeq=0;
+  this.bots=freshBots();this.botsT=0;this.projectiles=[];this.shotSeq=0;this.shotEvents=[];
   this.dirty=new Set();this.dirtyBots=false;this.lastFlush=0;this.lastRollup=0;
   this.alarmAt=0;this.persistedRoom='';
   this.stats={polls:0,wsMsgs:0,seqGaps:0,evOk:0,evDrop:0,dbWrites:0,authFail:0,ages:[]};
@@ -457,14 +457,22 @@ export class Room{
    authFail:this.stats.authFail,botLagMs:this.botsT?Math.max(0,now-this.botsT):0});
   this.stats={polls:0,wsMsgs:0,seqGaps:0,evOk:0,evDrop:0,dbWrites:0,authFail:0,ages:[]};
  }
- spawnProjectile(owner,slot,ang,speed,dmg,src,life,cap,target){
+ recordShot(sh){this.shotEvents=this.shotEvents||[];this.shotEvents.push(sh);
+  if(this.shotEvents.length>160)this.shotEvents=this.shotEvents.slice(-160)}
+ spawnProjectile(owner,slot,ang,speed,dmg,src,life,cap,target,now){
   let R=radiusOf(owner),mx=owner.x+Math.cos(ang)*(R+18),my=owner.y+Math.sin(ang)*(R+18);
   if(src==='satellite'){mx=owner.x+Math.cos(ang)*(R+100);my=owner.y+Math.sin(ang)*(R+100)}
   let shotId='s'+(++this.shotSeq);
   this.projectiles=this.projectiles||[];
-  this.projectiles.push({x:mx,y:my,px:mx,py:my,vx:(owner.vx||0)+Math.cos(ang)*speed,vy:(owner.vy||0)+Math.sin(ang)*speed,
+  let vx=(owner.vx||0)+Math.cos(ang)*speed,vy=(owner.vy||0)+Math.sin(ang)*speed;
+  this.projectiles.push({x:mx,y:my,px:mx,py:my,vx,vy,
    life,age:0,dmg,src,cap,ownerName:owner.name,ownerVx:owner.vx||0,ownerVy:owner.vy||0,shotId,head:ang,
    targetId:target&&target.id||null,targetName:target&&target.name||null});
+  // EVERY shot queued for snapshot: latest b.shotAt-only overwrote shots
+  // fired between 250ms snapshots -> enemy bullets invisible client-side.
+  this.recordShot({shotId,src,slot,ang,head:ang,x:mx,y:my,vx,vy,dmg,life,
+   ownerName:owner.name,ownerId:null,ownerVx:owner.vx||0,ownerVy:owner.vy||0,
+   targetName:target&&target.name||null,t:now||Date.now()});
   return shotId}
  stepProjectiles(h,humans,now){
   this.projectiles=(this.projectiles||[]).filter(q=>{
@@ -516,7 +524,7 @@ export class Room{
    let belt=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;
    b.gas+=countId(b.slots,4)*(belt?2.1:1.05)*eff*h;
    if((countId(b.slots,5)||countId(b.slots,6))&&b.gas>0){
-    b.gas=Math.max(0,b.gas-h*.05*eff);b.hp=Math.min(1000,b.hp+h*5*eff);
+    b.gas=Math.max(0,b.gas-h*.05*eff);if(b.hp>0)b.hp=Math.min(1000,b.hp+h*5*eff); // heal never resurrects hp<=0
     b.mass=(b.mass||0)+h*eff*(countId(b.slots,5)+countId(b.slots,6)*2)/30;
     let target=slotLevel(b.mass).slots;
     while(b.slots.length<target)b.slots.push(0)}
@@ -549,16 +557,20 @@ export class Room{
      if(bSlot<0){b.fireCd=.3}else{ // lead out of kinetic arc: no shot/recoil; exact arc gate otherwise
      let dmg=countId(b.slots,11)?18:22;
      b.shotAt=now;b.shotTx=tx;b.shotTy=ty;b.shotAng=bAng;b.shotSlot=bSlot;b.shotKind='bullet';b.shotTarget=cand.name;b.shotDmg=dmg;
-     b.shotId=this.spawnProjectile(b,bSlot,bAng,340,dmg,'bullet',2.2,1.3,cand);botRecoil(b,bAng,.35)}}
+     b.shotId=this.spawnProjectile(b,bSlot,bAng,340,dmg,'bullet',2.2,1.3,cand,now);botRecoil(b,bAng,.35)}}
     // Higher weapons: laser (instant, arc), rocket (heavy, cd), satellite (orbit gun)
     let botHit=(dmg,src,hitP,arcIds,recoilDv)=>{let ang=Math.atan2(dy,dx),slot=arcIds?turretSlotInArc(b,ang,arcIds):-2;
      if(slot===-1)return false;
      if(recoilDv)botRecoil(b,ang,recoilDv);
      let tr=radiusOf(cand),hx=cand.x-ux*tr,hy=cand.y-uy*tr;
      b.shotAt=now;b.shotTx=hx;b.shotTy=hy;b.shotAng=ang;b.shotSlot=slot;b.shotKind=src;b.shotTarget=cand.name;b.shotDmg=dmg;
-     if(src==='rocket'){b.shotId=this.spawnProjectile(b,slot,ang,60,dmg,'rocket',12,2.6,cand);return true}
-     if(src==='satellite'){b.shotId=this.spawnProjectile(b,slot,ang,320,dmg,'satellite',1.6,1.3,cand);return true}
+     if(src==='rocket'){b.shotId=this.spawnProjectile(b,slot,ang,60,dmg,'rocket',12,2.6,cand,now);return true}
+     if(src==='satellite'){b.shotId=this.spawnProjectile(b,slot,ang,320,dmg,'satellite',1.6,1.3,cand,now);return true}
      b.shotId='s'+(++this.shotSeq);
+     this.recordShot({shotId:b.shotId,src,slot,ang,head:ang,
+      x:b.x+Math.cos(ang)*(radiusOf(b)+18),y:b.y+Math.sin(ang)*(radiusOf(b)+18),
+      vx:0,vy:0,dmg,life:0,ownerName:b.name,ownerId:null,ownerVx:b.vx||0,ownerVy:b.vy||0,
+      targetName:cand.name,hx,hy,t:now});
      let mom=hitMomentumDv(cand,dx,dy,dmg,1.3);
      if(cand.id){let ev={id:'bot'+now+'-'+b.shotId,shotId:b.shotId,type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
      else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
@@ -623,6 +635,31 @@ export class Room{
   if(b.n+amount>limit)return false;
   b.n+=amount;return true;
  }
+ acceptShots(p,attacker,now){
+  // Remote human shots relayed as projectile bodies: previously only the
+  // damage event arrived, enemy human bullets were never rendered.
+  let list=Array.isArray(p.shots)?p.shots.slice(0,40):[];
+  const W={bullet:{slots:[10,11],dmg:25,life:2.2},laser:{slots:[12],dmg:18,life:0},
+   rocket:{slots:[20],dmg:90,life:12},satellite:{slots:[19],dmg:15,life:1.6}};
+  for(let sh of list){
+   if(!sh||!W[sh.src]||!sh.uid)continue;
+   let rule=W[sh.src];
+   if(!rule.slots.some(id=>attacker.slots.includes(id)))continue;
+   let shotId=attacker.id+':'+String(sh.uid).slice(0,48);
+   if((this.shotEvents||[]).some(q=>q.shotId===shotId))continue;
+   if(!this.bucket('shots:'+attacker.id,now,40,1))continue;
+   let x=clamp(sh.x,-12000,12000,attacker.x),y=clamp(sh.y,-12000,12000,attacker.y);
+   if(Math.hypot(x-attacker.x,y-attacker.y)>600)continue; // muzzle near shooter
+   this.recordShot({shotId,src:sh.src,slot:sh.slot|0,ang:clamp(sh.ang,-Math.PI,Math.PI,0),
+    head:clamp(sh.ang,-Math.PI,Math.PI,0),x,y,
+    vx:clamp(sh.vx,-700,700,0),vy:clamp(sh.vy,-700,700,0),
+    dmg:clamp(sh.dmg,0,rule.dmg,rule.dmg),life:rule.life,
+    ownerName:attacker.name,ownerId:attacker.id,ownerVx:attacker.vx||0,ownerVy:attacker.vy||0,
+    targetName:sh.targetName?String(sh.targetName).slice(0,32):null,
+    hx:Number.isFinite(+sh.hx)?clamp(sh.hx,-12000,12000,x):null,
+    hy:Number.isFinite(+sh.hy)?clamp(sh.hy,-12000,12000,y):null,t:now});
+  }
+ }
  acceptEvents(p,attacker,now){
   let activeSet=new Set(this.active(now));
   let list=Array.isArray(p.events)?p.events.slice(0,20):[];
@@ -658,7 +695,7 @@ export class Room{
    this.eventKeys.add(key);this.stats.evOk++;
    if(targetBot){let sd=(targetBot.tech||[]).includes(12)?dmg*.5:dmg;
     targetBot.hp=Math.max(0,targetBot.hp-sd);queueKick(targetBot,dvx,dvy);targetBot.flashAt=now;
-   }else{let out={id:evId,type:'damage',target:targetId,dmg,src,hx,hy,dvx,dvy,from:attacker.id,t:now};
+   }else{let out={id:evId,type:'damage',target:targetId,dmg,src,hx,hy,dvx,dvy,from:attacker.id,t:now,shotId:ev.shotId?String(ev.shotId).slice(0,80):null};
     this.events.push(out);accepted.push(out)}
   }
   if(this.events.length>MAX_EVENTS)this.events=this.events.slice(-MAX_EVENTS);
@@ -679,6 +716,13 @@ export class Room{
   let host=[...activeList].sort((a,b)=>(a.joinedAt||a.t)-(b.joinedAt||b.t)||a.id.localeCompare(b.id))[0];
   return{build:BUILD,cap:MAX_REAL,realCount:players.length,hostId:host?host.id:null,
    you:self?{...self}:null,bots:this.bots.map(b=>({...b,score:scoreOf(b)})),
+   // Shot queue (every enemy shot) + in-flight authoritative projectiles
+   // fallback: client spawns each unseen shotId body exactly once.
+   shots:(this.shotEvents||[]).filter(q=>now-q.t<(q.src==='rocket'?13000:3000)).slice(-96),
+   projectiles:(this.projectiles||[]).map(q=>({shotId:q.shotId,src:q.src,ang:q.head,head:q.head,
+    x:q.x,y:q.y,vx:q.vx,vy:q.vy,dmg:q.dmg,life:Math.max(0,q.life),current:true,
+    ownerName:q.ownerName,ownerId:null,ownerVx:q.ownerVx,ownerVy:q.ownerVy,
+    targetName:q.targetName,t:now})),
    players,serverTime:now,...extra};
  }
  eventsFor(id,now){return this.events.filter(e=>e.target===id&&now-e.t<EVENT_TTL_MS)}
@@ -914,7 +958,7 @@ export class Room{
    if(!isNew&&p.join&&oldName&&existing.name!==oldName)
     this.log('rename',{id,seq,activeN:this.active(now).length});
    if(isNew)this.log('join',{id,seq,sessTag:sessTag(session),activeN:this.active(now).length});
-   accepted=this.acceptEvents(p,existing,now);
+   this.acceptShots(p,existing,now);accepted=this.acceptEvents(p,existing,now);
   }
   existing.score=scoreOf(existing);
   this.dirty.add(id);

@@ -107,7 +107,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-proto8-bullet';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-proto8-hp0';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // leaving system: smoothstep 0@6000 -> 50@6750 -> 100@7500+, derivative 0 at boundary/cap, no instant 0->100 step
@@ -539,7 +539,7 @@ function resetWorldForMode(name,state='remote'){
  // planets/board until first server snapshot: hasNetSnap), 'menu' clean.
  syncGen++;if(syncAbort){try{syncAbort.abort()}catch(e){}syncAbort=null}
  syncInFlight=false;syncPending=false;syncSeq=0;appliedSeq=0;lastSyncOkAt=0;lastSyncStartAt=0;
- pendingEvents=[];seenEvents.clear();sentEventsBySeq.clear();
+ pendingEvents=[];pendingShots=[];seenShotIds.clear();seenEvents.clear();sentEventsBySeq.clear();
  prevSession='';hiddenAt=0;wsFallback=false;wsEverOpened=false;wsBackoff=250;NAME_DIRTY=false;
  netState=state==='remote'?'connecting':state==='local'?'solo':'menu';
  remotes=[];bullets=[];rockets=[];satellites=[];laserBeam=null;trajN=0;clearSelectionState();
@@ -687,10 +687,13 @@ function impactFx(hx,hy,nx,ny,dmg,shielded,bvx=0,bvy=0,anchor=null){let anch=anc
 function hitMomentum(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1;
  let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,planetMass(p)),1.15))*sunwardCap(p,dx/l,dy/l); // nerfed; bot sunward impact capped near sun
  return{dvx:dx/l*dv,dvy:dy/l*dv,dv}}
-let respawnGuardUntil=0;let appliedShotIds=new Map();let pendingEvents=[],seenEvents=new Map(),spawnApplied=false,needRespawnSpawn=false,needJoin=false,isHost=true,mySpawnIndex=null,syncInFlight=false,syncPending=false,syncSeq=0,appliedSeq=0,lastSyncOkAt=0,lastSyncStartAt=0;
+let respawnGuardUntil=0;let appliedShotIds=new Map();let pendingShots=[],seenShotIds=new Map(),shotUidSeq=0;let pendingEvents=[],seenEvents=new Map(),spawnApplied=false,needRespawnSpawn=false,needJoin=false,isHost=true,mySpawnIndex=null,syncInFlight=false,syncPending=false,syncSeq=0,appliedSeq=0,lastSyncOkAt=0,lastSyncStartAt=0;
 function damagePlanet(p,dmg,src,hx,hy,noShake){if(!p||p.hp<=0)return 0;let shield=(p.tech&&p.tech.has&&p.tech.has(12))?.5:1;dmg*=shield;if(p===me&&dmg>0&&!noShake)hitShake(dmg); // shake proportional actual (shielded) damage; noShake only when visual tracer/rocket already shook at surface // vanilla: buildings have no health of their own (Building = type/slot/power only), all damage hits the planet
  p.hp=Math.max(0,p.hp-dmg);p.flash=performance.now();p.flashAmp=Math.min(1,.55+dmg/55);if(p===me&&dmg>0)lastDamageSrc=src||lastDamageSrc;if(hx!==undefined&&dmg>=8&&!['bullet','laser','rocket','satellite'].includes(src))addBurst(hx,hy,p.vx||0,p.vy||0,Math.min(16,4+dmg/6|0),['#ffd83d','#ff8c42','#e8eef4'],55,.5,3);return dmg}
-function sendDamage(target,dmg,src,hx,hy,dvx=0,dvy=0){damagePlanet(target,dmg,src,hx,hy);let tid=target.id||(target.bot&&room?'bot:'+target.name:null);if(tid&&room)pendingEvents.push({id:CLIENT_ID+Date.now()+Math.random(),type:'damage',target:tid,dmg,src,hx,hy,dvx,dvy})}
+function sendDamage(target,dmg,src,hx,hy,dvx=0,dvy=0,shotId=null){damagePlanet(target,dmg,src,hx,hy);let tid=target.id||(target.bot&&room?'bot:'+target.name:null);if(tid&&room)pendingEvents.push({id:CLIENT_ID+Date.now()+Math.random(),type:'damage',target:tid,dmg,src,hx,hy,dvx,dvy,shotId})}
+function queueShot(src,slot,ang,x,y,vx,vy,dmg,life,targetName,hx,hy){let uid='u'+(++shotUidSeq)+'-'+Date.now().toString(36);let shotId=(CLIENT_ID?CLIENT_ID+':':'')+uid;
+ if(room)pendingShots.push({uid,src,slot,ang,x,y,vx,vy,dmg,life,targetName:targetName||null,hx:hx??null,hy:hy??null});
+ return shotId} // every shot relayed via snapshot queue: remote enemy bullets visible, not damage-event-only
 function planetMass(p){let R=planetRadius(p);return R*R/2500}
 function crashFx(hx,hy,nx,ny,impact,a,b){ // collision crash: white flash BOTH earths + explosion at exact contact point, scaled by impact
  let now=performance.now(),amp=Math.min(1,.45+impact/28);
@@ -1104,7 +1107,7 @@ function buildPayload(seq){
   slots:me.slots,min:me.min,gas:me.gas,tech:[...me.tech],upg:[...(me.upgraded||[])],
   mass:me.mass||0,aimAng:Number.isFinite(me.aimAng)?me.aimAng:null,fuel:Math.max(0,(fuelEndAt-performance.now())/1000),
   research:researchId,researchLeft:researchId?Math.max(0,(researchEndAt-performance.now())/1000):0,upgFrom:upgradeFrom,upgLeft:upgradeFrom?Math.max(0,(upgradeEndAt-performance.now())/1000):0,
-  respawnProg:{spent:respawnProg.spent|0,milestones:respawnProg.milestones|0,pendingMass:respawnProg.pendingMass||0,pendingPreMass:respawnProg.pendingPreMass||0,pendingDeathSlots:respawnProg.pendingDeathSlots||5,pendingTech:respawnFixedTech(respawnProg.pendingDeathSlots||5)},events:pendingEvents.slice(0,20),respawn:needRespawnSpawn,idle:document.visibilityState==='hidden'}}
+  respawnProg:{spent:respawnProg.spent|0,milestones:respawnProg.milestones|0,pendingMass:respawnProg.pendingMass||0,pendingPreMass:respawnProg.pendingPreMass||0,pendingDeathSlots:respawnProg.pendingDeathSlots||5,pendingTech:respawnFixedTech(respawnProg.pendingDeathSlots||5)},events:pendingEvents.slice(0,20),shots:pendingShots.slice(0,40),respawn:needRespawnSpawn,idle:document.visibilityState==='hidden'}}
 let pendingUpdateBuild='';
 function reloadForUpdate(build){let u=new URL(location.href);u.searchParams.set('v',build||Date.now());location.replace(u.toString())} // cache-bust: plain location.reload() can serve the stale cached HTML in Safari, so the banner looked dead
 function showUpdateBanner(serverBuild){pendingUpdateBuild=serverBuild||'latest';if(updateBannerShown)return;updateBannerShown=true;
@@ -1164,9 +1167,11 @@ async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
  if(j.stale){if(isAck){syncInFlight=false;sentEventsBySeq.delete(seq)}if(syncPending&&!netHalted){syncPending=false;syncNet(true)}return} // keep pendingEvents; never leave syncInFlight stuck
  if(isAck){
   appliedSeq=seq;lastSyncOkAt=performance.now();syncInFlight=false;prevSession='';NAME_DIRTY=false;netState='online';
-  let sent=sentEventsBySeq.get(seq)||[];
-  let sentIds=new Set(sent.map(e=>e.id));
+  let sent=sentEventsBySeq.get(seq)||{events:[],shots:[]};
+  let sentIds=new Set((sent.events||[]).map(e=>e.id));
   pendingEvents=pendingEvents.filter(e=>!sentIds.has(e.id));
+  let sentShotUids=new Set((sent.shots||[]).map(e=>e.uid));
+  pendingShots=pendingShots.filter(e=>!sentShotUids.has(e.uid));
   sentEventsBySeq.delete(seq);
  }
  hasNetSnap=true;if(!serverJoinTime&&j.serverTime)serverJoinTime=j.serverTime;
@@ -1242,10 +1247,42 @@ async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
    if(Math.hypot(p.x-lx,p.y-ly)>220){lx=p.x;ly=p.y}
    return{...p,maxhp:1000,tech:new Set(p.tech||[]),hitCd:o?o.hitCd||0:0,flash:o?o.flash:0,flashAmp:o?o.flashAmp:0,
     px:o?o.px:lx,py:o?o.py:ly,x:lx,y:ly,tx:p.x,ty:p.y}});
+ // Enemy projectile bodies from snapshot shot QUEUE (every shot, not
+ // latest-shotAt-only which overwrote shots between 250ms snapshots) +
+ // authoritative in-flight projectiles fallback. Dedup by shotId.
+ for(let sh of[...(j.shots||[]),...(j.projectiles||[])])spawnShotVisual(sh,j.serverTime||nowMs);
+ for(let[k,t]of seenShotIds)if(nowMs-t>20000)seenShotIds.delete(k);
  document.getElementById('net').textContent='online '+(room==='ARENA'?'public arena':room)+
   ' · '+(remotes.length+1)+' real players'+(bots.length?' + '+bots.length+' bots':'')+
   (wsReady?' · ws':'');
  if(syncPending&&!netHalted){syncPending=false;syncNet(true)}
+}
+function spawnShotVisual(sh,serverTime){
+ if(!sh||!sh.shotId||seenShotIds.has(sh.shotId))return;
+ seenShotIds.set(sh.shotId,Date.now());
+ if(sh.ownerId&&sh.ownerId===CLIENT_ID)return; // own body already local
+ let life=sh.life||(sh.src==='rocket'?12:sh.src==='satellite'?1.6:2.2);
+ let age=sh.current?0:Math.max(0,Math.min(life,((serverTime||Date.now())-(sh.t||serverTime||Date.now()))/1000));
+ if(age>=life)return;
+ let owner=bots.find(b=>b.name===sh.ownerName)||remotes.find(r=>r.id===sh.ownerId)||null;
+ if(owner&&Number.isFinite(sh.ang))owner.aimAng=sh.ang;
+ let x=(sh.x||0)+(sh.vx||0)*age,y=(sh.y||0)+(sh.vy||0)*age;
+ if(sh.src==='laser'){
+  if(age>.4)return; // stale beam: damage event fallback only
+  let hx=sh.hx??x,hy=sh.hy??y;laserBeam={x:hx,y:hy,mx:sh.x,my:sh.y};
+  let tgt=[me,...bots,...remotes].find(q=>q.name===sh.targetName);
+  if(tgt&&Math.hypot(hx-tgt.x,hy-tgt.y)<planetRadius(tgt)+80){
+   impactFx(hx,hy,(hx-tgt.x)/(Math.hypot(hx-tgt.x,hy-tgt.y)||1),(hy-tgt.y)/(Math.hypot(hx-tgt.x,hy-tgt.y)||1),sh.dmg||18,!!(tgt.tech&&tgt.tech.has&&tgt.tech.has(12)),tgt.vx,tgt.vy,tgt);
+   let mom=hitMomentum(tgt,Math.cos(sh.ang||0),Math.sin(sh.ang||0),sh.dmg||18,1.3);queueKick(tgt,mom.dvx,mom.dvy);
+   if(tgt===me){damagePlanet(me,sh.dmg||18,'laser',hx,hy);appliedShotIds.set(sh.shotId,Date.now());maybeDie(performance.now())}
+   else{tgt.flash=performance.now();tgt.flashAmp=1}}
+  return}
+ if(sh.src==='rocket'){
+  let tgt=[me,...bots,...remotes].find(q=>q.name===sh.targetName);
+  if(tgt){rockets.push({x,y,px:x,py:y,rx:x,ry:y,vx:sh.vx||0,vy:sh.vy||0,head:sh.head??sh.ang??0,tgt,owner,life:life-age,visualOnly:true,shotId:sh.shotId});return}}
+ bullets.push({owner,ownerVx:sh.ownerVx||(owner?owner.vx:0),ownerVy:sh.ownerVy||(owner?owner.vy:0),
+  dmg:sh.dmg||22,src:sh.src||'bullet',visualOnly:true,shotId:sh.shotId,slot:sh.slot,
+  x,y,px:x,py:y,rx:x,ry:y,vx:sh.vx||0,vy:sh.vy||0,life:life-age,age});
 }
 function connectNet(){
  if(!room||netHalted||claimingIdentity||ws||wsFallback)return;
@@ -1302,7 +1339,7 @@ async function syncNet(force){
   if(!wsReady){syncPending=true;return}
   identityHeartbeat(false);syncInFlight=true;lastSyncStartAt=performance.now();
   let seq=++syncSeq,payload;
-  try{payload=buildPayload(seq);sentEventsBySeq.set(seq,payload.events);ws.send(JSON.stringify(payload))}
+  try{payload=buildPayload(seq);sentEventsBySeq.set(seq,{events:payload.events,shots:payload.shots});ws.send(JSON.stringify(payload))}
   catch(e){syncInFlight=false;sentEventsBySeq.delete(seq);try{ws.close()}catch(err){}}
   return;
  }
@@ -1312,7 +1349,7 @@ async function syncNet(force){
  let seq=++syncSeq,gapAtStart=lastSyncOkAt?performance.now()-lastSyncOkAt:0,payload;
  try{
   payload=buildPayload(seq);
-  sentEventsBySeq.set(seq,payload.events);
+  sentEventsBySeq.set(seq,{events:payload.events,shots:payload.shots});
   let ctrl=('AbortController' in window)?new AbortController():null;
   syncAbort=ctrl;
   let timer=ctrl?setTimeout(()=>ctrl.abort(),3500):0;
@@ -1525,6 +1562,13 @@ function botBattleTick(b,dt,eff,targets){let tur=counts(b,10)+counts(b,11)*2+cou
  b.gas=Math.max(0,b.gas-dt*1.1*b.spool*power);
  return[want[0]/wl*ta,want[1]/wl*ta]}
 
+function maybeDie(now){if(dead||!(me.hp<=0||now>fuelEndAt)||!(mode==='solo'||room))return false;
+ let cause=now>fuelEndAt&&me.hp>0?'Out of fuel':lastDamageSrc==='sun'?'Crashed into the sun':lastDamageSrc==='far'?'Lost beyond the star system':lastDamageSrc?('Destroyed — '+lastDamageSrc):'Planet destroyed';
+ let sunDeath=lastDamageSrc==='sun';
+ let _surv=Math.max(0,(now-lifeStartAt)/1000),_score=Math.floor(me.score||0);dead={cause,score:_score,survived:_surv,preMass:me.mass||0,fixedTech:respawnFixedTech(me.slots.length),deathSlots:me.slots.length,retainedMass:respawnRetainedMass(me.mass||0,me.slots.length),at:now,showAt:now+(sunDeath?1600:1100),shown:false,sun:sunDeath};respawnSel=new Set(dead.fixedTech);
+ thrust={x:0,y:0};let _thr3=document.getElementById('thr');if(_thr3)_thr3.style.display='none';
+ addBurst(me.x,me.y,me.vx,me.vy,sunDeath?90:64,sunDeath?['#fff3b0','#ffd83d','#ff8c42','#e5484d']:['#ffd83d','#ff8c42','#3cb54a','#6fc3e7','#e8eef4'],sunDeath?150:105,sunDeath?1.5:1.15,5);
+ addShake(sunDeath?12:8);msg(cause);return true}
 function phys(dt,now){
 let cap=energyCap(me),use=energyUse(me),eff=energyEff(me,dt);
 // Thruster facing: while thrust active, planet smoothly rotates so the
@@ -1538,7 +1582,7 @@ else me.rot=(me.rot||0)+dt*.122;
 me.min+=(1+(counts(me,2)*2.8+counts(me,3)*7.5)*eff)*dt; // passive ~1/s; extractor +2.8/s VM (payload 3.0), ultra 7.5 decompile
 let belt=Math.abs(Math.hypot(me.x,me.y)-BELT_R)<BELT_W/2;
 me.gas+=counts(me,4)*(belt?2.1:1.05)*eff*dt; // condenser payload 1.05 base/2.1 belt
-if((counts(me,5)||counts(me,6))&&me.gas>0){me.gas=Math.max(0,me.gas-dt*.05*eff);me.hp=Math.min(me.maxhp,me.hp+dt*5*eff);me.mass=(me.mass||0)+dt*eff*(counts(me,5)+counts(me,6)*2)/30;syncSlots(me)} // ~1 slot/30s VM
+if(me.hp>0&&!dead&&(counts(me,5)||counts(me,6))&&me.gas>0){me.gas=Math.max(0,me.gas-dt*.05*eff);me.hp=Math.min(me.maxhp,me.hp+dt*5*eff);me.mass=(me.mass||0)+dt*eff*(counts(me,5)+counts(me,6)*2)/30;syncSlots(me)} // ~1 slot/30s VM
 fuelEndAt-=(fuelDrain(me)-1)*dt*1000;if(counts(me,18)&&me.tech.has(16)){let gain=counts(me,18)*eff*dt*collectorGain(Math.hypot(me.x,me.y));if(gain>0){fuelEndAt=Math.min(performance.now()+fuelCap(me)/fuelDrain(me)*1000,fuelEndAt+gain/fuelDrain(me)*1000);lastFuelShown=Infinity}}
 if(upgradeFrom){if(eff<1)upgradeEndAt+=dt*1000*(1-Math.max(0,eff));upgradeProg=Math.max(0,Math.min(1,1-(upgradeEndAt-now)/40000));let ur=document.getElementById('upgClipRect');if(ur)ur.setAttribute('width',upgradeProg*96);let utm=document.getElementById('upgTime');if(utm)utm.textContent=Math.ceil(Math.max(0,upgradeEndAt-now)/1000)+'s'}
 if(researchId){researchProg=Math.min(1,researchProg+dt*Math.max(0,eff)/45);if(eff<1)researchEndAt+=dt*1000*(1-Math.max(0,eff))} // eff=0 pauses, never Infinity
@@ -1549,15 +1593,9 @@ spoolTick(me,dt,thrustOn);
 if(thrustOn){let ta=thrustAccel(me,counts(me,17))*me.spool;tax=thrust.x*ta;tay=thrust.y*ta;
  me.gas=Math.max(0,me.gas-dt*1.7*me.spool*Math.hypot(thrust.x,thrust.y))} // 1.7 gas/s full power = old 3.4 mineral/s at gas=2x value; scales spool+power
 applyKick(me,dt);let d=verlet(me,dt,tax,tay,MOMENTUM_INERTIA);
-if(!dead&&sunTouch(me)){if(now<respawnGuardUntil||(room&&needRespawnSpawn)){let sp=pickSpawn([],0,Math.random()*6.283),ns=spawn(sp.angle,Math.max(1500,sp.radius),true);Object.assign(me,ns);me.hp=Math.max(me.hp,1000)}else{me.hp=0;lastDamageSrc='sun'}} // respawn guard: stale snapshot/local state can never re-kill in sun before safe spawn applied
+if(!dead&&sunTouch(me)){if(me.hp>0&&(now<respawnGuardUntil||(room&&needRespawnSpawn))){let sp=pickSpawn([],0,Math.random()*6.283),ns=spawn(sp.angle,Math.max(1500,sp.radius),true);Object.assign(me,ns);me.hp=Math.max(me.hp,1000)}else{me.hp=0;lastDamageSrc='sun'}} // respawn guard: stale snapshot/local state can never re-kill in sun before safe spawn applied
 else if(!dead&&d>FAR_R){let fd=farDps(d);me.hp=Math.max(0,me.hp-dt*fd);if(fd>0&&performance.now()-(me.flash||0)>260){me.flash=performance.now();me.flashAmp=.55}lastDamageSrc='far';msg('Leaving the star system! -'+Math.round(fd)+' hp/s')}
-if(!dead&&(me.hp<=0||now>fuelEndAt)&&(mode==='solo'||room)){
- let cause=now>fuelEndAt&&me.hp>0?'Out of fuel':lastDamageSrc==='sun'?'Crashed into the sun':lastDamageSrc==='far'?'Lost beyond the star system':lastDamageSrc?('Destroyed — '+lastDamageSrc):'Planet destroyed';
- let sunDeath=lastDamageSrc==='sun';
- let _surv=Math.max(0,(now-lifeStartAt)/1000),_score=Math.floor(me.score||0);dead={cause,score:_score,survived:_surv,preMass:me.mass||0,fixedTech:respawnFixedTech(me.slots.length),deathSlots:me.slots.length,retainedMass:respawnRetainedMass(me.mass||0,me.slots.length),at:now,showAt:now+(sunDeath?1600:1100),shown:false,sun:sunDeath};respawnSel=new Set(dead.fixedTech);
- thrust={x:0,y:0};let _thr3=document.getElementById('thr');if(_thr3)_thr3.style.display='none';
- addBurst(me.x,me.y,me.vx,me.vy,sunDeath?90:64,sunDeath?['#fff3b0','#ffd83d','#ff8c42','#e5484d']:['#ffd83d','#ff8c42','#3cb54a','#6fc3e7','#e8eef4'],sunDeath?150:105,sunDeath?1.5:1.15,5);
- addShake(sunDeath?12:8);msg(cause)}
+maybeDie(now); // hp<=0 from sun/far/fuel this step
 if(dead&&!dead.shown&&now>=dead.showAt){dead.shown=true;
  document.getElementById('deathTitle').textContent=dead.sun?'Consumed by the sun':'Planet destroyed';
  document.getElementById('deathCause').textContent='';
@@ -1566,15 +1604,8 @@ if(dead&&!dead.shown&&now>=dead.showAt){dead.shown=true;
  document.getElementById('death').style.display='flex'}
 bots.forEach((b,bi)=>{
 if(room){ // server-simulated bots: extrapolate target, smooth local position, never snap
- b.rot=(b.rot||0)+dt*.122;applyKick(b,dt);verlet(b,dt,0,0,MOMENTUM_INERTIA);if(b.shotAt&&b.shotAt!==b._shotSeen){b._shotSeen=b.shotAt;let a=Number.isFinite(b.shotAng)?b.shotAng:Math.atan2((b.shotTy||b.y)-b.y,(b.shotTx||b.x)-b.x);b.aimAng=a;
-  if(b.shotKind==='laser'&&Number.isInteger(b.shotSlot)){let lm=turretMuzzle(b,b.shotSlot,a);laserBeam={x:b.shotTx,y:b.shotTy,mx:lm.x,my:lm.y};
-   let tgt=[me,...bots,...remotes].find(q=>q.name===b.shotTarget);if(tgt){let tr=planetRadius(tgt)+(tgt.tech&&tgt.tech.has&&tgt.tech.has(12)?6:0),hx=tgt.x-Math.cos(a)*tr,hy=tgt.y-Math.sin(a)*tr;
-    impactFx(hx,hy,-Math.cos(a),-Math.sin(a),18,!!(tgt.tech&&tgt.tech.has&&tgt.tech.has(12)),tgt.vx,tgt.vy,tgt);
-    let mom=hitMomentum(tgt,Math.cos(a),Math.sin(a),18,1.3);queueKick(tgt,mom.dvx,mom.dvy);
-    if(tgt===me){damagePlanet(me,18,'laser',hx,hy);if(b.shotId)appliedShotIds.set(b.shotId,Date.now())}else{tgt.flash=performance.now();tgt.flashAmp=1}}}
-  else if(b.shotKind==='rocket'&&Number.isInteger(b.shotSlot)){let rm=turretMuzzle(b,b.shotSlot,a),tgt=[me,...bots,...remotes].find(q=>q.name===b.shotTarget);if(tgt)rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:b.vx+Math.cos(a)*60,vy:b.vy+Math.sin(a)*60,head:a,tgt,owner:b,life:12,visualOnly:true,shotId:b.shotId||null});else fireBullet(b,a,{visualOnly:true,life:2.2,slot:b.shotSlot,dmg:22,shotId:b.shotId})}
-  else if(b.shotKind==='satellite'){bullets.push({owner:b,dmg:15,src:'satellite',visualOnly:true,shotId:b.shotId||null,x:b.x+Math.cos(a)*(planetRadius(b)+100),y:b.y+Math.sin(a)*(planetRadius(b)+100),px:b.x+Math.cos(a)*(planetRadius(b)+100),py:b.y+Math.sin(a)*(planetRadius(b)+100),rx:b.x,ry:b.y,vx:b.vx+Math.cos(a)*320,vy:b.vy+Math.sin(a)*320,life:1.6,age:0})}
-  else fireBullet(b,a,{visualOnly:true,life:2.2,slot:Number.isInteger(b.shotSlot)?b.shotSlot:undefined,dmg:b.shotDmg||22,shotId:b.shotId})} // projectile BODY: damage/flash/kick only on its swept surface collision below
+ b.rot=(b.rot||0)+dt*.122;applyKick(b,dt);verlet(b,dt,0,0,MOMENTUM_INERTIA);
+ if(b.shotAt&&b.shotAt!==b._shotSeen){b._shotSeen=b.shotAt;if(Number.isFinite(b.shotAng))b.aimAng=b.shotAng} // projectile BODY spawned from snapshot shot queue (spawnShotVisual), never latest-shotAt-only
  if(b.tx!==undefined){b.tx+=b.vx*dt;b.ty+=b.vy*dt;
   let bk=1-Math.exp(-2.5*dt);b.x+=(b.tx-b.x)*bk;b.y+=(b.ty-b.y)*bk}
  return}
@@ -1582,7 +1613,7 @@ let be=energyEff(b,dt);b.rot=(b.rot||0)+dt*.122;b.min+=(1+(counts(b,2)*2.8+count
 botUpgradeTick(b,dt,be);botEconomyTick(b,dt,be);
 let bb=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;b.gas+=counts(b,4)*(bb?2.1:1.05)*be*dt;b.fuel-=dt*fuelDrain(b);if(counts(b,18)&&b.tech.has(16))b.fuel=Math.min(fuelCap(b),b.fuel+counts(b,18)*be*dt*collectorGain(Math.hypot(b.x,b.y)));
 let bmove=botBattleTick(b,dt,be,[me,...bots.filter(q=>q!==b)]);applyKick(b,dt);verlet(b,dt,bmove[0],bmove[1],MOMENTUM_INERTIA);let bd=Math.hypot(b.x,b.y);if(sunTouch(b))b.hp=0;else if(bd>FAR_R)b.hp=Math.max(0,b.hp-dt*farDps(bd));
-if((counts(b,5)||counts(b,6))&&b.gas>0){b.gas=Math.max(0,b.gas-dt*.05*be);b.hp=Math.min(b.maxhp,b.hp+dt*5*be);b.mass=(b.mass||0)+dt*be*(counts(b,5)+counts(b,6)*2)/30;syncSlots(b)}
+if(b.hp>0&&(counts(b,5)||counts(b,6))&&b.gas>0){b.gas=Math.max(0,b.gas-dt*.05*be);b.hp=Math.min(b.maxhp,b.hp+dt*5*be);b.mass=(b.mass||0)+dt*be*(counts(b,5)+counts(b,6)*2)/30;syncSlots(b)}
 if(b.hp<=0||b.fuel<=0){let sp=pickSpawn([me,...bots.filter(q=>q!==b)],(Math.random()*12)|0,Math.random()*6.283);let nb=newPlanet(b.name,sp.angle,sp.radius,true);nb.fuel=1800;Object.assign(b,nb)}
 b.score=400+b.min+b.gas*2+b.tech.size*60+countBuilt(b)*25;if(bd<SUN_R+420){let a=Math.atan2(b.y,b.x);b.vx+=-Math.sin(a)*dt*3;b.vy+=Math.cos(a)*dt*3}});
 remotes.forEach(p=>{applyKick(p,dt);verlet(p,dt,0,0,MOMENTUM_INERTIA);if(p.tx!==undefined){p.tx+=p.vx*dt;p.ty+=p.vy*dt;let k=1-Math.exp(-2.5*dt);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k}});
@@ -1640,11 +1671,11 @@ laserCd-=dt;laserBeam=null;manualCd-=dt;autoCd-=dt;
       laserBeam={x:hx,y:hy,mx:lm.x,my:lm.y};
       impactFx(hx,hy,(hx-bestO.x)/best.R,(hy-bestO.y)/best.R,18,!!(bestPlanet&&bestO.tech&&bestO.tech.has&&bestO.tech.has(12)),bestO.vx||0,bestO.vy||0,bestO);
       if(bestPlanet){let mom=hitMomentum(bestO,Math.cos(la),Math.sin(la),18,1.3);queueKick(bestO,mom.dvx,mom.dvy);
-       sendDamage(bestO,18,'laser',hx,hy,mom.dvx,mom.dvy)}else damageAsteroid(bestO,9,'laser')}
-     else laserBeam={x:lm.x+Math.cos(la)*620,y:lm.y+Math.sin(la)*620,mx:lm.x,my:lm.y};
+       sendDamage(bestO,18,'laser',hx,hy,mom.dvx,mom.dvy,queueShot('laser',i,la,lm.x,lm.y,0,0,18,0,bestO.name,hx,hy))}else damageAsteroid(bestO,9,'laser')}
+     else{laserBeam={x:lm.x+Math.cos(la)*620,y:lm.y+Math.sin(la)*620,mx:lm.x,my:lm.y};queueShot('laser',i,la,lm.x,lm.y,0,0,18,0,null,laserBeam.x,laserBeam.y)}
     }else{ // kinetic/machine projectile body from THIS slot
      me._turretCd[i]=(id===11?.11:.22)/Math.max(eff,.05);
-     if(fireBullet(me,cursorAim,{dmg:25,slot:i}))recoil(me,cursorAim,.9)}
+     {let _sid=queueShot('bullet',i,cursorAim,me.x,me.y,me.vx+Math.cos(cursorAim)*340,me.vy+Math.sin(cursorAim)*340,25,2.2,null);let _b=fireBullet(me,cursorAim,{dmg:25,slot:i,shotId:_sid});if(_b){recoil(me,cursorAim,.9);let _q=pendingShots[pendingShots.length-1];if(_q&&_q.uid===_sid.split(':').pop()){_q.x=_b.x;_q.y=_b.y;_q.vx=_b.vx;_q.vy=_b.vy}}}}
    }
    // manual rocket launchers in arc (spike-gated), homing body
    rocketCd-=dt;rocketMsgCd-=dt;
@@ -1656,7 +1687,7 @@ laserCd-=dt;laserBeam=null;manualCd-=dt;autoCd-=dt;
       else{let _t=nearestTarget(950,true),tgt=_t?_t.o:null;
        if(tgt){me.batteryCharge-=ROCKET_SPIKE;rocketCd=4/Math.max(eff,.05);msg('Rocket launched — battery spike -'+ROCKET_SPIKE+' mAs');
         recoil(me,cursorAim,2.2);let rm=turretMuzzle(me,ri,cursorAim);
-        rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:me.vx+Math.cos(cursorAim)*60,vy:me.vy+Math.sin(cursorAim)*60,head:cursorAim,tgt,owner:me,life:12})}}}}}
+        rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:me.vx+Math.cos(cursorAim)*60,vy:me.vy+Math.sin(cursorAim)*60,head:cursorAim,tgt,owner:me,life:12,shotId:queueShot('rocket',ri,cursorAim,rm.x,rm.y,me.vx+Math.cos(cursorAim)*60,me.vy+Math.sin(cursorAim)*60,90,12,tgt.name)})}}}}}
    if(!anyArc&&manualCd<=0){manualCd=.25;msg('Turret cannot aim there — outside its firing arc')}
   }
  }else{rocketCd-=dt;rocketMsgCd-=dt}
@@ -1675,7 +1706,7 @@ bullets=bullets.filter(b=>{verlet(b,dt);b.life-=dt;b.age=(b.age||0)+dt;
    // THIS step at exact surface. Worker event (same shotId) deduped below.
    let dmg=b.dmg||22,shielded=!!(bestP&&bestP.tech&&bestP.tech.has&&bestP.tech.has(12));
    impactFx(hx,hy,best.nx,best.ny,dmg,shielded,(bestP||bestA).vx,(bestP||bestA).vy,bestP||bestA);
-   if(bestP){let pvx2=b.vx-(b.owner?b.owner.vx:0),pvy2=b.vy-(b.owner?b.owner.vy:0);
+   if(bestP){let pvx2=b.vx-(b.owner?b.owner.vx:(b.ownerVx||0)),pvy2=b.vy-(b.owner?b.owner.vy:(b.ownerVy||0));
     let mom=hitMomentum(bestP,pvx2,pvy2,dmg,1.3);queueKick(bestP,mom.dvx,mom.dvy);
     if(bestP===me){damagePlanet(me,dmg,b.src||'bullet',hx,hy);if(b.shotId)appliedShotIds.set(b.shotId,Date.now())}
     else{bestP.flash=performance.now();bestP.flashAmp=Math.min(1,.55+dmg/55)}}
@@ -1689,7 +1720,7 @@ bullets=bullets.filter(b=>{verlet(b,dt);b.life-=dt;b.age=(b.age||0)+dt;
   let mom=hitMomentum(bestP,pvx,pvy,dmg,1.3);
   if(bestP===me){damagePlanet(me,dmg,b.src||'bullet',hx,hy);queueKick(me,mom.dvx,mom.dvy)} // damagePlanet shakes proportional
   else if(b.owner===me){queueKick(bestP,mom.dvx,mom.dvy); // no tx/ty jump
-   sendDamage(bestP,dmg,b.src||'bullet',hx,hy,mom.dvx,mom.dvy);msg('Hit '+bestP.name+' -'+dmg+' hp')}
+   sendDamage(bestP,dmg,b.src||'bullet',hx,hy,mom.dvx,mom.dvy,b.shotId||null);msg('Hit '+bestP.name+' -'+dmg+' hp')}
   else{damagePlanet(bestP,dmg,b.src||'bullet',hx,hy);queueKick(bestP,mom.dvx,mom.dvy)}
   return false}
  return b.life>0&&Math.hypot(b.x,b.y)>SUN_R});
@@ -1705,7 +1736,7 @@ r.head+=Math.max(-1.8*dt,Math.min(1.8*dt,diff));verlet(r,dt,Math.cos(r.head)*55,
   if(isP){let mom=hitMomentum(r.tgt,Math.cos(r.head),Math.sin(r.head),90,2.6);queueKick(r.tgt,mom.dvx,mom.dvy);
    if(r.visualOnly){if(r.tgt===me){damagePlanet(me,90,'rocket',hx,hy);if(r.shotId)appliedShotIds.set(r.shotId,Date.now())}
     else{r.tgt.flash=performance.now();r.tgt.flashAmp=1}}
-   else{sendDamage(r.tgt,90,'rocket',hx,hy,mom.dvx,mom.dvy);if(!r.owner||r.owner===me)msg('Rocket hit '+r.tgt.name+' -90 hp')}}
+   else{sendDamage(r.tgt,90,'rocket',hx,hy,mom.dvx,mom.dvy,r.shotId||null);if(!r.owner||r.owner===me)msg('Rocket hit '+r.tgt.name+' -90 hp')}}
   else{damageAsteroid(r.tgt,45,'rocket');msg(r.tgt.massive?'Rocket hit massive asteroid — chunks dropped':'Rocket hit — shards dropped')}
   return false}}
 return r.life>0&&Math.hypot(r.x,r.y)>SUN_R});
@@ -1735,13 +1766,15 @@ satellites=satellites.filter(q=>{
   for(let a of asteroids){let d=(a.x-q.x)**2+(a.y-q.y)**2;if(d<bd){bd=d;best=a}}
   if(best){q.cd=.8;let a=Math.atan2(best.y-q.y,best.x-q.x);
    bullets.push({owner:q.owner,dmg:15,src:'satellite',x:q.x,y:q.y,px:q.x,py:q.y,
-    vx:q.owner.vx+Math.cos(a)*320,vy:q.owner.vy+Math.sin(a)*320,life:1.6})}}
+    vx:q.owner.vx+Math.cos(a)*320,vy:q.owner.vy+Math.sin(a)*320,life:1.6,age:0,
+    shotId:q.owner===me?queueShot('satellite',-1,a,q.x,q.y,q.owner.vx+Math.cos(a)*320,q.owner.vy+Math.sin(a)*320,15,1.6,best.name):null})}}
  return q.life>0});
 if(upgradeFrom&&now>=upgradeEndAt){let from=BLDMAP[upgradeFrom],to=BLDMAP[UPGRADE[upgradeFrom]],n=0;me.slots=me.slots.map(id=>id===from[0]?(n++,to[0]):id);me.upgraded=me.upgraded||new Set();me.upgraded.add(from[0]);upgradeMsg=from[1]+' upgraded to '+to[1]+' ('+n+' building'+(n===1?'':'s')+')';if(!(panelMode==='research'&&panelTab==='upgrades'))msg(upgradeMsg);upgradeFrom=0;upgradeEndAt=0;upgradeProg=0;upgSlot=null;upgChosen=0;try{sessionStorage.removeItem('planetarUpgrade')}catch(e){}syncSlots(me);renderPanel()}
 if(researchId&&now>=researchEndAt){me.tech.add(researchId);msg(TECH.find(t=>t[0]===researchId)[1]+' complete');let rb=document.getElementById('resBtn');rb.classList.remove('shake');void rb.offsetWidth;rb.classList.add('shake');setTimeout(()=>rb.classList.remove('shake'),1800);researchId=0;researchEndAt=0;researchProg=1;lastResearchShown=Infinity;renderPanel()}
 for(let e of effects){if(e.fresh){e.fresh=0;continue} // newborn impact FX render age0 at exact surface this frame, age from next step
 e.t+=dt;if(!e.ring){e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=(1-dt*.7);e.vy*=(1-dt*.7)}} // boom core drifts with contact velocity
 effects=effects.filter(e=>e.t<e.life);if(shakeT>0){shakeT-=dt;if(shakeT<=0){shakeAmp=0;shakeDur=.45}}
+maybeDie(now); // bullet/rocket/laser/collision damage later in phys: die SAME step, heal next step cannot revive
 netCd-=dt;if(netCd<=0){netCd=.25;syncNet()}}
 const hudEls={min:document.getElementById('min'),gas:document.getElementById('gas'),
 energy:document.getElementById('energy'),fuelBar:document.querySelector('#fuel i'),
@@ -1830,7 +1863,13 @@ __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
  ctx.restore();if(a.hp<a.maxHp){ctx.fillStyle='#333';ctx.fillRect(a.rx-a.r,a.ry-a.r-16,2*a.r,7);ctx.fillStyle='#e5484d';ctx.fillRect(a.rx-a.r,a.ry-a.r-16,2*a.r*Math.max(0,a.hp/a.maxHp),7)}ctx.restore()}}}
 for(let s of shards){if(Math.hypot(s.rx-me.rx,s.ry-me.ry)>vision(me))continue;
  drawSpr(s.kind==='min'?'shardMin':'shardGas',s.rx,s.ry,s.amt>20?30:15,s.x*.01)}
-bullets.forEach(b=>{ctx.beginPath();ctx.arc(b.rx,b.ry,4,0,6.29);ctx.fillStyle='#ffd83d';ctx.fill();ctx.lineWidth=1.5/cam.z;ctx.strokeStyle='#8a6a1a';ctx.stroke()});
+bullets.forEach(b=>{let col=b.src==='satellite'?'#59d7f2':b.visualOnly?'#ff8c42':'#ffd83d'; // enemy tracer orange, own yellow
+ ctx.beginPath();ctx.moveTo(b.rx-b.vx*.05,b.ry-b.vy*.05);ctx.lineTo(b.rx,b.ry);
+ ctx.strokeStyle=col;ctx.globalAlpha=.55;ctx.lineWidth=5/cam.z;ctx.lineCap='round';ctx.stroke();ctx.globalAlpha=1;
+ ctx.beginPath();ctx.moveTo(b.rx-b.vx*.035,b.ry-b.vy*.035);ctx.lineTo(b.rx,b.ry);
+ ctx.strokeStyle='#fff3b0';ctx.lineWidth=2.2/cam.z;ctx.stroke();
+ ctx.beginPath();ctx.arc(b.rx,b.ry,Math.max(4,3.2/cam.z),0,6.29);ctx.fillStyle=col;ctx.fill();
+ ctx.lineWidth=1.5/cam.z;ctx.strokeStyle='#ffffff';ctx.stroke()}); // tracer length+glow: 4px dot at zoom-out was effectively invisible
 rockets.forEach(r=>drawSpr('rocketProj',r.rx,r.ry,44,r.head));
 if(laserBeam){ctx.beginPath();ctx.moveTo(laserBeam.mx??me.rx,laserBeam.my??me.ry-40);ctx.lineTo(laserBeam.x,laserBeam.y);ctx.strokeStyle='rgba(255,60,60,.9)';ctx.lineWidth=5/cam.z;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1.8/cam.z;ctx.stroke()}
 if(mode==='solo'||(room&&hasNetSnap)){let safeDraw=(p,isMe)=>{ctx.save();try{drawPlanet(p,isMe)}catch(e){if(window.__planetarErr=(window.__planetarErr||0)+1,window.__planetarErr<3)console.error('drawPlanet',e)}finally{ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}};
