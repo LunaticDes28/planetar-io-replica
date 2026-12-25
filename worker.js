@@ -1,6 +1,8 @@
-const BUILD='2026-12-26-proto8-collide';
+const BUILD='2026-12-26-proto8-stable';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
-const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
+const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
+function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
+const SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
 function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}
@@ -49,7 +51,7 @@ function energyEffOf(slots,x,y,hp){const cap=energyCapOf(slots,x,y,hp),use=energ
  return use<=0?1:Math.min(1,cap/use)}
 function publicPlayer(v){
  return{id:v.id,name:v.name,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
-  hp:v.hp,slots:v.slots,bldHp:v.bldHp,min:v.min,gas:v.gas,tech:v.tech,upg:v.upg||[],mass:v.mass,
+  hp:v.hp,slots:v.slots,bldHp:(v.slots||[]).map(()=>100),min:v.min,gas:v.gas,tech:v.tech,upg:v.upg||[],mass:v.mass,
   fuel:v.fuel,aimAng:v.aimAng??null,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0,pendingPreMass:0,pendingDeathSlots:5,pendingTech:[]},score:scoreOf(v)};
 }
 function extrapolated(v,now){
@@ -61,7 +63,7 @@ function extrapolated(v,now){
  for(let i=0;i<steps;i++){let px0=x,py0=y,d=Math.hypot(x,y)||1,k=-gravG(d)/(d*MOMENTUM_INERTIA);
   vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h;aliveAge=(i+1)*h;
   if(Math.hypot(x,y)<=sunHit||segCircleT(px0,py0,x,y,sunHit)!==null){hp=0;dead=true;break} // surface touching sun (<=SUN_R+radius) dies, swept, no pass-through
-  if(d>6000){hp=Math.max(0,hp-100*h);if(hp<=0){dead=true;break}}}
+  {let fd=farDps(Math.hypot(x,y));if(fd>0){hp=Math.max(0,hp-fd*h);if(hp<=0){dead=true;break}}}}
  let out={...pub,x,y,vx,vy,age};
  let eff=energyEffOf(v.slots,v.x,v.y,v.hp),ea=dead?aliveAge:age; // economy only while alive
  out.min=(v.min||0)+(1+(countId(v.slots,2)*2.8+countId(v.slots,3)*7.5)*eff)*ea;
@@ -73,8 +75,8 @@ function extrapolated(v,now){
   out.hp=Math.min(1000,out.hp+ea*6*eff); // converter heal, never resurrects dead
   out.mass=(v.mass||0)+ea*eff*(countId(v.slots,5)+countId(v.slots,6)*2)/30;
   let target=slotLevel(out.mass).slots;
-  out.slots=[...(v.slots||[])];out.bldHp=[...(v.bldHp||[])];
-  while(out.slots.length<target){out.slots.push(0);out.bldHp.push(100)}}
+  out.slots=[...(v.slots||[])];
+  while(out.slots.length<target)out.slots.push(0)}
  out.score=scoreOf(out);
  if(out.fuel!==undefined)out.fuel=Math.max(0,out.fuel-age);
  if(out.researchLeft!==undefined)out.researchLeft=Math.max(0,out.researchLeft-age);
@@ -95,7 +97,7 @@ function stateFromPayload(p){
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
   mass:clamp(p.mass,0,120,0),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,fuel:clamp(p.fuel,0,3600,1800),
   research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10].includes(p.upgFrom|0)?p.upgFrom|0:0,upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
-  slots:slots.slice(0,MAX_SLOTS),bldHp:(Array.isArray(p.bldHp)?p.bldHp.slice(0,MAX_SLOTS).map(v=>clamp(v,0,100,100)):slots.map(()=>100)),respawnProg:(()=>{let pre=clamp(p.respawnProg&&p.respawnProg.pendingPreMass,0,120,0),ds=Math.max(5,Math.min(MAX_SLOTS,(p.respawnProg&&p.respawnProg.pendingDeathSlots)|0||5));return{spent:clamp(p.respawnProg&&p.respawnProg.spent,0,9,0)|0,milestones:clamp(p.respawnProg&&p.respawnProg.milestones,0,511,0)|0,pendingMass:respawnRetainedMass(pre,ds),pendingPreMass:pre,pendingDeathSlots:ds,pendingTech:respawnFixedTech(ds)}})()}; // respawn slots 5+round((death-5)/3), retained mass derived server-side grants exactly that
+  slots:slots.slice(0,MAX_SLOTS),respawnProg:(()=>{let pre=clamp(p.respawnProg&&p.respawnProg.pendingPreMass,0,120,0),ds=Math.max(5,Math.min(MAX_SLOTS,(p.respawnProg&&p.respawnProg.pendingDeathSlots)|0||5));return{spent:clamp(p.respawnProg&&p.respawnProg.spent,0,9,0)|0,milestones:clamp(p.respawnProg&&p.respawnProg.milestones,0,511,0)|0,pendingMass:respawnRetainedMass(pre,ds),pendingPreMass:pre,pendingDeathSlots:ds,pendingTech:respawnFixedTech(ds)}})()}; // respawn slots 5+round((death-5)/3), retained mass derived server-side grants exactly that
 }
 function b64url(bytes){let s='';for(let b of bytes)s+=String.fromCharCode(b);
  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -146,20 +148,23 @@ function collidePair(a,b,h,fixedA,positionalOnly){
  else if(dd>0.001){nx=dx/dd;ny=dy/dd}
  else{let rvx0=b.vx-a.vx,rvy0=b.vy-a.vy,rl=Math.hypot(rvx0,rvy0);
   if(rl>0.001){nx=-rvx0/rl;ny=-rvy0/rl}else{nx=1;ny=0}dd=0}
- let invA=fixedA?0:1/planetMassOf(a),invB=1/planetMassOf(b),invSum=invA+invB;
- let corr=(rr+0.02-dd)/invSum; // full separation, slop ~0
- a.x-=nx*corr*invA;a.y-=ny*corr*invA;b.x+=nx*corr*invB;b.y+=ny*corr*invB;
+ let invA=1/Math.sqrt(planetMassOf(a)),invB=1/Math.sqrt(planetMassOf(b)),invSum=invA+invB; // compressed sqrt collision mass max 3:1 parity client; impulse uses real shares even fixedA (was bot dv=(1+e)*impact regardless of mass)
+ let posInvA=fixedA?0:invA,posSum=posInvA+invB;
+ let corr=Math.min(rr+0.02-dd,Math.max(4,(positionalOnly?180:420)*(h||1/30)))/posSum; // deep separation rate-capped ~780px/s, no teleport
+ a.x-=nx*corr*posInvA;a.y-=ny*corr*posInvA;b.x+=nx*corr*invB;b.y+=ny*corr*invB;
  let rvx=b.vx-a.vx,rvy=b.vy-a.vy,vn=rvx*nx+rvy*ny,impact=vn<0?-vn:0,jn=0;
- if(vn<0){let e=positionalOnly?0:vn<-8?.38:vn<-2?.15:0;
+ if(vn<0&&!(a.bumpCd>0)&&!(b.bumpCd>0)){let e=vn<-8?.22:vn<-2?.08:0; // softened restitution parity client
   jn=-(1+e)*vn/invSum;
-  a.vx-=jn*invA*nx;a.vy-=jn*invA*ny;b.vx+=jn*invB*nx;b.vy+=jn*invB*ny}
+  let dvMax=Math.max(jn*invA,jn*invB);if(dvMax>14)jn*=14/dvMax; // per-planet dv cap 14
+  if(!fixedA)bumpKick(a,-jn*invA*nx,-jn*invA*ny);bumpKick(b,jn*invB*nx,jn*invB*ny);a.bumpCd=b.bumpCd=.45} // queued smooth, once per contact
  if(!positionalOnly){
   rvx=b.vx-a.vx;rvy=b.vy-a.vy;
   let txv=-ny,tyv=nx,vt=rvx*txv+rvy*tyv;
   if(Math.abs(vt)>0.001){
    let load=jn+(1/invSum)*6*Math.max(0,h||0);
-   let jt=Math.max(-0.25*load,Math.min(0.25*load,-vt*0.2/invSum));
-   a.vx-=jt*invA*txv;a.vy-=jt*invA*tyv;b.vx+=jt*invB*txv;b.vy+=jt*invB*tyv}}
+   let jt=Math.max(-0.15*load,Math.min(0.15*load,-vt*0.12/invSum));
+   let jtMax=Math.max(Math.abs(jt)*invA,Math.abs(jt)*invB);if(jtMax>6)jt*=6/jtMax;
+   if(!fixedA)bumpKick(a,-jt*invA*txv,-jt*invA*tyv);bumpKick(b,jt*invB*txv,jt*invB*tyv)}}
  return impact}
 const COLLECTOR_RANGE=1600; // parity: zero fuel + no beam at r>=1600
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
@@ -209,6 +214,7 @@ function botEconomyTick(b,h,eff){
    if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tier}
    return}}}
 function botPeriapsis(b){let x=b.x,y=b.y,vx=b.vx,vy=b.vy,min=Math.hypot(x,y);for(let i=0;i<56;i++){let r=Math.hypot(x,y)||1,k=-gravG(r)/(r*MOMENTUM_INERTIA);vx+=k*x*.25;vy+=k*y*.25;x+=vx*.25;y+=vy*.25;min=Math.min(min,Math.hypot(x,y));if(min<SUN_R+radiusOf(b))break}return min}
+function bumpKick(p,dvx,dvy){let r=Math.hypot(p.x,p.y)||1;if(r<1350){let ux=p.x/r,uy=p.y/r,c=dvx*ux+dvy*uy;if(c<0){let f=Math.max(.15,Math.min(1,(r-680)/670));dvx-=ux*c*(1-f);dvy-=uy*c*(1-f)}}queueKick(p,dvx,dvy)} // collision shove sunward-softened near sun, smooth tau .18, parity client
 function queueKick(p,dvx,dvy){if(!p||!Number.isFinite(dvx)||!Number.isFinite(dvy))return;p._kickX=(p._kickX||0)+dvx;p._kickY=(p._kickY||0)+dvy} // smooth impulse tau .18s, total dv preserved, no jump
 function applyKick(p,dt){if(!p||(!p._kickX&&!p._kickY))return;let f=1-Math.exp(-dt/.18),ax=p._kickX*f,ay=p._kickY*f;p.vx+=ax;p.vy+=ay;p._kickX-=ax;p._kickY-=ay;if(Math.hypot(p._kickX,p._kickY)<.001){p._kickX=0;p._kickY=0}}
 function botRecoil(b,ang,dv){let r=Math.hypot(b.x,b.y)||1,f=1;if((-Math.cos(ang)*b.x-Math.sin(ang)*b.y)/r<0&&r<1350)f=Math.max(.12,Math.min(1,(r-680)/670));let k=dv*.65/Math.pow(Math.max(.6,planetMassOf(b)),.8)*f;queueKick(b,-Math.cos(ang)*k,-Math.sin(ang)*k)} // only on actual spawned shot, smooth
@@ -237,13 +243,21 @@ function botNavWant(b,eff,battleWant,stance){
  let vc=circVel(r)*Math.sqrt(2*targetR/(r+targetR)); // Hohmann transfer, parity client
  let radial=Math.max(-18,Math.min(18,(targetR-r)*.12));
  let dvx=-uy*dir*vc+ux*radial-b.vx,dvy=ux*dir*vc+uy*radial-b.vy;
- let dl=Math.hypot(dvx,dvy);if(dl<5)return null;
+ let dl=Math.hypot(dvx,dvy);if(dl<(b._navOn?3.5:8)){b._navOn=false;return null}b._navOn=true; // deadband hysteresis parity client
  return[dvx/dl,dvy/dl,Math.min(1,dl/40)]}
 
+function botNavSlew(b,want,dt){ // parity client: thrust direction slew <=1.5rad/s, no instant reversal at full spool
+ if(!want){b._navPow=Math.max(0,(b._navPow||0)-dt*2);return null}
+ let ang=Math.atan2(want[1],want[0]);
+ if(b._navAng===undefined||(b._navPow||0)<=0)b._navAng=ang;
+ let d=wrapAng(ang-b._navAng),maxTurn=1.5*dt;
+ b._navAng+=Math.max(-maxTurn,Math.min(maxTurn,d));
+ b._navPow=Math.min(1,(b._navPow||0)+dt*2);
+ return[Math.cos(b._navAng),Math.sin(b._navAng),(want[2]||1)*b._navPow*Math.max(.35,Math.cos(d/2))]}
 function freshBot(name,a,r){
  let x=Math.cos(a)*r,y=Math.sin(a)*r;
  return{bot:true,name,x,y,vx:-Math.sin(a)*circVel(r),vy:Math.cos(a)*circVel(r),
-  hp:1000,slots:Array(5).fill(0),bldHp:Array(5).fill(100),min:130,gas:25,
+  hp:1000,slots:Array(5).fill(0),min:130,gas:25,
   tech:[],upg:[],mass:0,batteryCharge:0,rot:Math.random()*6,fuel:1800,score:580,stance:'truce',fireCd:0,burst:0};
 }
 function freshBots(){let names=pickBotDefs().map(d=>d[0]),placed=[];
@@ -465,7 +479,7 @@ export class Room{
     let hx=cand.x-q.dirx/tl*tr,hy=cand.y-q.diry/tl*tr; // exact planet surface point
     if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg:q.dmg,src:q.src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+q.fromName,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
     else{let sd=(cand.tech||[]).includes(12)?q.dmg*.5:q.dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}}
-   for(let b of this.bots){b.px=b.x;b.py=b.y;applyKick(b,h);
+   for(let b of this.bots){b.px=b.x;b.py=b.y;b.bumpCd=Math.max(0,(b.bumpCd||0)-h);applyKick(b,h);
    let capE=energyCapOf(b.slots,b.x,b.y,b.hp),useE=energyUseOf(b.slots),battN=countId(b.slots,14);
    b.batteryCharge=Math.min(battN*5000,b.batteryCharge||0);let eff;
    if(capE>=useE){b.batteryCharge=Math.min(battN*5000,b.batteryCharge+(capE-useE)*h);eff=1}
@@ -480,7 +494,7 @@ export class Room{
     b.gas=Math.max(0,b.gas-h*.05*eff);b.hp=Math.min(1000,b.hp+h*6*eff);
     b.mass=(b.mass||0)+h*eff*(countId(b.slots,5)+countId(b.slots,6)*2)/30;
     let target=slotLevel(b.mass).slots;
-    while(b.slots.length<target){b.slots.push(0);b.bldHp.push(100)}}
+    while(b.slots.length<target)b.slots.push(0)}
    // Bot upgrades: same 4.5x/1.5x costs, reserve kept, 40s job converts all placed.
    b.upg=b.upg||[];
    if(b.upgFrom){b.upgLeft=(b.upgLeft||0)-h*Math.max(.15,eff);if(b.upgLeft<=0){let from=b.upgFrom;b.slots=b.slots.map(id=>id===from?UPGRADE[from]:id);if(!b.upg.includes(from))b.upg.push(from);b.upgFrom=0}}
@@ -534,16 +548,18 @@ export class Room{
     else if(fight){let radial=dd>500?1:dd<360?-1:0;if(radial>0&&(botR<1050||tgtR<botR-160))radial=0;let strafe=inArc?.55:1.1;battleWant=[ux*radial-uy*strafe,uy*radial+ux*strafe]}
     else if(dd<520)battleWant=[-ux*.6-uy*.4,-uy*.6+ux*.4];
     else battleWant=null;
-    let want=botNavWant(b,eff,battleWant,b.stance);
+    let want=botNavSlew(b,botNavWant(b,eff,battleWant,b.stance),h);
     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool*power)}
     else b.spool=Math.max(0,(b.spool||0)-.9*h)}
    else{b.stance='truce';b.targetName=null;b.aimAng=null; // no hittable target: drop lock, barrel idle sway (client)
-    let want=botNavWant(b,eff,null,'truce');
+    let want=botNavSlew(b,botNavWant(b,eff,null,'truce'),h);
     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool*power)}
     else b.spool=Math.max(0,(b.spool||0)-.9*h)}
    let d=Math.hypot(b.x,b.y)||1,k=-gravG(d)/d,px0=b.x,py0=b.y;
-   b.vx+=(k*b.x/MOMENTUM_INERTIA+moveX)*h;b.vy+=(k*b.y/MOMENTUM_INERTIA+moveY)*h; // gravity/I, thruster fullb.x+=b.vx*h;b.y+=b.vy*h;
-   if(sunTouch(b,px0,py0))b.hp=0;else if(Math.hypot(b.x,b.y)>6000)b.hp-=100*h; // sun surface touch lethal post-move swept; far 100hp/s
+   b.vx+=(k*b.x/MOMENTUM_INERTIA+moveX)*h;b.vy+=(k*b.y/MOMENTUM_INERTIA+moveY)*h; // gravity/I, thruster full raw
+   {let sp=Math.hypot(b.vx,b.vy);if(sp>360){b.vx*=360/sp;b.vy*=360/sp}} // pathological speed sanity clamp (also repairs persisted pre-fix accumulated velocity)
+   b.x+=b.vx*h;b.y+=b.vy*h; // position integration (was swallowed by comment: velocity accumulated unbounded at fixed point)
+   if(sunTouch(b,px0,py0))b.hp=0;else b.hp=Math.max(0,b.hp-farDps(Math.hypot(b.x,b.y))*h); // sun surface touch lethal post-move swept; far smoothstep ramp
    if(b.hp<=0||b.fuel<=0){let sp=spawnFor((Math.random()*12)|0,[...this.players.values(),...this.bots.filter(q=>q!==b)],Math.random()*6.283);Object.assign(b,freshBot(b.name,sp.angle,sp.radius))}
    b.score=scoreOf(b);
   }
