@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-rounded-grounded">
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-sync-authoritative">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
 <style>#thrPad{border-radius:50%!important}
 :root{--safe-top:86px;--safe-left:16px;--safe-right:204px;--safe-bottom:118px}
@@ -87,7 +87,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:8px;border:3px solid #454c5
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-25-sprite-fix10';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-25-sync-authoritative';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',rs);rs();
 const MU=1152000,SUN_R=70,PLANET_R=35,BELT_R=1650,BELT_W=260; // sun=2x planet, spawn orbit 850-1250=24-36x planet, belt outside
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/3800,1024/3800);
@@ -286,7 +286,7 @@ async function claimIdentity(roomKey){
    // most recent dead identity within the restore window, else create one.
    let dead=entries.filter(v=>!alive.has(v.id)&&v.id!==sessionId&&(v.legacy||now-v.lastSeen<=IDENTITY_RESTORE_MS))
     .sort((a,b)=>b.lastSeen-a.lastSeen);
-   if(dead.length)pick={id:dead[0].id,name:NAME_DIRTY?inputName:dead[0].name||inputName};
+   if(dead.length)pick={id:dead[0].id,name:inputName}; // connecting name wins; server uniquifies
    else pick={id:'p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36),
               name:distinctName(inputName,taken)};
   }
@@ -359,7 +359,7 @@ function dropPlan(r){let n=Math.max(3,Math.min(10,Math.round(r/9)));return Array
 function spawnDrops(a,frac=1){let plan=dropPlan(a.r),n=Math.max(1,Math.round(plan.length*frac));for(let i=0;i<n;i++){let d=plan[i],ang=Math.random()*6.28,sp=12+Math.random()*28;shards.push({x:a.x,y:a.y,px:a.x,py:a.y,rx:a.x,ry:a.y,vx:a.vx+Math.cos(ang)*sp,vy:a.vy+Math.sin(ang)*sp,kind:d.kind,amt:d.amt,life:120})}}
 function damageAsteroid(a,dmg){if(a.dead)return true;a.r-=dmg;if(a.r<14){a.dead=true;spawnDrops(a,1);return true}if(Math.random()<.45)spawnDrops(a,.25);return false}
 function recoil(p,ang,dv){p.vx-=Math.cos(ang)*dv;p.vy-=Math.sin(ang)*dv}
-let pendingEvents=[],seenEvents=new Set(),spawnApplied=false,needRespawnSpawn=false,needJoin=false,isHost=true,mySpawnIndex=null,syncInFlight=false;
+let pendingEvents=[],seenEvents=new Set(),spawnApplied=false,needRespawnSpawn=false,needJoin=false,isHost=true,mySpawnIndex=null,syncInFlight=false,syncPending=false,syncSeq=0,appliedSeq=0,lastSyncOkAt=0,lastSyncStartAt=0;
 function damagePlanet(p,dmg,src,hx,hy){if(!p||p.hp<=0)return 0;let shield=(p.tech&&p.tech.has&&p.tech.has(12))?.5:1;dmg*=shield;let dealt=dmg;
  if(p.slots&&hx!==undefined){let ang=Math.atan2(hy-p.y,hx-p.x)-(p.rot||0);let nn=p.slots.length,slot=((Math.round((ang+Math.PI/2)/(6.283/nn))%nn)+nn)%nn;let id=p.slots[slot];
   if(id){p.bldHp=p.bldHp||Array(p.slots.length).fill(100);let absorbed=Math.min(p.bldHp[slot],dmg);p.bldHp[slot]-=absorbed;dmg-=absorbed;
@@ -549,17 +549,48 @@ document.getElementById('name').addEventListener('input',()=>NAME_DIRTY=true);
 try{let savedName=localStorage.getItem('planetarName');if(savedName)document.getElementById('name').value=savedName}catch(e){}
 {let q=cleanRoom(new URLSearchParams(location.search).get('room'));
  if(q&&q!=='ARENA')startMode('room',q);else showRoom()}
-async function syncNet(force){if(!room||!CLIENT_ID||!API.startsWith('http')||syncInFlight)return;identityHeartbeat(false);syncInFlight=true;try{let payload={id:CLIENT_ID,session:SESSION_ID,join:needJoin,name:me.name,x:me.x,y:me.y,vx:me.vx,vy:me.vy,hp:me.hp,slots:me.slots,bldHp:me.bldHp,score:me.score,min:me.min,gas:me.gas,tech:[...me.tech],mass:me.mass||0,fuel:Math.max(0,(fuelEndAt-performance.now())/1000),research:researchId,researchLeft:researchId?Math.max(0,(researchEndAt-performance.now())/1000):0,events:pendingEvents.slice(0,20),respawn:needRespawnSpawn};if(isHost)payload.bots=bots.map(b=>({name:b.name,x:b.x,y:b.y,vx:b.vx,vy:b.vy,hp:b.hp,slots:b.slots,bldHp:b.bldHp,score:b.score,min:b.min,gas:b.gas,tech:[...b.tech],mass:b.mass||0,rot:b.rot||0}));
-let r=await fetch(API+(room==='ARENA'?'/arena':'/room/'+room),{method:'POST',headers:{'content-type':'application/json'},keepalive:true,body:JSON.stringify(payload)});let j=await r.json();pendingEvents.splice(0,Math.min(20,pendingEvents.length));let old={};remotes.forEach(p=>old[p.id]=p);
-if(j.replaced){needJoin=false;msg('This planet was opened in another tab — this tab disconnected');room='';mode='solo';remotes=[];ensureBots();showRoom();return}
-if(j.full){msg((room==='ARENA'?'Arena':'Room')+' full ('+MAX_REAL+' players)');room='';mode='solo';remotes=[];ensureBots();showRoom();return}
-needJoin=false;isHost=(j.hostId===CLIENT_ID);
-if(j.restore&&!spawnApplied){let q=j.restore;me.x=me.px=me.rx=q.x;me.y=me.py=me.ry=q.y;me.vx=q.vx;me.vy=q.vy;cam.x=me.x;cam.y=me.y;me.hp=q.hp;me.slots=q.slots;me.bldHp=q.bldHp;me.score=q.score;if(q.min!==undefined)me.min=q.min;if(q.gas!==undefined)me.gas=q.gas;if(q.tech)me.tech=new Set(q.tech);me.mass=q.mass||0;syncSlots(me);if(q.fuel!==undefined&&q.fuel!==null){fuelEndAt=performance.now()+q.fuel*1000;lastFuelShown=Infinity}if(q.research){researchId=q.research;researchEndAt=performance.now()+(q.researchLeft||0)*1000;lastResearchShown=Infinity}mySpawnIndex=q.index;spawnApplied=true;msg('Rejoined slot '+(q.index+1)+' — planet restored');renderPanel()}
-else if(j.spawn&&(!spawnApplied||needRespawnSpawn)){let sp=j.spawn;me.x=me.px=me.rx=sp.x;me.y=me.py=me.ry=sp.y;me.vx=sp.vx;me.vy=sp.vy;cam.x=me.x;cam.y=me.y;mySpawnIndex=sp.index;spawnApplied=true;needRespawnSpawn=false;msg('Spawn slot '+(sp.index+1)+' · separated orbit')}
-if(j.bots&&!isHost){bots=j.bots.map(q=>{let b=bots.find(x=>x.name===q.name)||newPlanet(q.name,0,1000,true);let px=b.rx??q.x,py=b.ry??q.y;Object.assign(b,q);b.maxhp=1000;b.bot=true;b.tech=new Set(q.tech||[]);b.fuel=1800;b.px=px;b.py=py;b.rx=b.rx??q.x;b.ry=b.ry??q.y;b.hitCd=b.hitCd||0;return b})}
-(j.events||[]).forEach(ev=>{if(seenEvents.has(ev.id))return;seenEvents.add(ev.id);if(ev.type==='damage')damagePlanet(me,ev.dmg,ev.src,ev.hx,ev.hy)});
-let seenIds=new Set();remotes=(j.players||[]).filter(p=>p.id!==CLIENT_ID&&!seenIds.has(p.id)&&seenIds.add(p.id)).map(p=>{let o=old[p.id];
-return{...p,maxhp:1000,tech:new Set(p.tech||[]),hitCd:o?o.hitCd||0:0,px:o?(o.rx??o.x):p.x,py:o?(o.ry??o.y):p.y,x:o?o.x:p.x,y:o?o.y:p.y,tx:p.x,ty:p.y}});document.getElementById('net').textContent='online '+(room==='ARENA'?'public arena':room)+' · '+(remotes.length+1)+' real players'+(bots.length?' + '+bots.length+' bots':'')}catch(e){document.getElementById('net').textContent='offline (solo+bots)'}finally{syncInFlight=false}}
+async function syncNet(force){
+ if(!room||!CLIENT_ID||!API.startsWith('http'))return;
+ // Never drop a sync because one is in flight (idle-tab updates were lost
+ // this way): queue one follow-up, and abort a hung fetch so a suspended
+ // background request cannot stall sync forever.
+ if(syncInFlight){syncPending=true;return}
+ identityHeartbeat(false);syncInFlight=true;lastSyncStartAt=performance.now();
+ let seq=++syncSeq,gapAtStart=lastSyncOkAt?performance.now()-lastSyncOkAt:0;
+ try{
+  let payload={id:CLIENT_ID,session:SESSION_ID,seq,join:needJoin,name:me.name,nameDirty:NAME_DIRTY,x:me.x,y:me.y,vx:me.vx,vy:me.vy,hp:me.hp,slots:me.slots,bldHp:me.bldHp,score:me.score,min:me.min,gas:me.gas,tech:[...me.tech],mass:me.mass||0,fuel:Math.max(0,(fuelEndAt-performance.now())/1000),research:researchId,researchLeft:researchId?Math.max(0,(researchEndAt-performance.now())/1000):0,events:pendingEvents.slice(0,20),respawn:needRespawnSpawn};
+  let ctrl=('AbortController' in window)?new AbortController():null;
+  let timer=ctrl?setTimeout(()=>ctrl.abort(),3500):0;
+  let r;
+  try{r=await fetch(API+(room==='ARENA'?'/arena':'/room/'+room),{method:'POST',headers:{'content-type':'application/json'},keepalive:true,signal:ctrl?ctrl.signal:undefined,body:JSON.stringify(payload)})}
+  finally{if(timer)clearTimeout(timer)}
+  let j=await r.json();
+  if(seq<appliedSeq)return; // out-of-order response: a newer snapshot already applied
+  appliedSeq=seq;lastSyncOkAt=performance.now();
+  pendingEvents.splice(0,Math.min(20,pendingEvents.length));
+  let old={};remotes.forEach(p=>old[p.id]=p);
+  if(j.replaced){needJoin=false;msg('This planet was opened in another tab — this tab disconnected');room='';mode='solo';remotes=[];ensureBots();showRoom();return}
+  if(j.full){msg((room==='ARENA'?'Arena':'Room')+' full ('+MAX_REAL+' players)');room='';mode='solo';remotes=[];ensureBots();showRoom();return}
+  let wasJoin=needJoin;needJoin=false;isHost=(j.hostId===CLIENT_ID);
+  // Server-authoritative canonical name (Commander 1 taken -> Commander 2).
+  if(j.you&&j.you.name&&j.you.name!==me.name){
+   me.name=j.you.name;document.getElementById('name').value=j.you.name;
+   identityHeartbeat(true);msg('Joined as '+j.you.name)}
+  if(j.restore&&!spawnApplied){let q=j.restore;me.x=me.px=me.rx=q.x;me.y=me.py=me.ry=q.y;me.vx=q.vx;me.vy=q.vy;cam.x=me.x;cam.y=me.y;me.hp=q.hp;me.slots=q.slots;me.bldHp=q.bldHp;me.score=q.score;if(q.min!==undefined)me.min=q.min;if(q.gas!==undefined)me.gas=q.gas;if(q.tech)me.tech=new Set(q.tech);me.mass=q.mass||0;syncSlots(me);if(q.fuel!==undefined&&q.fuel!==null){fuelEndAt=performance.now()+q.fuel*1000;lastFuelShown=Infinity}if(q.research){researchId=q.research;researchEndAt=performance.now()+(q.researchLeft||0)*1000;lastResearchShown=Infinity}mySpawnIndex=q.index;spawnApplied=true;msg('Rejoined slot '+(q.index+1)+' — planet restored');renderPanel()}
+  else if(j.spawn&&(!spawnApplied||needRespawnSpawn)){let sp=j.spawn;me.x=me.px=me.rx=sp.x;me.y=me.py=me.ry=sp.y;me.vx=sp.vx;me.vy=sp.vy;cam.x=me.x;cam.y=me.y;mySpawnIndex=sp.index;spawnApplied=true;needRespawnSpawn=false;msg('Spawn slot '+(sp.index+1)+' · separated orbit')}
+  else if(j.you&&gapAtStart>4000&&j.you.age>2&&spawnApplied){
+   // This tab was idle/suspended and its local sim fell behind: adopt the
+   // server-extrapolated economy/position instead of rolling everyone back.
+   me.min=Math.max(me.min,j.you.min);me.gas=Math.max(me.gas,j.you.gas);
+   me.hp=Math.max(me.hp,j.you.hp);me.score=j.you.score}
+  // Bots are simulated by the server for everyone; always adopt.
+  if(j.bots&&room){bots=j.bots.map(q=>{let b=bots.find(x=>x.name===q.name)||newPlanet(q.name,0,1000,true);let px=b.rx??q.x,py=b.ry??q.y;Object.assign(b,q);b.maxhp=1000;b.bot=true;b.tech=new Set(q.tech||[]);b.fuel=q.fuel??1800;b.px=px;b.py=py;b.rx=q.x;b.ry=q.y;b.hitCd=b.hitCd||0;return b})}
+  (j.events||[]).forEach(ev=>{if(seenEvents.has(ev.id))return;seenEvents.add(ev.id);if(ev.type==='damage')damagePlanet(me,ev.dmg,ev.src,ev.hx,ev.hy)});
+  let seenIds=new Set();remotes=(j.players||[]).filter(p=>p.id!==CLIENT_ID&&!seenIds.has(p.id)&&seenIds.add(p.id)).map(p=>{let o=old[p.id];
+   return{...p,maxhp:1000,tech:new Set(p.tech||[]),hitCd:o?o.hitCd||0:0,px:o?(o.rx??o.x):p.x,py:o?(o.ry??o.y):p.y,x:o?o.x:p.x,y:o?o.y:p.y,tx:p.x,ty:p.y}});
+  document.getElementById('net').textContent='online '+(room==='ARENA'?'public arena':room)+' · '+(remotes.length+1)+' real players'+(bots.length?' + '+bots.length+' bots':'');
+ }catch(e){document.getElementById('net').textContent='offline (solo+bots) — retrying'}
+ finally{syncInFlight=false;if(syncPending){syncPending=false;syncNet(true)}}}
 let __profOn=new URLSearchParams(location.search).has('debug');addEventListener('keydown',e=>{if(e.key==='`'||e.key==='F9'){__profOn=!__profOn;document.getElementById('prof').style.display=__profOn?'block':'none';document.getElementById('fps').style.display=__profOn?'block':'none'}});if(__profOn){document.getElementById('prof').style.display='block'}else{document.getElementById('fps').style.display='none'}
 const __prof={lastRaf:0,gap:16.7,bins:[0,0,0,0],phys:0,draw:0,traj:0,longCount:0,longMax:0};
 if(typeof PerformanceObserver!=='undefined'){try{new PerformanceObserver(l=>{for(let e of l.getEntries()){__prof.longCount++;if(e.duration>__prof.longMax)__prof.longMax=e.duration}}).observe({type:'longtask',buffered:false})}catch(e){}}
@@ -577,7 +608,8 @@ if(acc>H_STEP)acc=H_STEP; // dt catch-up clamp: drop backlog beyond one step, ne
 if(drawIt){let _t1=performance.now();draw(now,Math.min(1,acc/H_STEP));__prof.draw=__prof.draw*.85+(performance.now()-_t1)*.15}}catch(e){if(simErr++<3)console.error('planetar step',e);acc=0}}
 function step(now){requestAnimationFrame(step);advance(now,true)} // schedule first: a throw can never freeze the world
 let bgTicks=0;
-function bgTick(){if(document.visibilityState!=='hidden')return;bgTicks++;advance(performance.now(),false)}
+function bgTick(){if(document.visibilityState==='hidden'){bgTicks++;advance(performance.now(),false)}
+ if(room&&CLIENT_ID&&performance.now()-lastSyncStartAt>600)syncNet(true)} // idle watchdog: sync even if rAF/phys stalled
 try{let bgWorker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'})));
 bgWorker.onmessage=bgTick;bgWorker.onerror=()=>setInterval(bgTick,500)}catch(e){setInterval(bgTick,500)}
 document.addEventListener('visibilitychange',()=>{
@@ -598,7 +630,7 @@ if(researchId&&eff<1)researchEndAt+=dt*1000*(1-Math.max(0,eff)); // eff=0 pauses
 me.score=400+me.min+me.gas*2+me.tech.size*60+countBuilt(me)*25;
 let tax=0,tay=0;if((thrust.x||thrust.y)&&me.min>0){tax=thrust.x*4.5;tay=thrust.y*4.5;me.min=Math.max(0,me.min-dt*2)}
 let d=verlet(me,dt,tax,tay);if(d<SUN_R+PLANET_R){me.hp-=dt*120;msg('Too close to sun!')}if(me.hp<=0||now>fuelEndAt){msg(now>fuelEndAt?'Out of fuel — respawn':'Planet destroyed — respawn');let n=me.name;reset();me.name=n;if(room){spawnApplied=false;needRespawnSpawn=true;syncNet(true)}}
-bots.forEach(b=>{if(room&&!isHost){b.rot=(b.rot||0)+dt*.122;grav(b,dt);return}let be=energyEff(b,dt);b.rot=(b.rot||0)+dt*.122;b.min+=(1+(counts(b,2)*2.8+counts(b,3)*7.5)*be)*dt;
+bots.forEach(b=>{if(room){b.rot=(b.rot||0)+dt*.122;grav(b,dt);return} // server-simulated botslet be=energyEff(b,dt);b.rot=(b.rot||0)+dt*.122;b.min+=(1+(counts(b,2)*2.8+counts(b,3)*7.5)*be)*dt;
 let empty=b.slots.indexOf(0);if(empty>=0){let order=[7,2,1,7,5,4,2,7,10,17];let want=order[Math.min(countBuilt(b),order.length-1)],wb=BLDMAP[want];
 if(wb&&(!wb[6]||b.tech.has(wb[6]))&&b.min>=wb[3]&&b.gas>=wb[4]){b.min-=wb[3];b.gas-=wb[4];b.slots[empty]=want}}
 if(counts(b,1)){let seq=[1,2,10,3,5,4,16,8];for(let tid of seq){if(b.tech.has(tid))continue;let t=TECH.find(x=>x[0]===tid);
@@ -640,7 +672,7 @@ r.head+=Math.max(-1.8*dt,Math.min(1.8*dt,diff));verlet(r,dt,Math.cos(r.head)*55,
 if(segHit(r.px,r.py,r.x,r.y,r.tgt.x,r.tgt.y,(r.tgt.r||PLANET_R)+8)){if(r.tgt.hp!==undefined){sendDamage(r.tgt,90,'rocket',r.x,r.y);msg('Rocket hit '+r.tgt.name+' -90 hp')}else{damageAsteroid(r.tgt,45);msg('Rocket hit — shards dropped')}return false}
 return r.life>0&&Math.hypot(r.x,r.y)>SUN_R});
 if(researchId&&now>=researchEndAt){me.tech.add(researchId);msg(TECH.find(t=>t[0]===researchId)[1]+' complete');let rb=document.getElementById('resBtn');rb.classList.remove('shake');void rb.offsetWidth;rb.classList.add('shake');setTimeout(()=>rb.classList.remove('shake'),1800);researchId=0;researchEndAt=0;lastResearchShown=Infinity;renderPanel()}
-netCd-=dt;if(netCd<=0){netCd=1;syncNet()}}
+netCd-=dt;if(netCd<=0){netCd=.25;syncNet()}}
 const hudEls={min:document.getElementById('min'),gas:document.getElementById('gas'),
 energy:document.getElementById('energy'),fuelBar:document.querySelector('#fuel i'),
 fuelTxt:document.querySelector('#fuel span'),hpBar:document.querySelector('#hp i'),
