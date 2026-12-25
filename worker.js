@@ -1,4 +1,4 @@
-const BUILD='2026-12-25-card-flicker-thruster-reset';
+const BUILD='2026-12-26-botnames-upgrade-msg-reload';
 const PROTO_VER=2,MIN_PROTO_VER=2;
 const MAX_REAL=12,MU=5184000,ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380; // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
@@ -78,7 +78,8 @@ async function sha256Hex(s){
 function constEq(a,b){a=String(a||'');b=String(b||'');let d=a.length^b.length;
  for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0}
 
-const BOT_DEFS=[["Orbitalis",2.2,1750],["Kite",3.8,1400],["Drifter",5.4,2000]];
+const BOT_NAMES=["Orbitalis","Kite","Drifter","Vesper","Comet","Nebula","Zenith","Aurora","Pulsar","Quasar","Eclipse","Solstice","Perihelion","Aphelion","Umbra","Corona","Meteor","Aster","Lyra","Vega","Orion","Cygnus","Kepler","Halley"];
+function pickBotDefs(){let p=[...BOT_NAMES];for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,3).map((nm,i)=>[nm,[2.2,3.8,5.4][i],[1750,1400,2000][i]])}
 const BLD_COST={1:[50,0,0],2:[50,0,0],4:[75,0,2],5:[75,0,1],7:[25,0,0],10:[125,0,3],17:[250,0,10]};
 const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50,[2]],16:[50,50,[2]],8:[100,50,[5]],10:[125,50,[1]]};
 function freshBot(name,a,r){
@@ -103,7 +104,7 @@ export class Room{
  constructor(state){
   this.state=state;this.players=new Map();this.events=[];this.eventKeys=new Set();
   this.respawns=new Map();this.closedSessions=new Map();
-  this.bots=BOT_DEFS.map(d=>freshBot(d[0],d[1],d[2]));this.botsT=0;
+  this.bots=pickBotDefs().map(d=>freshBot(d[0],d[1],d[2]));this.botsT=0;
   this.dirty=new Set();this.dirtyBots=false;this.lastFlush=0;this.lastRollup=0;
   this.alarmAt=0;this.persistedRoom='';
   this.stats={polls:0,wsMsgs:0,seqGaps:0,evOk:0,evDrop:0,dbWrites:0,authFail:0,ages:[]};
@@ -154,7 +155,7 @@ export class Room{
   for(let row of this.sql.exec("SELECT val FROM room_meta WHERE key='bots'")){
    try{let b=JSON.parse(row.val);if(Array.isArray(b.bots)&&b.bots.length===3){
     if(b.build===BUILD&&Array.isArray(b.bots)){this.bots=b.bots;this.botsT=b.botsT||0}
-     else{this.bots=BOT_DEFS.map(d=>freshBot(d[0],d[1],d[2]));this.botsT=Date.now();
+     else{this.bots=pickBotDefs().map(d=>freshBot(d[0],d[1],d[2]));this.botsT=Date.now();
       this.log('bot_reset',{reason:'build_mismatch',from:String(b.build||'').slice(0,40)})}}}catch(e){}
   }
   for(let row of this.sql.exec('SELECT * FROM events WHERE created_at>? ORDER BY created_at',now-EVENT_TTL_MS)){
