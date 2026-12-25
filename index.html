@@ -6,10 +6,10 @@
 canvas{display:block;width:100vw;height:100vh}
 .out{-webkit-text-stroke:0;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
 #hud{position:fixed;inset:0;pointer-events:none}.box{pointer-events:auto}
-#res{position:absolute;top:10px;left:12px;font-size:19px;font-weight:700}.cyan{color:#59d7f2}.green{color:#62e05a}.yel{color:#ffd83d}
-#sys{position:absolute;top:8px;left:50%;transform:translateX(-50%);text-align:center;font-size:26px;line-height:1.05;pointer-events:none}#sys small{display:block;font-size:12px}
-#board{position:absolute;top:16px;right:12px;background:#555;border:0;border-radius:6px;box-shadow:none;overflow:hidden;width:178px;max-width:44vw;min-height:190px}
-#board h3{margin:0;background:#35c759;padding:5px 8px;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows{padding:6px}#boardRows div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:3px 9px;font-size:13px;background:#ffe45e;color:#222;border-radius:8px;margin-bottom:4px;text-shadow:none;-webkit-text-stroke:0;paint-order:stroke fill}#boardRows .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows .score{text-align:right;font-variant-numeric:tabular-nums;min-width:38px}
+#res{position:absolute;top:10px;left:12px;font-size:18px;font-weight:700}.cyan{color:#59d7f2}.green{color:#62e05a}.yel{color:#ffd83d}
+#sys{position:absolute;top:8px;left:50%;transform:translateX(-50%);text-align:center;font-size:24px;line-height:1.05;pointer-events:none}#sys small{display:block;font-size:12px}
+#board{position:absolute;top:16px;right:12px;background:#555;border:0;border-radius:6px;box-shadow:none;overflow:hidden;width:164px;max-width:44vw;min-height:170px}
+#board h3{margin:0;background:#35c759;padding:5px 8px;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows{padding:6px}#boardRows div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:3px 9px;font-size:12.5px;background:#ffe45e;color:#222;border-radius:8px;margin-bottom:4px;text-shadow:none;-webkit-text-stroke:0;paint-order:stroke fill}#boardRows .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows .score{text-align:right;font-variant-numeric:tabular-nums;min-width:38px}
 #menu{position:absolute;left:16px;bottom:16px;display:flex;gap:10px}
 button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px solid rgba(0,0,0,.35);box-shadow:none;background-image:none;border-radius:8px;padding:16px 20px;font-size:19px;font-weight:700;color:#fff;cursor:pointer;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
 #menu{align-items:flex-end;flex-wrap:nowrap}#menu button{border-width:5px;flex:none;width:92px;height:92px;padding:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap;border-radius:10px}#buildBtn{background:#ffe45e;box-shadow:none;background-image:none}#resBtn{background:#666}#menu button#thrBtn{background:#767c84;width:92px;height:42px;flex:0 0 92px;align-items:center;justify-content:center;text-align:center;font-size:14px}
@@ -19,14 +19,14 @@ button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px 
 #panel.build .cards{max-width:min(620px,calc(94vw - 110px))}
 #panel.build .card{box-shadow:none}
 #panel.research{left:var(--safe-left);right:var(--safe-right);top:var(--safe-top);bottom:var(--safe-bottom);width:auto;max-height:none;background:#6fa8d8;padding:0;overflow:auto;z-index:3}
-.tabs{display:flex;gap:0;padding:14px 14px 0}.tab{border:5px solid rgba(0,0,0,.30);border-bottom:5px solid rgba(0,0,0,.30);box-shadow:none;background-image:none;border-radius:8px 8px 0 0;padding:12px 26px;font-size:22px}
+.tabs{display:flex;gap:0;padding:12px 14px 10px;position:sticky;top:0;z-index:2;background:inherit}.tab{border:5px solid rgba(0,0,0,.30);border-bottom:5px solid rgba(0,0,0,.30);box-shadow:none;background-image:none;border-radius:8px 8px 0 0;padding:10px 22px;font-size:19px}
 .tab.on{background:#ffe45e;color:#fff;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}.tab.off{background:#4a86c5}
-.treeWrap{position:relative;width:1180px;height:840px;margin:0 auto;transform-origin:top left}
-.treeWrap svg{position:absolute;inset:0;width:1180px;height:840px}
-.tcard{position:absolute;width:215px;height:auto;min-height:104px;border:5px solid rgba(0,0,0,.30);border-radius:8px;padding:8px 10px 44px;cursor:pointer;color:#fff;overflow:visible;box-shadow:none;background-image:none}
-.tcard .cost{position:absolute;top:7px;right:9px;font-size:14px;white-space:nowrap}.tcard b{font-size:18px;display:block;max-width:140px;line-height:1.1;overflow-wrap:break-word}
-.tcard .desc{font-size:12.5px;line-height:1.3;margin-top:4px;overflow:visible;overflow-wrap:break-word}.tcard .ico{position:absolute;left:9px;bottom:7px;width:30px;height:30px;border:2px solid rgba(0,0,0,.35);border-radius:5px;background:rgba(0,0,0,.18);text-align:center;font-size:20px;line-height:28px}
-.tcard .desc{margin-left:38px}.tcard.done{background:#f7c948;color:#fff}
+.treeWrap{position:relative;width:1330px;height:700px;margin:4px auto 16px;transform-origin:top left}
+.treeWrap svg{position:absolute;inset:0;width:1330px;height:700px}
+.tcard{position:absolute;width:168px;height:auto;min-height:84px;border:4px solid rgba(0,0,0,.30);border-radius:8px;padding:7px 8px 34px;cursor:pointer;color:#fff;overflow:visible;box-shadow:none;background-image:none}
+.tcard .cost{position:absolute;top:7px;right:9px;font-size:14px;white-space:nowrap}.tcard b{font-size:15px;display:block;max-width:112px;line-height:1.1;overflow-wrap:break-word}
+.tcard .desc{font-size:11px;line-height:1.3;margin-top:4px;overflow:visible;overflow-wrap:break-word}.tcard .ico{position:absolute;left:8px;bottom:6px;width:24px;height:24px;border:2px solid rgba(0,0,0,.35);border-radius:5px;background:rgba(0,0,0,.18);text-align:center;font-size:16px;line-height:22px}
+.tcard .desc{margin-left:30px}.tcard.done{background:#f7c948;color:#fff}
 .tcard.lock{background:#767c84}.tcard.avail{box-shadow:none}.tcard.researching{background:#59b7e8}.tcard .prog{position:absolute;left:0;bottom:0;height:7px;background:#2f6fb2}
 .buildWrap{display:flex;flex-direction:column;gap:4px;align-items:flex-start;overflow:visible}.buildRow{display:flex;gap:16px;align-items:flex-end;height:92px;overflow:visible}.buildRow.open{margin:14px 0}.buildRow button{border-width:5px;flex:0 0 92px;width:92px;height:92px;padding:7px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap}.buildRow button.on{outline:4px solid #fff;outline-offset:2px;position:relative;z-index:6}
 .card{background:#7fb2dd}.card.lock{background:#767c84;opacity:.85}
@@ -308,7 +308,7 @@ function interp(o,a){o.rx=(o.px??o.x)+((o.x)-(o.px??o.x))*a;o.ry=(o.py??o.y)+((o
 function buildNow(id,slot){let b=BLD.find(x=>x[0]===id);if(b[6]===-1)return msg(b[1]+' is upgrade-only — use Research > Upgrades');if(me.slots[slot])return msg('Slot occupied — demolish first');if(id===12&&!(me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7)))return msg('Laser Turret requires Turrets + Optics + Lasers research');if(b[6]&&!me.tech.has(b[6]))return msg('Research required');if(me.min<b[3]||me.gas<b[4])return msg('Not enough resources');
 me.min-=b[3];me.gas-=b[4];me.slots[slot]=id;me.bldHp[slot]=100;syncSlots(me);selBuild=null;selSlot=null;msg(b[1]+' built in slot '+(slot+1)+' · '+me.slots.length+' slots');renderPanel()}
 function demolish(slot){let id=me.slots[slot];if(!id)return;let b=BLD.find(x=>x[0]===id);let rm=Math.floor(b[3]/4),rg=Math.floor(b[4]/4);me.min+=rm;me.gas+=rg;me.slots[slot]=0;syncSlots(me);selSlot=Math.min(slot,me.slots.length-1);msg('Demolished '+b[1]+' +'+rm+' minerals'+(rg?' +'+rg+' gas':''));renderPanel()}
-const TREE={1:[30,300,'#5d9e6e','◉','Unlocks the Mass Converter, which grows your planet and adds building slots, and the Ultra Extractor.'],2:[30,500,'#5b8fc4','▲','Unlocks the Gas Condenser, which collects gas faster inside the green gas belt.'],3:[330,30,'#a86a5a','⌖','Unlocks Kinetic Turrets and Machine Guns. Turret recoil also pushes your planet.'],10:[330,170,'#4a7fb5','♨','Unlocks Thrusters. Burn minerals to reshape your orbit and dive toward the sun.'],4:[330,310,'#7d6aa8','🧲','Unlocks the Magnet, which pulls floating minerals and gas toward your planet.'],16:[330,450,'#b57a4a','⛽','Unlocks the Collector. Orbit close to the sun to collect fuel and live longer.'],5:[330,590,'#5d9e6e','▭','Unlocks Batteries, which store surplus energy, and stronger wind turbines.'],6:[620,240,'#5a9494','◎','Unlocks Observatories and Quantum Mass Converters. See farther through the fog.'],13:[620,380,'#8a7a5a','⛏','Mining drones harvest resource shards from asteroids around your planet.'],8:[620,520,'#c4a83a','☀','Unlocks Solar Panels. They generate more energy the closer you orbit to the sun.'],15:[620,640,'#a85a4a','♨','Geothermal plants generate steady energy from your planet\'s core heat.'],7:[910,30,'#b54a4a','✦','Unlocks Laser Turrets. Lasers are free to shoot but use a lot of energy.'],11:[910,170,'#b56a3a','➤','Unlocks Rocket Launchers. Rockets home in, but can hit your own planet.'],12:[910,310,'#6a9ab5','⛨','Energy Shields halve incoming damage to your planet and buildings.'],9:[910,450,'#6a6ab5','✧','Unlocks Satellite Launchers. Satellites orbit your planet and shoot nearby enemies.'],14:[910,590,'#7a8a8a','✈','Fighter drones form a wing that fires on nearby rival planets.']};
+const TREE={1:[30,190,'#5d9e6e','◉','Unlocks the Mass Converter, which grows your planet and adds building slots, and the Ultra Extractor.'],2:[30,450,'#5b8fc4','▲','Unlocks the Gas Condenser, which collects gas faster inside the green gas belt.'],3:[250,30,'#a86a5a','⌖','Unlocks Kinetic Turrets and Machine Guns. Turret recoil also pushes your planet.'],10:[250,160,'#4a7fb5','♨','Unlocks Thrusters. Burn minerals to reshape your orbit and dive toward the sun.'],4:[250,290,'#7d6aa8','🧲','Unlocks the Magnet, which pulls floating minerals and gas toward your planet.'],16:[250,420,'#b57a4a','⛽','Unlocks the Collector. Orbit close to the sun to collect fuel and live longer.'],5:[250,550,'#5d9e6e','▭','Unlocks Batteries, which store surplus energy, and stronger wind turbines.'],6:[470,230,'#5a9494','◎','Unlocks Observatories and Quantum Mass Converters. See farther through the fog.'],13:[910,320,'#8a7a5a','⛏','Mining drones harvest resource shards from asteroids around your planet.'],8:[470,430,'#c4a83a','☀','Unlocks Solar Panels. They generate more energy the closer you orbit to the sun.'],15:[470,560,'#a85a4a','♨','Geothermal plants generate steady energy from your planet\'s core heat.'],7:[690,160,'#b54a4a','✦','Unlocks Laser Turrets. Lasers are free to shoot but use a lot of energy.'],11:[470,60,'#b56a3a','➤','Unlocks Rocket Launchers. Rockets home in, but can hit your own planet.'],12:[910,160,'#6a9ab5','⛨','Energy Shields halve incoming damage to your planet and buildings.'],9:[690,380,'#6a6ab5','✧','Unlocks Satellite Launchers. Satellites orbit your planet and shoot nearby enemies.'],14:[1130,240,'#7a8a8a','✈','Fighter drones form a wing that fires on nearby rival planets.']};
 const TECH_SPR={1:'b5',2:'b4',3:'b10',4:'b13',5:'b14',6:'b15',7:'b12',8:'b16',9:'b19',10:'b17',11:'b20',12:'b15',13:'b2',14:'b11',15:'b4',16:'b18'};
 function paintCardSprites(root){root.querySelectorAll('canvas[data-spr]').forEach(c=>{let sp=SPR[c.dataset.spr];if(!sp)return;let g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(ATLAS,sp.x,sp.y,128,128,0,0,c.width,c.height);let id=+c.dataset.spr.slice(1);if(id===7||id===8||id===9){let r=SPR['rotor'+(id===7?3:id===8?4:5)];g.drawImage(ATLAS,r.x,r.y,128,128,c.width*.16,c.height*.02,c.width*.68,c.height*.68)}})}
 function fitFonts(root){(root||document).querySelectorAll('.fit').forEach(el=>{
@@ -349,10 +349,10 @@ uf.ondrop=ev=>{ev.preventDefault();upgSlot=+ev.dataTransfer.getData('text/plain'
 let du=document.getElementById('doUpgrade');if(du)du.onclick=()=>{if(!sel||!afford)return;me.min-=to[3];me.gas-=to[4];me.slots[sel.i]=to[0];me.bldHp[sel.i]=100;msg(from[1]+' upgraded to '+to[1]);upgSlot=null;renderPanel()};
 fitFonts(p);paintCardSprites(p);
 }else{p.className='box research';p.style.background='#6fa8d8';
-let paths='';TECH.forEach(t=>t[4].forEach(pre=>{let a=TREE[pre],b=TREE[t[0]];if(!a||!b)return;let x1=a[0]+215,y1=a[1]+52,x2=b[0],y2=b[1]+52;
-paths+=`<path d="M${x1},${y1} C${x1+70},${y1} ${x2-70},${y2} ${x2},${y2}" fill="none" stroke="#3d454e" stroke-width="5" ${me.tech.has(pre)?'':'stroke-dasharray="10 9"'}/>`}));
+let paths='';TECH.forEach(t=>t[4].forEach(pre=>{let a=TREE[pre],b=TREE[t[0]];if(!a||!b)return;let x1=a[0]+168,y1=a[1]+42,x2=b[0],y2=b[1]+42,mx=x1+26;
+paths+=`<path d="M${x1},${y1} H${mx} V${y2} H${x2}" fill="none" stroke="${me.tech.has(pre)?'#3f6b4f':'#46505a'}" stroke-width="4" stroke-linejoin="round" ${me.tech.has(pre)?'':'stroke-dasharray="9 8"'}/>`}));
 p.innerHTML=`<div class=tabs><button class="tab on" id=tabRes>Research</button><button class="tab off" id=tabUpg>Upgrades</button><span class=out style="align-self:center;margin-left:16px">Costs minerals / gas · one at a time</span>${researchId?`<button id=cancelRes style="margin-left:auto;background:#e5484d;padding:10px 16px">Cancel ${TECH.find(t=>t[0]===researchId)[1]} (+${Math.floor(TECH.find(t=>t[0]===researchId)[2]/2)} minerals${TECH.find(t=>t[0]===researchId)[3]?' +'+Math.floor(TECH.find(t=>t[0]===researchId)[3]/2)+' gas':''})</button>`:''}</div>
-<div class=treeWrap><svg viewBox="0 0 1180 840">${paths}</svg>`+
+<div class=treeWrap><svg viewBox="0 0 1330 700">${paths}</svg>`+
 TECH.map(t=>{let done=me.tech.has(t[0]),avail=!done&&t[4].every(x=>me.tech.has(x)),L=TREE[t[0]],active=researchId===t[0];
 let cls=done?'done':active?'researching':avail?'avail':'lock';
 return `<div class="tcard ${cls}" data-t="${t[0]}" style="left:${L[0]}px;top:${L[1]}px;${avail?`background:${L[2]}`:''}">
@@ -403,11 +403,23 @@ let nn=(p.slots||[]).length,rr=slotRing(p),ss=slotSize(p);for(let i=0;i<nn;i++){
 if(isMe&&panelMode==='build'){ctx.setLineDash([5,5]);ctx.strokeStyle=selSlot===i?'#ffe45e':'rgba(255,255,255,.85)';ctx.lineWidth=(selSlot===i?3.5:2)/cam.z;ctx.strokeRect(-19,-19,38,38);ctx.setLineDash([]);}
 let id=p.slots?p.slots[i]:0;
 if(isMe&&panelMode==='build'&&!id){ctx.fillStyle=selSlot===i?'rgba(255,228,94,.35)':'rgba(255,255,255,.08)';ctx.fillRect(-19,-19,38,38)}
-if(id){drawSpr('b'+id,0,0,76);
- if(id===7||id===8||id===9)drawSpr('rotor'+(id===7?3:id===8?4:5),0,-8,64,performance.now()/900+i);
- if(id===4){ctx.fillStyle='rgba(98,224,90,.75)';for(let k=0;k<3;k++){let ph=(performance.now()/1400+k/3)%1;
+if(id){let tNow=performance.now(),powered=energyCap(p)>=energyUse(p)||(p.batteryCharge||0)>0;
+ let bob=(id===2||id===3)&&powered?Math.sin(tNow/260+i*1.7)*1.8:0;
+ drawSpr('b'+id,0,bob,76);
+ if(id===7||id===8||id===9)drawSpr('rotor'+(id===7?3:id===8?4:5),0,-8,64,tNow/900+i);
+ if(powered&&id===1){let pu=.5+.5*Math.sin(tNow/500+i);ctx.beginPath();ctx.arc(0,-6,20+pu*5,0,6.29);
+  ctx.strokeStyle=`rgba(89,183,232,${.38-pu*.18})`;ctx.lineWidth=2.5;ctx.stroke()}
+ if(powered&&id===4){ctx.fillStyle='rgba(98,224,90,.75)';for(let k=0;k<3;k++){let ph=(tNow/1400+k/3)%1;
   ctx.beginPath();ctx.arc(-8+k*8,-34-ph*14,4+ph*5,0,6.29);ctx.globalAlpha=.8*(1-ph);ctx.fill();ctx.globalAlpha=1}}
- if(id===17&&isMe&&(thrust.x||thrust.y))drawSpr('flame',0,52,38,0);
+ if(powered&&(id===5||id===6)){ctx.beginPath();ctx.arc(0,0,29,0,6.29);ctx.setLineDash([11,9]);
+  ctx.lineDashOffset=-tNow/45;ctx.strokeStyle='rgba(201,168,255,.75)';ctx.lineWidth=3;ctx.stroke();ctx.setLineDash([])}
+ if(powered&&id===13){for(let k=0;k<2;k++){let ph=(tNow/1100+k/2+i*.13)%1;
+  ctx.beginPath();ctx.arc(0,-30,7+ph*17,Math.PI*1.15,Math.PI*1.85);
+  ctx.strokeStyle=`rgba(89,215,242,${.55*(1-ph)})`;ctx.lineWidth=2.5;ctx.stroke()}}
+ if(powered&&id===16){let ph=(tNow/2400+i*.21)%1,gx=-34+ph*68;
+  ctx.beginPath();ctx.moveTo(gx,-27);ctx.lineTo(gx+13,7);
+  ctx.strokeStyle=`rgba(255,255,255,${.5*Math.sin(ph*Math.PI)})`;ctx.lineWidth=4;ctx.stroke()}
+ if(id===17&&isMe&&(thrust.x||thrust.y))drawSpr('flame',0,52,36+Math.sin(tNow/70)*4,0);
 }
 if(id&&p.bldHp&&p.bldHp[i]<100){ctx.fillStyle='#333';ctx.fillRect(-16,20,32,5);ctx.fillStyle='#e5484d';ctx.fillRect(-16,20,32*Math.max(0,p.bldHp[i]/100),5)}ctx.restore()}
 if(counts(p,18)){ctx.strokeStyle='rgba(180,120,60,.8)';ctx.lineWidth=3/cam.z;for(let k=-1;k<2;k++){ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-(p.rx??p.x)*.35+k*30,-(p.ry??p.y)*.35,-(p.rx??p.x)*.72,-(p.ry??p.y)*.72);ctx.stroke()}}
