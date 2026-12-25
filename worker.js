@@ -1,4 +1,4 @@
-const BUILD='2026-12-25-thrust-banner-idle';
+const BUILD='2026-12-25-card-flicker-thruster-reset';
 const PROTO_VER=2,MIN_PROTO_VER=2;
 const MAX_REAL=12,MU=5184000,ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380; // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
@@ -39,7 +39,7 @@ function extrapolated(v,now){
  let pub=publicPlayer(v);
  if(age<.05){pub.age=age;return pub}
  let x=v.x,y=v.y,vx=v.vx,vy=v.vy,steps=Math.min(7200,Math.ceil(age/.25)),h=age/steps;
- for(let i=0;i<steps;i++){let d2=x*x+y*y||1,d=Math.sqrt(d2),k=-MU/(d2*d);vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h}
+ let farHp=0;for(let i=0;i<steps;i++){let d2=x*x+y*y||1,d=Math.sqrt(d2),k=-MU/(d2*d);vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h;if(d<190)farHp=1e9;else if(d>6000)farHp+=100*h}
  let out={...pub,x,y,vx,vy,age};
  let eff=energyEffOf(v.slots);
  out.min=(v.min||0)+(1+(countId(v.slots,2)*2.8+countId(v.slots,3)*7.5)*eff)*age;
@@ -47,7 +47,7 @@ function extrapolated(v,now){
  // USER OVERRIDE / replica rule: converter gas drain 0.05/s (not vanilla).
  out.gas=Math.max(0,(v.gas||0)+countId(v.slots,4)*(belt?2.1:1.05)*eff*age
   -((countId(v.slots,5)||countId(v.slots,6))?age*.05*eff:0));
- if(countId(v.slots,5)||countId(v.slots,6))out.hp=Math.min(1000,(v.hp||0)+age*6*eff);
+ out.hp=Math.max(0,(v.hp||0)-farHp);if(out.hp>0&&(countId(v.slots,5)||countId(v.slots,6)))out.hp=Math.min(1000,out.hp+age*6*eff);
  out.score=scoreOf(out);
  if(out.fuel!==undefined)out.fuel=Math.max(0,out.fuel-age);
  if(out.researchLeft!==undefined)out.researchLeft=Math.max(0,out.researchLeft-age);
@@ -59,7 +59,7 @@ function isDefaultName(n){return /^Commander(\s+\d+)?$/i.test(cleanName(n))}
 function cleanName(v){return String(v||'Commander').replace(/[<>&"'\\]/g,'').trim().slice(0,32)||'Commander'}
 function stateFromPayload(p){
  const slots=cleanSlots(p.slots);
- return{x:clamp(p.x,-6000,6000,0),y:clamp(p.y,-6000,6000,0),
+ return{x:clamp(p.x,-12000,12000,0),y:clamp(p.y,-12000,12000,0), // beyond far-damage 6000 so an ejected player can still thrust back, not clamped at the boundary
   vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
   mass:clamp(p.mass,0,20,0),fuel:clamp(p.fuel,0,3600,1800),
@@ -311,7 +311,7 @@ export class Room{
    b.fuel-=h;
    let d2=b.x*b.x+b.y*b.y||1,d=Math.sqrt(d2),k=-MU/(d2*d);
    b.vx+=k*b.x*h;b.vy+=k*b.y*h;b.x+=b.vx*h;b.y+=b.vy*h;
-   if(d<190||d>6000)b.hp=0; // sun contact lethal / ejected (parity with client)
+   if(d<190)b.hp=0;else if(d>6000)b.hp-=100*h; // sun lethal; far 100hp/s (vanilla decompile dist>30000, compressed 6000)
    if(b.hp<=0||b.fuel<=0)Object.assign(b,freshBot(b.name,Math.random()*6.283,1600));
    b.score=scoreOf(b);
   }
@@ -355,7 +355,7 @@ export class Room{
    // Collision: planets must actually be touching (radii grow with mass).
    let range=src==='collision'?Math.max(rule.range,radiusOf(attacker)+radiusOf(target)+30):rule.range;
    if(dist>range){drop('range');continue}
-   let hx=clamp(ev.hx,-6000,6000,t.x),hy=clamp(ev.hy,-6000,6000,t.y);
+   let hx=clamp(ev.hx,-12000,12000,t.x),hy=clamp(ev.hy,-12000,12000,t.y);
    let impactMax=src==='collision'?radiusOf(target)+70:200;
    if(Math.hypot(hx-t.x,hy-t.y)>impactMax){drop('impact');continue}
    if(!this.bucket('ev:'+attacker.id,now,8,1)){drop('rate_events');continue}
