@@ -263,13 +263,13 @@ p.querySelectorAll('[data-cat]').forEach(e=>e.onclick=()=>{cat=e.dataset.cat;ren
 p.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{let id=+e.dataset.b;if(selSlot!==null&&!me.slots[selSlot])buildNow(id,selSlot);else{selBuild=id;renderPanel()}});
 fitFonts(p);paintCardSprites(p);
 }else if(panelTab==='upgrades'){p.className='box research';p.style.background='#ffe45e';
-let ups=me.slots.map((id,i)=>({id,i})).filter(o=>UPGRADE[o.id]);
-let sel=ups.find(o=>o.i===upgSlot),from=sel?BLDMAP[sel.id]:null,to=sel?BLDMAP[UPGRADE[sel.id]]:null;
+let ups=[...new Set(me.slots.filter(id=>UPGRADE[id]))].map(id=>({id,i:me.slots.indexOf(id)}));
+let sel=ups.find(o=>o.id===upgSlot),from=sel?BLDMAP[sel.id]:null,to=sel?BLDMAP[UPGRADE[sel.id]]:null;
 let afford=to&&me.min>=to[3]&&me.gas>=to[4];
 p.innerHTML=`<div class=tabs><button class="tab off" id=tabRes>Research</button><button class="tab on" id=tabUpg>Upgrades</button></div>
 <div style="display:flex;min-height:420px">
 <div style="width:130px;border-right:3px solid rgba(0,0,0,.25);padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center">
-${ups.map(o=>{let t=BLDMAP[UPGRADE[o.id]];return `<div class=card draggable=true data-upg="${o.i}" title="${BLDMAP[o.id][1]} → ${t[1]}: ${t[3]} minerals${t[4]?' + '+t[4]+' gas':''}" style="width:92px;height:92px;min-height:92px;flex:none;position:relative;cursor:grab;background:${BLDMAP[o.id][2]==='Energy'?'#35c759':BLDMAP[o.id][2]==='Combat'?'#e5484d':'#5145b8'};${upgSlot===o.i?'outline:4px solid #fff':''}"><canvas class=cardSpr width=128 height=128 data-spr="b${o.id}"></canvas><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${BLDMAP[o.id][1]}</b></div>`}).join('')}
+${ups.map(o=>{let t=BLDMAP[UPGRADE[o.id]];return `<div class=card draggable=true data-upg="${o.id}" title="${BLDMAP[o.id][1]} → ${t[1]}: ${t[3]} minerals${t[4]?' + '+t[4]+' gas':''}" style="width:92px;height:92px;min-height:92px;flex:none;position:relative;cursor:grab;background:${BLDMAP[o.id][2]==='Energy'?'#35c759':BLDMAP[o.id][2]==='Combat'?'#e5484d':'#5145b8'};${upgSlot===o.id?'outline:4px solid #fff':''}"><canvas class=cardSpr width=128 height=128 data-spr="b${o.id}"></canvas><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${BLDMAP[o.id][1]}</b></div>`}).join('')}
 </div>
 <div style="flex:1;text-align:center;padding:22px">
 <h2 class=out style="margin:4px 0 30px">Choose a building to upgrade</h2>
