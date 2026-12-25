@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-26-flicker-collision-sun-death-proto3">
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-26-body-blank-guard-simple-drones-proto3">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
 <style>#thrPad{border-radius:50%!important}
 :root{--safe-top:86px;--safe-left:16px;--safe-right:230px;--safe-bottom:118px}
@@ -91,7 +91,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-flicker-collision-sun-death-proto3';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-body-blank-guard-simple-drones-proto3';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}addEventListener('resize',rs);rs();
 const MU=5184000,SUN_R=350,PLANET_R=50,BELT_R=2600,BELT_W=380; // sun R350 = 2.5x previous 140 (user at least 2-3x; vanilla ratio inferred, not decompile-measured). MU unchanged: gravity/mass same, only visual+collision radius; spawn 1400-2000, belt 2600 unchanged // spawn planet R50 (105px screen at z1.05, vanilla ~110px); building ~47 wide =45% of diameter (vanilla), earth was too small, not builds too big
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/6400,1024/6400);
@@ -160,15 +160,13 @@ sprite('b1',g=>{ // lab: hollow lattice dome, transparent interior, straight cho
  // vertical grid: evenly spaced (14 apart), symmetrical about x=0, dome arc to floor
  [-28,-14,0,14,28].forEach(x=>{let y=38-Math.sqrt(42*42-x*x);g.beginPath();g.moveTo(x,y);g.lineTo(x,38);g.stroke()});
  [[-30,14,30,14],[-38,26,38,26]].forEach(l=>{g.beginPath();g.moveTo(l[0],l[1]);g.lineTo(l[2],l[3]);g.stroke()})});
-function extractorStand(g,u){let f=u?'#7d8b96':'#a86a38'; // ultra: metal stand
- poly(g,f,[[-40,50],[-25,-38],[-14,-38],[-25,50]]);
- poly(g,f,[[40,50],[25,-38],[14,-38],[25,50]]);
- rect(g,f,-28,-52,56,14);
- rect(g,'#4f5963',-5,-40,10,22,3)} // thick darker holding strand, stand to drill
-function extractorDrill(g,u){let d='#c3ccd4',w=u?24:17;
- poly(g,d,[[-w,-20],[w,-20],[0,54]],3); // straight clean triangle drill, no curvature
- g.lineWidth=3;g.strokeStyle=shade(d);
- [[-.76,-2],[-.53,16],[-.29,32]].forEach(l=>{g.beginPath();g.moveTo(l[0]*w,l[1]);g.lineTo(-l[0]*w,l[1]);g.stroke()})}
+function extractorStand(g,u){let f=u?'#7d8b96':'#a86a38'; // plain symmetrical A-frame, m28 flat polygon
+ poly(g,f,[[-38,50],[-18,-34],[-8,-34],[-18,50]]);
+ poly(g,f,[[38,50],[18,-34],[8,-34],[18,50]]);
+ rect(g,f,-26,-48,52,14)}
+function extractorDrill(g,u){let d='#c3ccd4',w=u?22:16;
+ poly(g,d,[[-w,-18],[w,-18],[0,52]],3); // plain triangle drill, one band
+ g.lineWidth=3;g.strokeStyle=shade(d);g.beginPath();g.moveTo(-w*.55,8);g.lineTo(w*.55,8);g.stroke()}
 function extractor(g,u){extractorStand(g,u);extractorDrill(g,u)}
 sprite('b2',g=>extractor(g,false));sprite('b3',g=>extractor(g,true));
 sprite('b2s',g=>extractorStand(g,false));sprite('b3s',g=>extractorStand(g,true));
@@ -257,21 +255,14 @@ sprite('sat',g=>{ // orbiting satellite entity: panels + body, no base
 sprite('b20',g=>{poly(g,'#aebfca',[[-14,-24],[14,-24],[14,24],[-14,24]]);
  poly(g,'#e5484d',[[0,-56],[14,-24],[-14,-24]]); // red triangle head
  poly(g,'#7d8b96',[[-14,2],[-32,38],[-13,34]]);poly(g,'#7d8b96',[[14,2],[32,38],[13,34]]);rect(g,'#7d8b96',-30,38,60,12)});
-sprite('droneMine',g=>{ // mining drone: quad body + drill + cyan mineral, own design
- poly(g,'#7d8b96',[[-16,-30],[16,-30],[24,-6],[12,14],[-12,14],[-24,-6]]);
- circ(g,'#59d7f2',0,-16,9);
- line(g,'#7d8b96',7,-20,-22,-44,-40);line(g,'#7d8b96',7,20,-22,44,-40);
- line(g,'#7d8b96',7,-20,2,-42,18);line(g,'#7d8b96',7,20,2,42,18);
- [[-48,-44],[48,-44],[-46,20],[46,20]].forEach(q=>{g.beginPath();g.ellipse(q[0],q[1],17,6,0,0,6.29);g.fillStyle='rgba(174,191,202,.85)';g.fill();g.lineWidth=3;g.strokeStyle=shade('#aebfca');g.stroke()});
- poly(g,'#4f5963',[[-11,14],[11,14],[0,52]]); // drill
- poly(g,'#59d7f2',[[26,30],[40,44],[30,58],[18,46]])}); // carried mineral
-sprite('droneFight',g=>{ // fighter drone: angular red body + twin barrels, own design
- poly(g,'#c94f4f',[[0,-46],[20,-14],[34,22],[12,36],[-12,36],[-34,22],[-20,-14]]);
- poly(g,'#e57373',[[0,-46],[13,-16],[0,-4],[-13,-16]]);
- circ(g,'#ffd83d',0,8,8);
- rect(g,'#4f5963',-30,-52,10,34);rect(g,'#4f5963',20,-52,10,34); // twin barrels
- poly(g,'#8f3535',[[-34,22],[-56,44],[-30,40]]);poly(g,'#8f3535',[[34,22],[56,44],[30,40]]);
- poly(g,'#ff8c42',[[-9,36],[9,36],[0,56]],0,'rgba(0,0,0,0)')});
+sprite('droneMine',g=>{ // mining drone (invented): plain symmetrical hexagon + drill + cyan dot
+ poly(g,'#7d8b96',[[-26,-28],[26,-28],[38,2],[18,22],[-18,22],[-38,2]]);
+ circ(g,'#59d7f2',0,-8,10);
+ poly(g,'#4f5963',[[-12,22],[12,22],[0,54]])});
+sprite('droneFight',g=>{ // fighter drone (invented): plain symmetrical red body + barrel + dot
+ rect(g,'#4f5963',-6,-54,12,30);
+ poly(g,'#c94f4f',[[0,-34],[30,6],[18,38],[-18,38],[-30,6]]);
+ circ(g,'#ffd83d',0,8,9)});
 const TECH=[
 [1,"Mass Conversion",50,0,[]],[2,"Gas Condensation",75,0,[]],[3,"Turrets",100,25,[1]],[4,"Magnetism",150,50,[2]],[5,"Energy Storage",100,50,[2]],[6,"Optics",100,100,[4]],[7,"Lasers",200,100,[3,6]],[8,"Photovoltaics",100,50,[5]],[9,"Satellites",100,100,[6,8,10]],[10,"Thrusters",125,50,[1]],[11,"Rockets",125,200,[3,10]],[12,"Energy Shields",400,0,[7]],[13,"Mining Drones",200,200,[11,9]],[14,"Fighter Drones",200,200,[7,13]],[15,"Geothermal Power",100,50,[5]],[16,"Fuel Collection",50,50,[2]]];
 const BLD=[
@@ -503,7 +494,7 @@ while(p.slots.length>t&&!p.slots[p.slots.length-1]){p.slots.pop();p.bldHp.pop()}
 // slot distance r+35=1.28r, converter grows r 125->175 (7 slots) ->225 (9) ->350 cap.
 // Compressed map: R=10*(5+mass) capped by converter tier: spawn50, 7 slots70, 9 slots90, quantum12 slots120.
 // Building size is FIXED absolute (~47 wide) as planet grows, like vanilla.
-function planetRadius(p){let cap=counts(p,6)?12:9;return 10*Math.min(cap,5+Math.max(0,(p&&p.mass)||0))}
+function planetRadius(p){let cap=counts(p,6)?12:9,m=Number.isFinite(p&&p.mass)?p.mass:0;return 10*Math.min(cap,5+Math.max(0,m))}
 function slotRing(p){return planetRadius(p)*1.28} // vanilla (r+35)/r at spawn
 function slotSize(p){let n=Math.max(1,(p.slots||[]).length);return Math.max(18,Math.min(30,6.283*slotRing(p)/n-5))}
 // Grounded on the curved planet surface: sink each building inward until its
@@ -568,7 +559,7 @@ function collidePlanets(a,b,dt){let dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy),r
   if(dmg>0&&(b.hitCd||0)<=0){if(b===me||!room)damagePlanet(b,dmg,'planet collision',hx,hy);else if(a===me&&b.id)sendDamage(b,dmg,'planet collision',hx,hy);b.hitCd=1.5}
   if((a===me||b===me)&&dmg>0)msg('Planet collision! -'+Math.round(dmg)+' hp')}
  return true}
-function interp(o,a){o.rx=(o.px??o.x)+((o.x)-(o.px??o.x))*a;o.ry=(o.py??o.y)+((o.y)-(o.py??o.y))*a}
+function interp(o,a){let px=Number.isFinite(o.px)?o.px:o.x,py=Number.isFinite(o.py)?o.py:o.y;o.rx=Number.isFinite(o.x)?px+(o.x-px)*a:px;o.ry=Number.isFinite(o.y)?py+(o.y-py)*a:py}
 function buildNow(id,slot){let b=BLD.find(x=>x[0]===id);if(b[6]===-1&&!(me.upgraded&&[...me.upgraded].some(k=>UPGRADE[k]===id)))return msg(b[1]+' is upgrade-only — use Research > Upgrades');if(me.slots[slot])return msg('Slot occupied — demolish first');if(id===12&&!(me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7)))return msg('Laser Turret requires Turrets + Optics + Lasers research');if(b[6]>0&&!me.tech.has(b[6]))return msg('Research required');if(me.min<b[3]||me.gas<b[4])return msg('Not enough resources');
 me.min-=b[3];me.gas-=b[4];me.slots[slot]=id;me.bldHp[slot]=100;syncSlots(me);selBuild=null;selSlot=null;msg(b[1]+' built in slot '+(slot+1)+' · '+me.slots.length+' slots');renderPanel()}
 function demolish(slot){let id=me.slots[slot];if(!id)return;selOcc=null;hoverSlot=null;document.getElementById('destroyBox').style.display='none';document.getElementById('slotTip').style.display='none';let b=BLD.find(x=>x[0]===id);let rm=Math.floor(b[3]/4),rg=Math.floor(b[4]/4);me.min+=rm;me.gas+=rg;me.slots[slot]=0;syncSlots(me);selSlot=Math.min(slot,me.slots.length-1);msg('Demolished '+b[1]+' +'+rm+' minerals'+(rg?' +'+rg+' gas':''));renderPanel()}
@@ -767,7 +758,10 @@ if(id){ctx.translate(0,groundSink(id,p)/(ss/38));let tNow=performance.now(),powe
   ctx.strokeStyle=`rgba(255,255,255,${.5*Math.sin(ph*Math.PI)})`;ctx.lineWidth=4;ctx.stroke()}
 }
 ctx.restore()}
-{let ps=planetRadius(p)*128/57;ctx.save();ctx.rotate(p.rrot??p.rot??0);ctx.drawImage(p.hp<400?PLANET_DMG_HI:PLANET_HI,-ps/2,-ps/2,ps,ps);ctx.restore()}
+{let ps=planetRadius(p)*128/57;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ try{ctx.save();ctx.rotate(Number.isFinite(p.rrot)?p.rrot:(p.rot||0));ctx.drawImage(p.hp<400?PLANET_DMG_HI:PLANET_HI,-ps/2,-ps/2,ps,ps);ctx.restore()}
+ catch(e){try{ctx.restore()}catch(_){}ctx.beginPath();ctx.arc(0,0,planetRadius(p),0,6.29);ctx.fillStyle=p.hp<400?'#a9744f':'#3cb54a';ctx.fill();
+  ctx.beginPath();ctx.arc(-planetRadius(p)*.3,-planetRadius(p)*.25,planetRadius(p)*.42,0,6.29);ctx.fillStyle='#6fc3e7';ctx.fill()}} // body can never blank: fallback disc if sprite draw ever throws
 for(let i=0;i<nn;i++){let a=-Math.PI/2+i*6.283/nn+(p.rrot??p.rot??0),x=Math.cos(a)*rr,y=Math.sin(a)*rr;ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.scale(ss/38,ss/38);
 let id=p.slots?p.slots[i]:0;
 if(isMe&&panelMode==='build'&&!id){let inward=(rr-(planetRadius(p)+11))/(ss/38);ctx.translate(0,inward);
@@ -1240,7 +1234,7 @@ hpTxt:document.querySelector('#hp span'),boardRows:document.getElementById('boar
 roomTitle:document.getElementById('roomTitle')};
 function draw(now,alpha=1){interp(me,alpha);me.rrot=(me.rot||0)-(1-alpha)*H_STEP*.122;for(let o of bots)o.rrot=(o.rot||0)-(1-alpha)*H_STEP*.122; // interpolate own earth too: camera uses the SAME interpolated position, so no jump-back; rendering raw sim state made earth/buildings judder between 60Hz steps at Safari frame jitter
 for(let o of bots)interp(o,alpha);for(let o of asteroids)interp(o,alpha);for(let o of shards)interp(o,alpha);for(let o of bullets)interp(o,alpha);for(let o of rockets)interp(o,alpha);for(let o of remotes)interp(o,alpha);for(let o of satellites)interp(o,alpha);
-ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#191919';ctx.fillRect(0,0,W,H);
+ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.setLineDash([]);ctx.fillStyle='#191919';ctx.fillRect(0,0,W,H);
 ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();for(let st of STARS){let sx=((st[0]*W-cam.x*.55)%W+W)%W,sy=((st[1]*H-cam.y*.55)%H+H)%H;ctx.rect(sx,sy,2,2)}ctx.fill();
 fpsN++;frameMs=frameMs*.9+frameDt*1000*.1;
 if(now-fpsT>=500){fpsVal=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now;
@@ -1319,7 +1313,8 @@ for(let s of shards){if(Math.hypot(s.rx-me.rx,s.ry-me.ry)>vision(me))continue;
 bullets.forEach(b=>{ctx.beginPath();ctx.arc(b.rx,b.ry,4,0,6.29);ctx.fillStyle='#ffd83d';ctx.fill();ctx.lineWidth=1.5/cam.z;ctx.strokeStyle='#8a6a1a';ctx.stroke()});
 rockets.forEach(r=>drawSpr('rocketProj',r.rx,r.ry,44,r.head));
 if(laserBeam){ctx.beginPath();ctx.moveTo(me.rx,me.ry-40);ctx.lineTo(laserBeam.x,laserBeam.y);ctx.strokeStyle='rgba(255,60,60,.9)';ctx.lineWidth=5/cam.z;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1.8/cam.z;ctx.stroke()}
-if(mode==='solo'||(room&&hasNetSnap)){bots.forEach(b=>drawPlanet(b,false));remotes.forEach(p=>drawPlanet(p,false));if(!dead)drawPlanet(me,true)}
+if(mode==='solo'||(room&&hasNetSnap)){let safeDraw=(p,isMe)=>{ctx.save();try{drawPlanet(p,isMe)}catch(e){if(window.__planetarErr=(window.__planetarErr||0)+1,window.__planetarErr<3)console.error('drawPlanet',e)}finally{ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}};
+ bots.forEach(b=>safeDraw(b,false));remotes.forEach(p=>safeDraw(p,false));if(!dead)safeDraw(me,true)}
 for(let q of satellites)if(Math.hypot(q.rx-me.x,q.ry-me.y)<=vision(me))drawSpr('sat',q.rx,q.ry,46,q.ang+Math.PI/2);
 for(let e of effects){let f=e.t/e.life;if(e.ring){ctx.beginPath();ctx.arc(e.x,e.y,e.size*(0.4+f*2.6),0,6.29);ctx.strokeStyle=e.col;ctx.globalAlpha=.75*(1-f);ctx.lineWidth=Math.max(1.5,4*(1-f))/cam.z;ctx.stroke();ctx.globalAlpha=1}
  else{ctx.beginPath();ctx.arc(e.x,e.y,Math.max(.8,e.size*(1-f*.6)),0,6.29);ctx.fillStyle=e.col;ctx.globalAlpha=1-f;ctx.fill();ctx.globalAlpha=1}}
