@@ -1,5 +1,5 @@
-const BUILD='2026-12-26-gravity-buff-proto6';
-const PROTO_VER=6,MIN_PROTO_VER=6; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
+const BUILD='2026-12-26-collector-balance-proto7';
+const PROTO_VER=7,MIN_PROTO_VER=7; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=12,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 function gravG(r){r=Math.max(1,r);return 520/Math.pow(r,.7)+10*Math.exp(-Math.max(0,r-575)/380)}
 function circVel(r){return Math.sqrt(gravG(r)*r)}
@@ -118,7 +118,8 @@ function hitMomentumDv(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1,R=radiusO
 const COLLECTOR_RANGE=2000;
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
  let taper=d<=1600?1:1-Math.pow((d-1600)/400,2)*(3-2*(d-1600)/400);
- return 3*Math.exp(-Math.max(0,d-700)/700)*taper} // parity client: r700 3.00 r900 2.25 r1250 1.37 r1750 .46 >=2000 0
+ return (2.6*Math.exp(-Math.max(0,d-650)/170)+.55*Math.exp(-Math.max(0,d-650)/900))*taper} // parity client unstable-zone balance
+function fuelDrainOf(p){let R=radiusOf(p);return Math.pow(Math.max(1,R*R/2500),.45)}function fuelCapOf(p){return 1800*fuelDrainOf(p)}
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
 function freshBot(name,a,r){
@@ -355,7 +356,7 @@ export class Room{
    b.upg=b.upg||[];
    if(b.upgFrom){b.upgLeft=(b.upgLeft||0)-h*Math.max(.15,eff);if(b.upgLeft<=0){let from=b.upgFrom;b.slots=b.slots.map(id=>id===from?UPGRADE[from]:id);if(!b.upg.includes(from))b.upg.push(from);b.upgFrom=0}}
    else for(let from of[7,2,10,5,8]){if(!countId(b.slots,from)||b.upg.includes(from))continue;let c=UPGRADE_COST[from];if(b.min>=c[0]+220&&b.gas>=c[1]+30){b.min-=c[0];b.gas-=c[1];b.upgFrom=from;b.upgLeft=40;break}}
-   b.fuel-=h;if(countId(b.slots,18)&&b.tech.includes(16))b.fuel+=countId(b.slots,18)*eff*h*collectorGain(Math.hypot(b.x,b.y));
+   b.fuel-=h*fuelDrainOf(b);if(countId(b.slots,18)&&b.tech.includes(16))b.fuel=Math.min(fuelCapOf(b),b.fuel+countId(b.slots,18)*eff*h*collectorGain(Math.hypot(b.x,b.y)));
    // Battle AI: fight/truce/flee by strength, health, range, energy, sun LOS.
    let tur=countId(b.slots,10)+countId(b.slots,11)*2+countId(b.slots,12)*2;
    b.fireCd=(b.fireCd||0)-h;
