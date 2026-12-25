@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-main-menu">
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-bg-heartbeat">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
 <style>
 :root{--safe-top:86px;--safe-left:16px;--safe-right:204px;--safe-bottom:118px}
@@ -87,7 +87,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:6px;border:3px solid #454c5
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-25-main-menu';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-25-bg-heartbeat';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',rs);rs();
 const MU=1152000,SUN_R=70,PLANET_R=35,BELT_R=1650,BELT_W=260; // sun=2x planet, spawn orbit 850-1250=24-36x planet, belt outside
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/3800,1024/3800);
@@ -481,13 +481,26 @@ return{...p,maxhp:1000,tech:new Set(),hitCd:o?o.hitCd||0:0,px:o?(o.rx??o.x):p.x,
 let __profOn=new URLSearchParams(location.search).has('debug');addEventListener('keydown',e=>{if(e.key==='`'||e.key==='F9'){__profOn=!__profOn;document.getElementById('prof').style.display=__profOn?'block':'none';document.getElementById('fps').style.display=__profOn?'block':'none'}});if(__profOn){document.getElementById('prof').style.display='block'}else{document.getElementById('fps').style.display='none'}
 const __prof={lastRaf:0,gap:16.7,bins:[0,0,0,0],phys:0,draw:0,traj:0,longCount:0,longMax:0};
 if(typeof PerformanceObserver!=='undefined'){try{new PerformanceObserver(l=>{for(let e of l.getEntries()){__prof.longCount++;if(e.duration>__prof.longMax)__prof.longMax=e.duration}}).observe({type:'longtask',buffered:false})}catch(e){}}
-function step(now){requestAnimationFrame(step);
-__prof.gap=__prof.lastRaf?now-__prof.lastRaf:16.7;__prof.lastRaf=now;
-__prof.bins[__prof.gap<19?0:__prof.gap<28?1:__prof.gap<38?2:3]++; // schedule first: a throw can never freeze the world
-let frame=Math.max(0,Math.min(.25,(now-last)/1000));frameDt=frame||1/60;last=now;acc+=frame;let n=0;
-try{let _t0=performance.now();while(acc>=H_STEP&&n<15){phys(H_STEP,now);simTime+=H_STEP;acc-=H_STEP;n++}__prof.phys=__prof.phys*.85+(performance.now()-_t0)*.15;
-if(acc>H_STEP)acc=H_STEP;
-let _t1=performance.now();draw(now,Math.min(1,acc/H_STEP));__prof.draw=__prof.draw*.85+(performance.now()-_t1)*.15}catch(e){if(simErr++<3)console.error('planetar step',e);acc=0}}
+// Hidden-tab heartbeat: rAF stops in a background tab, which froze sim+sync and
+// made this planet lag/vanish for other players. A Web Worker timer is not
+// visibility-throttled, so it drives sim-only advance() while hidden; rAF owns
+// the visible path. setInterval is the fallback if Worker/Blob is unavailable
+// (throttled to ~1s hidden, hence the larger hidden catch-up clamp below).
+function advance(now,drawIt){
+if(drawIt){__prof.gap=__prof.lastRaf?now-__prof.lastRaf:16.7;__prof.lastRaf=now;
+__prof.bins[__prof.gap<19?0:__prof.gap<28?1:__prof.gap<38?2:3]++}
+let frame=Math.max(0,Math.min(drawIt?.25:2,(now-last)/1000));frameDt=frame||1/60;last=now;acc+=frame;let n=0,maxSteps=drawIt?15:120;
+try{let _t0=performance.now();while(acc>=H_STEP&&n<maxSteps){phys(H_STEP,now);simTime+=H_STEP;acc-=H_STEP;n++}__prof.phys=__prof.phys*.85+(performance.now()-_t0)*.15;
+if(acc>H_STEP)acc=H_STEP; // dt catch-up clamp: drop backlog beyond one step, never spiral
+if(drawIt){let _t1=performance.now();draw(now,Math.min(1,acc/H_STEP));__prof.draw=__prof.draw*.85+(performance.now()-_t1)*.15}}catch(e){if(simErr++<3)console.error('planetar step',e);acc=0}}
+function step(now){requestAnimationFrame(step);advance(now,true)} // schedule first: a throw can never freeze the world
+let bgTicks=0;
+function bgTick(){if(document.visibilityState!=='hidden')return;bgTicks++;advance(performance.now(),false)}
+try{let bgWorker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'})));
+bgWorker.onmessage=bgTick;bgWorker.onerror=()=>setInterval(bgTick,500)}catch(e){setInterval(bgTick,500)}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden'){keys={};mouse.down=false;thrust={x:0,y:0};syncNet(true)}
+ else{last=performance.now();acc=0;syncNet(true)}});
 function nearestTarget(range,planets){let best=null,bd=range*range;
  for(let a of asteroids){let dx=a.x-me.x,dy=a.y-me.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best={o:a,planet:false}}}
  if(planets){for(let p of bots){let dx=p.x-me.x,dy=p.y-me.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best={o:p,planet:true}}} for(let p of remotes){let dx=p.x-me.x,dy=p.y-me.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best={o:p,planet:true}}}}

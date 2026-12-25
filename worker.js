@@ -44,7 +44,14 @@ export class Room{
   p.slots=Array.isArray(p.slots)?p.slots.slice(0,12).map(v=>{v=+v|0;return v>=0&&v<=20?v:0}):Array(5).fill(0);
   p.bldHp=Array.isArray(p.bldHp)?p.bldHp.slice(0,12).map(v=>clamp(v,0,100,100)):p.slots.map(()=>100);
   this.players.set(id,p)}
- return Response.json({cap:MAX_REAL,realCount:this.players.size,spawn,events:myEvents,players:[...this.players.values()]},{headers:cors})}}
+ // Extrapolate stale players (e.g. background tab between syncs) along gravity
+ // so other clients see them keep orbiting instead of freezing. Stored state
+ // is untouched; age capped at the 15s expiry window.
+ let players=[...this.players.values()].map(v=>{let age=Math.min(15,Math.max(0,(now-v.t)/1000));
+  if(age<.05)return v;let x=v.x,y=v.y,vx=v.vx,vy=v.vy,steps=Math.ceil(age/.25),h=age/steps;
+  for(let i=0;i<steps;i++){let d2=x*x+y*y||1,d=Math.sqrt(d2),k=-MU/(d2*d);vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h}
+  return{...v,x,y,vx,vy,age}});
+ return Response.json({cap:MAX_REAL,realCount:this.players.size,spawn,events:myEvents,players},{headers:cors})}}
 export default{async fetch(req,env){const u=new URL(req.url);
 let name=u.pathname==='/arena'?'ARENA':(u.pathname.match(/^\/room\/([A-Za-z0-9_-]{1,16})$/)||[])[1];
 if(!name)return new Response('planetar api',{headers:{'access-control-allow-origin':'*'}});
