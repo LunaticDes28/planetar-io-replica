@@ -1,8 +1,9 @@
-const BUILD='2026-12-26-proto8-respawn';
+const BUILD='2026-12-26-proto8-inertia';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
+const MOMENTUM_INERTIA=4/3; // parity client: g magnitude unchanged, planet dv/dt=(gravity+thruster)/I=0.75x
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
-function circVel(r){return Math.sqrt(gravG(r)*r)}
+function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}
 function thrustAccel(x,y,count,mass){let r=Math.max(SUN_R+50,Math.hypot(x,y));
  let R=radiusOf({mass:mass||0}),inertia=Math.pow(Math.max(.6,R*R/2500),-.25);
  return 7.9*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))*inertia} // parity client peak+inertia; spool at call site // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
@@ -54,7 +55,7 @@ function extrapolated(v,now){
  if(age<.05){pub.age=age;return pub}
  let x=v.x,y=v.y,vx=v.vx,vy=v.vy,steps=Math.min(7200,Math.ceil(age/.25)),h=age/steps;
  let hp=v.hp||0,dead=hp<=0,aliveAge=0,sunHit=SUN_R+radiusOf(v);
- for(let i=0;i<steps;i++){let px0=x,py0=y,d=Math.hypot(x,y)||1,k=-gravG(d)/d;
+ for(let i=0;i<steps;i++){let px0=x,py0=y,d=Math.hypot(x,y)||1,k=-gravG(d)/(d*MOMENTUM_INERTIA);
   vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h;aliveAge=(i+1)*h;
   if(Math.hypot(x,y)<=sunHit||segCircleT(px0,py0,x,y,sunHit)!==null){hp=0;dead=true;break} // surface touching sun (<=SUN_R+radius) dies, swept, no pass-through
   if(d>6000){hp=Math.max(0,hp-100*h);if(hp<=0){dead=true;break}}}
@@ -195,7 +196,7 @@ function botEconomyTick(b,h,eff){
    let bc=BLD_COST[tier];
    if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tier}
    return}}}
-function botPeriapsis(b){let x=b.x,y=b.y,vx=b.vx,vy=b.vy,min=Math.hypot(x,y);for(let i=0;i<56;i++){let r=Math.hypot(x,y)||1,k=-gravG(r)/r;vx+=k*x*.25;vy+=k*y*.25;x+=vx*.25;y+=vy*.25;min=Math.min(min,Math.hypot(x,y));if(min<SUN_R+radiusOf(b))break}return min}
+function botPeriapsis(b){let x=b.x,y=b.y,vx=b.vx,vy=b.vy,min=Math.hypot(x,y);for(let i=0;i<56;i++){let r=Math.hypot(x,y)||1,k=-gravG(r)/(r*MOMENTUM_INERTIA);vx+=k*x*.25;vy+=k*y*.25;x+=vx*.25;y+=vy*.25;min=Math.min(min,Math.hypot(x,y));if(min<SUN_R+radiusOf(b))break}return min}
 function queueKick(p,dvx,dvy){if(!p||!Number.isFinite(dvx)||!Number.isFinite(dvy))return;p._kickX=(p._kickX||0)+dvx;p._kickY=(p._kickY||0)+dvy} // smooth impulse tau .18s, total dv preserved, no jump
 function applyKick(p,dt){if(!p||(!p._kickX&&!p._kickY))return;let f=1-Math.exp(-dt/.18),ax=p._kickX*f,ay=p._kickY*f;p.vx+=ax;p.vy+=ay;p._kickX-=ax;p._kickY-=ay;if(Math.hypot(p._kickX,p._kickY)<.001){p._kickX=0;p._kickY=0}}
 function botRecoil(b,ang,dv){let r=Math.hypot(b.x,b.y)||1,f=1;if((-Math.cos(ang)*b.x-Math.sin(ang)*b.y)/r<0&&r<1350)f=Math.max(.12,Math.min(1,(r-680)/670));let k=dv*.65/Math.pow(Math.max(.6,planetMassOf(b)),.8)*f;queueKick(b,-Math.cos(ang)*k,-Math.sin(ang)*k)} // only on actual spawned shot, smooth
@@ -523,7 +524,7 @@ export class Room{
     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool*power)}
     else b.spool=Math.max(0,(b.spool||0)-.9*h)}
    let d=Math.hypot(b.x,b.y)||1,k=-gravG(d)/d,px0=b.x,py0=b.y;
-   b.vx+=(k*b.x+moveX)*h;b.vy+=(k*b.y+moveY)*h;b.x+=b.vx*h;b.y+=b.vy*h;
+   b.vx+=(k*b.x+moveX)/MOMENTUM_INERTIA*h;b.vy+=(k*b.y+moveY)/MOMENTUM_INERTIA*h;b.x+=b.vx*h;b.y+=b.vy*h;
    if(sunTouch(b,px0,py0))b.hp=0;else if(Math.hypot(b.x,b.y)>6000)b.hp-=100*h; // sun surface touch lethal post-move swept; far 100hp/s
    if(b.hp<=0||b.fuel<=0){let sp=spawnFor((Math.random()*12)|0,[...this.players.values(),...this.bots.filter(q=>q!==b)],Math.random()*6.283);Object.assign(b,freshBot(b.name,sp.angle,sp.radius))}
    b.score=scoreOf(b);

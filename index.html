@@ -106,7 +106,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-proto8-respawn';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-proto8-inertia';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2]; // cumulative mass slots 5..15; increments .6/.9/1.3/1.8/2.4/3.2/4.2/5.5/7.1/9.2 (converter 1x total 1086s to 15; quantum 2x rate) // Gravity OVERRIDE held: g(r)=470/r^0.7 + 50.6*exp(-(r-(SUN_R+50))/170) slight -8% exp nerf, steep close drag (g650=37.60,g700=29.05,g800=17.83,g850=14.22,g900=11.50) gentler far (g1250=4.15,g1750=2.57,g2600=1.91); touching-close exact circ absorbed ~28s@700/~47s@800 unless fast tangential, 5% slow@700 absorbed ~4s. circVel=sqrt(g*r); trajectory/physics/spawn/respawn/worker share gravG().
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/6400,1024/6400);
@@ -501,10 +501,11 @@ function pickSpawn(others,index,seed){others=others||[];let lanes=spawnLanes(oth
   if(!best||score>best.score)best=cand;
   if(k>=lanes.length&&minD>=750)return cand}
  return best}
-function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}function circVel(r){return Math.sqrt(gravG(r)*r)}function thrustAccel(p,count){let r=Math.max(SUN_R+50,Math.hypot(p.x,p.y));
+const MOMENTUM_INERTIA=4/3; // planet momentum time constant: g(r) magnitude UNCHANGED, planet dv/dt=(gravity+thruster)/I=0.75x, longer to accumulate irreversible momentum, thruster weaker vs existing momentum; orbit geometry/irreversible radius unchanged, orbital time x1.155. Asteroids/shards/bullets raw gravity.
+function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}function rawCircVel(r){return Math.sqrt(gravG(r)*r)}function thrustAccel(p,count){let r=Math.max(SUN_R+50,Math.hypot(p.x,p.y));
  let inertia=Math.pow(Math.max(.6,planetMass(p)),-.25); // heavier planet accelerates slower
  return 7.9*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))*inertia}
- // peak thrust/g spawn R50 held: r700 .70, r900 1.00, r1750 2.32; spool ramp makes dv gradual:
+ // thrustAccel is RAW magnitude; planet response divides by MOMENTUM_INERTIA in verlet, so effective dv/s x0.75, thrust/g ratio unchanged (both divided), gas per dv +33%:
  // r900 dv 1/3/5/10s = 2.6/19.3/37.5/83.0 (proto5 instant-thrust was 8.3/24.9/41.6/83.1)
 const COLLECTOR_RANGE=1600; // loosened: works from safer escape distance, zero fuel + no beam at r>=1600
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
@@ -513,8 +514,8 @@ function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
 function fuelDrain(p){return Math.pow(Math.max(1,planetMass(p)),.35)}function fuelCap(p){return 1800*fuelDrain(p)}
 function spoolTick(p,dt,on){p.spool=Math.max(0,Math.min(1,(p.spool||0)+(on?.55:-.9)*dt));return p.spool}
 function safeSpawnState(x,y,vx,vy){let r=Math.hypot(x,y);if(!(r>=1150&&r<=2400))return false;let vr=(x*vx+y*vy)/r,vt=(x*vy-y*vx)/r;return Math.abs(vr)<2&&Math.abs(Math.abs(vt)-circVel(r))<circVel(r)*.08} // periapsis ~= r >=1150 >> SUN_R+planetR+margin
-function spawn(a,r){r=Math.max(1190,r);let x=Math.cos(a)*r,y=Math.sin(a)*r,v=circVel(r);return{x,y,px:x,py:y,rx:x,ry:y,vx:-Math.sin(a)*v,vy:Math.cos(a)*v}}
-function newPlanet(name,a,r,bot){let p=spawn(a,r);return{name,...p,hp:1000,maxhp:1000,bldHp:Array(5).fill(100),hitCd:0,min:130,gas:25,energy:0,mass:0,batteryCharge:0,slots:Array(5).fill(0),tech:new Set(),upgraded:new Set(),bot:!!bot,score:400+Math.random()*100|0,rot:Math.random()*6}}
+function spawn(a,r,planet){r=Math.max(1190,r);let x=Math.cos(a)*r,y=Math.sin(a)*r,v=planet?circVel(r):rawCircVel(r);return{x,y,px:x,py:y,rx:x,ry:y,vx:-Math.sin(a)*v,vy:Math.cos(a)*v}}
+function newPlanet(name,a,r,bot){let p=spawn(a,r,true);return{name,...p,hp:1000,maxhp:1000,bldHp:Array(5).fill(100),hitCd:0,min:130,gas:25,energy:0,mass:0,batteryCharge:0,slots:Array(5).fill(0),tech:new Set(),upgraded:new Set(),bot:!!bot,score:400+Math.random()*100|0,rot:Math.random()*6}}
 let massiveWarned=false,massiveRespawnT=0,freeShardT=0;const FREE_MIN=108,FREE_GAS=72,FREE_SPAWN_RATE=6; // maintain 180 free shards (108 mineral/72 gas), refill max 6/s
 function spawnFreeShard(kind){let a=Math.random()*6.283,r=900+Math.random()*2300,st=spawn(a,r);shards.push({...st,kind,amt:kind==='min'?8:6,life:180+Math.random()*120,free:true})}
 function spawnMassiveAsteroid(initial){for(let k=0;k<40;k++){let a=Math.random()*6.283,r=1250+Math.random()*2050,s=spawn(a,r);if(initial&&me&&Math.hypot(s.x-me.x,s.y-me.y)<950)continue;let rad=110+Math.random()*50,hp=Math.round(500+rad*7);asteroids.push({...s,r:rad,massive:true,hp,maxHp:hp,seed:Math.random()*6.28,artSeed:Math.random()*100,variant:(Math.random()*6)|0,rotV:(Math.random()-.5)*.008,hitCd:0});return}}
@@ -629,13 +630,13 @@ function energyUse(p){let a=0;for(let i=0;i<p.slots.length;i++){let b=BLDMAP[p.s
 function vision(p){return 720+(p.tech.has(6)?250:0)+(counts(p,15)?220:0)} // observatory vision non-stacking (vanilla)
 let _msgTimer=0;const msgEl=document.getElementById('msg');
 function msg(t){if(msgEl.textContent===t)return;msgEl.textContent=t;clearTimeout(_msgTimer);_msgTimer=setTimeout(()=>msgEl.textContent='',2500)}
-function accel(x,y,ax=0,ay=0){let d=Math.hypot(x,y)||1,k=-gravG(d)/d;return[k*x+ax,k*y+ay]}
-function verlet(o,h,ax=0,ay=0){o.px=o.x;o.py=o.y;
+function accel(x,y,ax=0,ay=0,inertia=1){let d=Math.hypot(x,y)||1,k=-gravG(d)/d;return[(k*x+ax)/inertia,(k*y+ay)/inertia]}
+function verlet(o,h,ax=0,ay=0,inertia=1){o.px=o.x;o.py=o.y;
  let r=Math.hypot(o.x,o.y)||1,v=Math.hypot(o.vx,o.vy)||1;
  let hMax=Math.max(1/480,Math.min(h,8/v,.06*Math.sqrt(r/gravG(r))));
  let n=Math.max(1,Math.min(16,Math.ceil(h/hMax))),sh=h/n;
- for(let i=0;i<n;i++){let[a1x,a1y]=accel(o.x,o.y,ax,ay);
-  o.x+=o.vx*sh+.5*a1x*sh*sh;o.y+=o.vy*sh+.5*a1y*sh*sh;let[a2x,a2y]=accel(o.x,o.y,ax,ay);
+ for(let i=0;i<n;i++){let[a1x,a1y]=accel(o.x,o.y,ax,ay,inertia);
+  o.x+=o.vx*sh+.5*a1x*sh*sh;o.y+=o.vy*sh+.5*a1y*sh*sh;let[a2x,a2y]=accel(o.x,o.y,ax,ay,inertia);
   o.vx+=.5*(a1x+a2x)*sh;o.vy+=.5*(a1y+a2y)*sh}
  return Math.hypot(o.x,o.y)}
 function grav(o,dt){return verlet(o,dt)}
@@ -1135,7 +1136,7 @@ async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
   if(q.fuel!==undefined&&q.fuel!==null){fuelEndAt=performance.now()+q.fuel*1000;lastFuelShown=Infinity}
   if(q.research){researchId=q.research;paidResearch.add(q.research);researchEndAt=performance.now()+(q.researchLeft||0)*1000;researchProg=Math.max(0,Math.min(1,1-(q.researchLeft||0)/45));lastResearchShown=Infinity}if(q.upg)me.upgraded=new Set(q.upg);if(q.upgFrom&&UPGRADE[q.upgFrom]){upgradeFrom=q.upgFrom;upgradeEndAt=performance.now()+(q.upgLeft||0)*1000;upgradeProg=Math.max(0,Math.min(1,1-(q.upgLeft||0)/40));upgradeMsg='Upgrading '+BLDMAP[upgradeFrom][1]+' → '+BLDMAP[UPGRADE[upgradeFrom]][1]}
   mySpawnIndex=q.index;spawnApplied=true;msg('Rejoined slot '+(q.index+1)+' — planet restored');renderPanel()}
- else if(j.spawn&&(!spawnApplied||needRespawnSpawn)){let sp=j.spawn;if(!safeSpawnState(sp.x,sp.y,sp.vx,sp.vy)){let a=Math.atan2(sp.y,sp.x)||0,ns=spawn(a,1750);sp={...sp,...ns}} // never accept unsafe spawn
+ else if(j.spawn&&(!spawnApplied||needRespawnSpawn)){let sp=j.spawn;if(!safeSpawnState(sp.x,sp.y,sp.vx,sp.vy)){let a=Math.atan2(sp.y,sp.x)||0,ns=spawn(a,1750,true);sp={...sp,...ns}} // never accept unsafe spawn
   me.x=me.px=me.rx=sp.x;me.y=me.py=me.ry=sp.y;me.vx=sp.vx;me.vy=sp.vy;cam.x=me.x;cam.y=me.y;respawnGuardUntil=Math.max(respawnGuardUntil,performance.now()+2500);
   mySpawnIndex=sp.index;spawnApplied=true;needRespawnSpawn=false;
   msg('Spawn slot '+(sp.index+1)+' · separated orbit')}
@@ -1372,7 +1373,7 @@ function botEconomyTick(b,dt,eff){
 // Collect: fuel<55% + Collector + Thruster -> dive to break-even radius
 // (collector gain beats fuel drain), controlled unstable orbit there,
 // exit fuel>85%/hp<300/gas<3, thrust back out to safe radius.
-function botPeriapsis(b){let x=b.x,y=b.y,vx=b.vx,vy=b.vy,min=Math.hypot(x,y);for(let i=0;i<56;i++){let r=Math.hypot(x,y)||1,k=-gravG(r)/r;vx+=k*x*.25;vy+=k*y*.25;x+=vx*.25;y+=vy*.25;min=Math.min(min,Math.hypot(x,y));if(min<SUN_R+planetRadius(b))break}return min}
+function botPeriapsis(b){let x=b.x,y=b.y,vx=b.vx,vy=b.vy,min=Math.hypot(x,y);for(let i=0;i<56;i++){let r=Math.hypot(x,y)||1,k=-gravG(r)/(r*MOMENTUM_INERTIA);vx+=k*x*.25;vy+=k*y*.25;x+=vx*.25;y+=vy*.25;min=Math.min(min,Math.hypot(x,y));if(min<SUN_R+planetRadius(b))break}return min}
 function botNavWant(b,eff,battleWant,stance){
  if(!counts(b,17)||b.gas<=0)return null;
  let r=Math.hypot(b.x,b.y)||1,ux=b.x/r,uy=b.y/r;
@@ -1470,8 +1471,8 @@ if((thrust.x||thrust.y)&&counts(me,17)&&me.gas<=0)msg('No gas — thrusters cann
 spoolTick(me,dt,thrustOn);
 if(thrustOn){let ta=thrustAccel(me,counts(me,17))*me.spool;tax=thrust.x*ta;tay=thrust.y*ta;
  me.gas=Math.max(0,me.gas-dt*1.7*me.spool*Math.hypot(thrust.x,thrust.y))} // 1.7 gas/s full power = old 3.4 mineral/s at gas=2x value; scales spool+power
-applyKick(me,dt);let d=verlet(me,dt,tax,tay);
-if(!dead&&sunTouch(me)){if(now<respawnGuardUntil||(room&&needRespawnSpawn)){let sp=pickSpawn([],0,Math.random()*6.283),ns=spawn(sp.angle,Math.max(1500,sp.radius));Object.assign(me,ns);me.hp=Math.max(me.hp,1000)}else{me.hp=0;lastDamageSrc='sun'}} // respawn guard: stale snapshot/local state can never re-kill in sun before safe spawn applied
+applyKick(me,dt);let d=verlet(me,dt,tax,tay,MOMENTUM_INERTIA);
+if(!dead&&sunTouch(me)){if(now<respawnGuardUntil||(room&&needRespawnSpawn)){let sp=pickSpawn([],0,Math.random()*6.283),ns=spawn(sp.angle,Math.max(1500,sp.radius),true);Object.assign(me,ns);me.hp=Math.max(me.hp,1000)}else{me.hp=0;lastDamageSrc='sun'}} // respawn guard: stale snapshot/local state can never re-kill in sun before safe spawn applied
 else if(!dead&&d>6000){me.hp-=dt*100;lastDamageSrc='far';msg('Leaving the star system!')}
 if(!dead&&(me.hp<=0||now>fuelEndAt)&&(mode==='solo'||room)){
  let cause=now>fuelEndAt&&me.hp>0?'Out of fuel':lastDamageSrc==='sun'?'Crashed into the sun':lastDamageSrc==='far'?'Lost beyond the star system':lastDamageSrc?('Destroyed — '+lastDamageSrc):'Planet destroyed';
@@ -1488,7 +1489,7 @@ if(dead&&!dead.shown&&now>=dead.showAt){dead.shown=true;
  document.getElementById('death').style.display='flex'}
 bots.forEach((b,bi)=>{
 if(room){ // server-simulated bots: extrapolate target, smooth local position, never snap
- b.rot=(b.rot||0)+dt*.122;applyKick(b,dt);verlet(b,dt);if(b.shotAt&&b.shotAt!==b._shotSeen){b._shotSeen=b.shotAt;let a=Number.isFinite(b.shotAng)?b.shotAng:Math.atan2((b.shotTy||b.y)-b.y,(b.shotTx||b.x)-b.x);b.aimAng=a;
+ b.rot=(b.rot||0)+dt*.122;applyKick(b,dt);verlet(b,dt,0,0,MOMENTUM_INERTIA);if(b.shotAt&&b.shotAt!==b._shotSeen){b._shotSeen=b.shotAt;let a=Number.isFinite(b.shotAng)?b.shotAng:Math.atan2((b.shotTy||b.y)-b.y,(b.shotTx||b.x)-b.x);b.aimAng=a;
   if(b.shotKind==='laser'&&Number.isInteger(b.shotSlot)){let lm=turretMuzzle(b,b.shotSlot,a);laserBeam={x:b.shotTx,y:b.shotTy,mx:lm.x,my:lm.y}}
   else if(b.shotKind==='rocket'&&Number.isInteger(b.shotSlot)){let rm=turretMuzzle(b,b.shotSlot,a),tgt=[me,...bots,...remotes].find(q=>q.name===b.shotTarget);if(tgt)rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:b.vx+Math.cos(a)*60,vy:b.vy+Math.sin(a)*60,head:a,tgt,owner:b,life:12,visualOnly:true});else fireBullet(b,a,{visualOnly:true,life:1.4,slot:b.shotSlot})}
   else fireBullet(b,a,{visualOnly:true,life:1.4,slot:Number.isInteger(b.shotSlot)?b.shotSlot:undefined})} // server arc-gated slot: projectile always spawns with recoil
@@ -1498,11 +1499,11 @@ if(room){ // server-simulated bots: extrapolate target, smooth local position, n
 let be=energyEff(b,dt);b.rot=(b.rot||0)+dt*.122;b.min+=(1+(counts(b,2)*2.8+counts(b,3)*7.5)*be)*dt;
 botUpgradeTick(b,dt,be);botEconomyTick(b,dt,be);
 let bb=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;b.gas+=counts(b,4)*(bb?2.1:1.05)*be*dt;b.fuel-=dt*fuelDrain(b);if(counts(b,18)&&b.tech.has(16))b.fuel=Math.min(fuelCap(b),b.fuel+counts(b,18)*be*dt*collectorGain(Math.hypot(b.x,b.y)));
-let bmove=botBattleTick(b,dt,be,[me,...bots.filter(q=>q!==b)]);applyKick(b,dt);verlet(b,dt,bmove[0],bmove[1]);let bd=Math.hypot(b.x,b.y);if(sunTouch(b))b.hp=0;else if(bd>6000)b.hp-=dt*100;
+let bmove=botBattleTick(b,dt,be,[me,...bots.filter(q=>q!==b)]);applyKick(b,dt);verlet(b,dt,bmove[0],bmove[1],MOMENTUM_INERTIA);let bd=Math.hypot(b.x,b.y);if(sunTouch(b))b.hp=0;else if(bd>6000)b.hp-=dt*100;
 if((counts(b,5)||counts(b,6))&&b.gas>0){b.gas=Math.max(0,b.gas-dt*.05*be);b.hp=Math.min(b.maxhp,b.hp+dt*6*be);b.mass=(b.mass||0)+dt*be*(counts(b,5)+counts(b,6)*2)/30;syncSlots(b)}
 if(b.hp<=0||b.fuel<=0){let sp=pickSpawn([me,...bots.filter(q=>q!==b)],(Math.random()*12)|0,Math.random()*6.283);let nb=newPlanet(b.name,sp.angle,sp.radius,true);nb.fuel=1800;Object.assign(b,nb)}
 b.score=400+b.min+b.gas*2+b.tech.size*60+countBuilt(b)*25;if(bd<SUN_R+420){let a=Math.atan2(b.y,b.x);b.vx+=-Math.sin(a)*dt*3;b.vy+=Math.cos(a)*dt*3}});
-remotes.forEach(p=>{applyKick(p,dt);verlet(p,dt);if(p.tx!==undefined){p.tx+=p.vx*dt;p.ty+=p.vy*dt;let k=Math.min(1,dt*2.5);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k}});
+remotes.forEach(p=>{applyKick(p,dt);verlet(p,dt,0,0,MOMENTUM_INERTIA);if(p.tx!==undefined){p.tx+=p.vx*dt;p.ty+=p.vy*dt;let k=Math.min(1,dt*2.5);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k}});
  allPlanets.length=0;if(!dead)allPlanets.push(me);for(let b of bots)allPlanets.push(b);for(let r of remotes)allPlanets.push(r);
  for(let p of allPlanets)p.hitCd=Math.max(0,(p.hitCd||0)-dt);for(let iter=0;iter<3;iter++)for(let i=0;i<allPlanets.length;i++)for(let j=i+1;j<allPlanets.length;j++)collidePlanets(allPlanets[i],allPlanets[j],dt,iter>0); // 3 passes: cluster overlap fully resolved same step, impulse/damage once
 function collideAsteroid(a,p,isMe){let dx=a.x-p.x,dy=a.y-p.y,dd=Math.hypot(dx,dy),pR=planetRadius(p);if(dd>=a.r+pR||dd===0)return;let nx=dx/dd,ny=dy/dd;a.x=p.x+nx*(a.r+pR+1);a.y=p.y+ny*(a.r+pR+1);if(p.tx!==undefined&&!isMe){}let rvx=a.vx-p.vx,rvy=a.vy-p.vy,vn=rvx*nx+rvy*ny;if(vn>=0)return;let ma=Math.pow(a.r/22,2)*.45*(a.massive?1.6:1),mp=planetMass(p),e=a.massive?.18:.28,j=-(1+e)*vn/(1/ma+1/mp),dvCap=a.massive?8:6,dvp=j/mp;if(dvp>dvCap){j*=dvCap/dvp;dvp=dvCap} // size-dependent momentum, capped planet dv: massive shoves hard, never catapults
@@ -1685,14 +1686,14 @@ let x=me.rx,y=me.ry,vx=me.vx,vy=me.vy,x0=x,y0=y;
 trajN=0;trajDanger=false;trajClosed=false;
 trajPts[trajN++]=x;trajPts[trajN++]=y;
 let sunHit=SUN_R+planetRadius(me),tAcc=0,swept=0,prevAng=Math.atan2(y,x),pathLen=0;
-let r0=Math.hypot(x,y)||1,period=2*Math.PI*Math.sqrt(r0/gravG(r0));
-let bound=Math.hypot(vx,vy)<Math.sqrt(2*gravG(r0)*r0*1.45); // shallow+exponential potential: escape approx, integrator below exact gravG
+let r0=Math.hypot(x,y)||1,period=2*Math.PI*Math.sqrt(MOMENTUM_INERTIA*r0/gravG(r0));
+let bound=Math.hypot(vx,vy)<Math.sqrt(2*gravG(r0)*r0*1.45/MOMENTUM_INERTIA); // shallow+exponential potential: escape approx, integrator below exact gravG
 let tMax=bound?Math.min(period*1.03,420):200;
 for(let i=0;i<1600;i++){let r=Math.hypot(x,y)||1,v=Math.hypot(vx,vy)||1;
  let h=Math.min(.5,Math.max(.012,Math.min(14/v,.05*Math.sqrt(r/gravG(r)))));
- let d=Math.hypot(x,y)||1,kk=-gravG(d)/d,a1x=kk*x,a1y=kk*y;
+ let d=Math.hypot(x,y)||1,kk=-gravG(d)/(d*MOMENTUM_INERTIA),a1x=kk*x,a1y=kk*y;
  let ox2=x,oy2=y;
- x+=vx*h+.5*a1x*h*h;y+=vy*h+.5*a1y*h*h;d=Math.hypot(x,y)||1;kk=-gravG(d)/d;
+ x+=vx*h+.5*a1x*h*h;y+=vy*h+.5*a1y*h*h;d=Math.hypot(x,y)||1;kk=-gravG(d)/(d*MOMENTUM_INERTIA);
  vx+=.5*(a1x+kk*x)*h;vy+=.5*(a1y+kk*y)*h;tAcc+=h;pathLen+=Math.hypot(x-ox2,y-oy2);
  let ang=Math.atan2(y,x),da=ang-prevAng;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;swept+=da;prevAng=ang;
  if(trajN<4094){trajPts[trajN++]=x;trajPts[trajN++]=y}
