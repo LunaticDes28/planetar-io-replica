@@ -1,7 +1,7 @@
-const BUILD='2026-12-26-proto8-recoil';
+const BUILD='2026-12-26-proto8-smooth';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
-function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+55*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
+function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
 function circVel(r){return Math.sqrt(gravG(r)*r)}
 function thrustAccel(x,y,count,mass){let r=Math.max(SUN_R+50,Math.hypot(x,y));
  let R=radiusOf({mass:mass||0}),inertia=Math.pow(Math.max(.6,R*R/2500),-.25);
@@ -151,7 +151,7 @@ function collidePair(a,b,h,fixedA,positionalOnly){
 const COLLECTOR_RANGE=1600; // parity: zero fuel + no beam at r>=1600
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
  let taper=d<=1400?1:1-Math.pow((d-1400)/200,2)*(3-2*(d-1400)/200); // smoothstep to exactly 0 at 1600
- return 8.5*Math.exp(-Math.max(0,d-(SUN_R+125))/340)*taper} // slight +18% buff: gain 700=7.34 900=4.07 1100=2.26 1200=1.69 1300=1.26 zero>=1600; R150 drain2.16: 1coll balances ~1116, 2coll gain to ~1351, 3coll to ~1444
+ return 9.18*Math.exp(-Math.max(0,d-(SUN_R+125))/340)*taper} // slight +8% buff: gain 700=7.92 900=4.40 1100=2.44 1200=1.82 1300=1.36 zero>=1600; R150 drain2.16: 1coll balances ~1141, 2coll gain to ~1377, 3coll to ~1452
 function fuelDrainOf(p){let R=radiusOf(p);return Math.pow(Math.max(1,R*R/2500),.35)}function fuelCapOf(p){return 1800*fuelDrainOf(p)}
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
