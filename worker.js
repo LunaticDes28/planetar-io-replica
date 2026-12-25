@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-balance-gravity-bots-proto5';
+const BUILD='2026-12-26-turret-aim-arc-proto5';
 const PROTO_VER=5,MIN_PROTO_VER=5; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=12,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 function gravG(r){r=Math.max(1,r);return 430/Math.pow(r,.7)+7*Math.exp(-Math.max(0,r-575)/420)}
@@ -43,7 +43,7 @@ function energyEffOf(slots){
 function publicPlayer(v){
  return{id:v.id,name:v.name,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
   hp:v.hp,slots:v.slots,bldHp:v.bldHp,min:v.min,gas:v.gas,tech:v.tech,upg:v.upg||[],mass:v.mass,
-  fuel:v.fuel,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0},score:scoreOf(v)};
+  fuel:v.fuel,aimAng:v.aimAng??null,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0},score:scoreOf(v)};
 }
 function extrapolated(v,now){
  let age=Math.min(IDLE_MS/1000,Math.max(0,(now-v.t)/1000));
@@ -83,7 +83,7 @@ function stateFromPayload(p){
  return{x:clamp(p.x,-12000,12000,0),y:clamp(p.y,-12000,12000,0), // beyond far-damage 6000 so an ejected player can still thrust back, not clamped at the boundary
   vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
-  mass:clamp(p.mass,0,20,0),fuel:clamp(p.fuel,0,3600,1800),
+  mass:clamp(p.mass,0,20,0),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,fuel:clamp(p.fuel,0,3600,1800),
   research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10].includes(p.upgFrom|0)?p.upgFrom|0:0,upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
   slots:slots.slice(0,MAX_SLOTS),bldHp:(Array.isArray(p.bldHp)?p.bldHp.slice(0,MAX_SLOTS).map(v=>clamp(v,0,100,100)):slots.map(()=>100)),respawnProg:{spent:clamp(p.respawnProg&&p.respawnProg.spent,0,9,0)|0,milestones:clamp(p.respawnProg&&p.respawnProg.milestones,0,511,0)|0,pendingMass:clamp(p.respawnProg&&p.respawnProg.pendingMass,0,7,0)}};
 }
@@ -105,6 +105,12 @@ const BLD_COST={1:[50,0,0],2:[50,0,0],4:[75,0,2],5:[75,0,1],7:[25,0,0],10:[125,0
 const UPGRADE={2:3,5:6,7:8,8:9,10:11},UPGRADE_COST={2:[450,375],5:[1350,250],7:[450,0],8:[675,0],10:[1575,125]}; // 9x mineral/2.5x gas
 const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50,[2]],16:[50,50,[2]],8:[100,50,[5]],10:[125,50,[1]]};
 
+const TURRET_ARC=80*Math.PI/180; // parity client: +-80deg from slot outward normal, outside = no fire
+function wrapAng(a){return Math.atan2(Math.sin(a),Math.cos(a))}
+function slotAngleOf(p,i){let nn=Math.max(1,(p.slots||[]).length);return -Math.PI/2+i*6.283185307179586/nn+(p.rot||0)}
+function turretInArc(p,aim){for(let i=0;i<(p.slots||[]).length;i++){let id=p.slots[i];
+ if(id!==10&&id!==11&&id!==12)continue;
+ if(Math.abs(wrapAng(aim-slotAngleOf(p,i)))<=TURRET_ARC)return true}return false}
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
 function freshBot(name,a,r){
@@ -349,7 +355,9 @@ export class Room{
    for(let p of[...humans,...this.bots.filter(q=>q!==b)]){if(!p||p.hp<=0)continue;let dd=Math.hypot(p.x-b.x,p.y-b.y);if(dd<760&&dd<bd&&!sunOccludes(b.x,b.y,p.x,p.y)){bd=dd;cand=p}}
    let moveX=0,moveY=0;
    if(cand){let mine=planetStrength(b),theirs=planetStrength(cand),aggr=.85+((b.name.charCodeAt(0)+b.name.length*7)%40)/100;
-    let fight=tur>0&&eff>.3&&bd<620&&(mine*aggr>=theirs*.82||bd<300)&&(b.hp>360||mine>theirs*1.25);
+    let tof0=bd/340;b.aimAng=Math.atan2(cand.y+(cand.vy||0)*tof0-b.y,cand.x+(cand.vx||0)*tof0-b.x); // barrel tracks target
+    let inArc=turretInArc(b,b.aimAng);
+    let fight=tur>0&&eff>.3&&bd<620&&inArc&&(mine*aggr>=theirs*.82||bd<300)&&(b.hp>360||mine>theirs*1.25);
     if(b.hp<300&&mine<theirs*1.1)fight=false;
     b.stance=fight?'fight':(bd<520?'flee':'truce');b.targetName=cand.name;
     let dx=cand.x-b.x,dy=cand.y-b.y,dd=Math.hypot(dx,dy)||1,ux=dx/dd,uy=dy/dd;
@@ -361,7 +369,7 @@ export class Room{
       if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src:'bullet',hx:tx,hy:ty,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
       else cand.hp=Math.max(0,cand.hp-dmg)}}
     if(countId(b.slots,17)&&b.min>0){let want=null;
-     if(b.stance==='flee')want=[-ux,-uy];else if(fight){let radial=dd>500?1:dd<360?-1:0;want=[ux*radial-uy*.55,uy*radial+ux*.55]}else if(dd<650)want=[-ux*.6-uy*.4,-uy*.6+ux*.4];
+     if(b.stance==='flee')want=[-ux,-uy];else if(fight||(tur>0&&bd<620)){let radial=dd>500?1:dd<360?-1:0;let strafe=inArc?.55:1.1;want=[ux*radial-uy*strafe,uy*radial+ux*strafe]} // out of arc: orbit until turret bears, never fireelse if(dd<650)want=[-ux*.6-uy*.4,-uy*.6+ux*.4];
      if(want){let wl=Math.hypot(want[0],want[1])||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17))*.72;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.min=Math.max(0,b.min-h*2.5)}}}
    else b.stance='truce';
    let d=Math.hypot(b.x,b.y)||1,k=-gravG(d)/d;
