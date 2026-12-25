@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-arc';
+const BUILD='2026-12-26-proto8-geo';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
@@ -37,12 +37,13 @@ function slotLevel(mass){mass=Math.max(0,mass||0);let lvl=0;while(lvl<SLOT_MASS.
 function radiusOf(p){let l=slotLevel(p&&p.mass);return 10*Math.min(MAX_SLOTS,l.slots+(l.slots>=MAX_SLOTS?0:l.frac))}
 function segCircleT(x1,y1,x2,y2,r){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy,c=x1*x1+y1*y1-r*r;if(c<=0)return 0;if(l2<1e-9)return null;let bq=2*(x1*dx+y1*dy),disc=bq*bq-4*l2*c;if(disc<0)return null;let te=(-bq-Math.sqrt(disc))/(2*l2);return te>=0&&te<=1?te:null}
 function sunTouch(p,px,py){let R=SUN_R+radiusOf(p);return Math.hypot(p.x,p.y)<=R||segCircleT(px,py,p.x,p.y,R)!==null} // visual SUN_R + planet radius: touching is death
-function energyCapOf(slots,x,y){let d=Math.hypot(x||0,y||0),solar=20+180*Math.max(0,Math.min(1,(2600-d)/1800));
- return countId(slots,7)*50+countId(slots,8)*100+countId(slots,9)*125+countId(slots,16)*solar}
+function geoEnergyOf(hp){let f=Math.max(0,Math.min(1,(hp||0)/1000));return 40+140*f} // geothermal health scaling parity client
+function energyCapOf(slots,x,y,hp){let d=Math.hypot(x||0,y||0),solar=20+180*Math.max(0,Math.min(1,(2600-d)/1800));
+ return countId(slots,7)*50+countId(slots,8)*100+countId(slots,9)*125+countId(slots,16)*solar+countId(slots,21)*geoEnergyOf(hp===undefined?1000:hp)}
 function energyUseOf(slots){return countId(slots,1)*30+countId(slots,2)*30+countId(slots,3)*90+countId(slots,4)*40
  +countId(slots,5)*50+countId(slots,6)*100+countId(slots,10)*10+countId(slots,11)*20
  +countId(slots,12)*20+countId(slots,13)*20+countId(slots,15)*40+countId(slots,17)*20+countId(slots,18)*100}
-function energyEffOf(slots,x,y){const cap=energyCapOf(slots,x,y),use=energyUseOf(slots);
+function energyEffOf(slots,x,y,hp){const cap=energyCapOf(slots,x,y,hp),use=energyUseOf(slots);
  return use<=0?1:Math.min(1,cap/use)}
 function publicPlayer(v){
  return{id:v.id,name:v.name,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
@@ -60,7 +61,7 @@ function extrapolated(v,now){
   if(Math.hypot(x,y)<=sunHit||segCircleT(px0,py0,x,y,sunHit)!==null){hp=0;dead=true;break} // surface touching sun (<=SUN_R+radius) dies, swept, no pass-through
   if(d>6000){hp=Math.max(0,hp-100*h);if(hp<=0){dead=true;break}}}
  let out={...pub,x,y,vx,vy,age};
- let eff=energyEffOf(v.slots,v.x,v.y),ea=dead?aliveAge:age; // economy only while alive
+ let eff=energyEffOf(v.slots,v.x,v.y,v.hp),ea=dead?aliveAge:age; // economy only while alive
  out.min=(v.min||0)+(1+(countId(v.slots,2)*2.8+countId(v.slots,3)*7.5)*eff)*ea;
  let belt=Math.abs(Math.hypot(x,y)-BELT_R)<BELT_W/2;
  out.gas=Math.max(0,(v.gas||0)+countId(v.slots,4)*(belt?2.1:1.05)*eff*ea
@@ -108,7 +109,7 @@ function constEq(a,b){a=String(a||'');b=String(b||'');let d=a.length^b.length;
 
 const BOT_NAMES=["Orbitalis","Kite","Drifter","Vesper","Comet","Nebula","Zenith","Aurora","Pulsar","Quasar","Eclipse","Solstice","Perihelion","Aphelion","Umbra","Corona","Meteor","Aster","Lyra","Vega","Orion","Cygnus","Kepler","Halley"];
 function pickBotDefs(){let p=[...BOT_NAMES];for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,3).map((nm,i)=>[nm,[2.2,3.8,5.4][i],[1750,1400,2000][i]])}
-const BLD_COST={1:[50,0,0],2:[50,0,0],3:[50,150,0],4:[75,0,2],5:[75,0,1],6:[150,100,0],7:[25,0,0],8:[50,0,0],9:[75,0,0],10:[125,0,3],11:[175,50,0],12:[200,75,7],13:[100,50,4],14:[100,50,5],15:[100,50,6],16:[250,0,8],17:[250,0,10],18:[250,0,16],19:[200,200,9],20:[200,200,11]}; // upgraded tiers at normal base cost; 4.5x/1.5x is upgrade-job only (UPGRADE_COST)
+const BLD_COST={1:[50,0,0],2:[50,0,0],3:[50,150,0],4:[75,0,2],5:[75,0,1],6:[150,100,0],7:[25,0,0],8:[50,0,0],9:[75,0,0],10:[125,0,3],11:[175,50,0],12:[200,75,7],13:[100,50,4],14:[100,50,5],15:[100,50,6],16:[250,0,8],17:[250,0,10],18:[250,0,16],19:[200,200,9],20:[200,200,11],21:[250,50,15]}; // upgraded tiers at normal base cost; 4.5x/1.5x is upgrade-job only (UPGRADE_COST)
 const UPGRADE={2:3,5:6,7:8,8:9,10:11},UPGRADE_COST={2:[225,225],5:[675,150],7:[225,0],8:[340,0],10:[790,75]}; // 4.5x mineral/1.5x gas, upgrade job ONLY
 const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50,[2]],6:[100,100,[4]],7:[200,100,[3,6]],8:[100,50,[5]],9:[100,100,[6,8,10]],10:[125,50,[1]],11:[125,200,[3,10]],12:[400,0,[7]],13:[200,200,[11,9]],14:[200,200,[7,13]],15:[100,50,[5]],16:[50,50,[2]]};
 
@@ -158,7 +159,7 @@ function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+cou
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
 
 // ===== Bot minimum competence parity client: gun+thruster+collect+upgrade+tech
-const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[13,1],[16,1],[12,1],[19,1],[20,1],[14,1],[15,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]];
+const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[13,1],[16,1],[12,1],[19,1],[20,1],[14,1],[15,1],[21,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]];
 const BOT_TECH_SEQ=[1,2,3,10,16,5,4,6,8,7,9,11,12,15,13,14];
 function botCountTier(b,id){let n=countId(b.slots,id),t=id;while(UPGRADE[t]){t=UPGRADE[t];n+=countId(b.slots,t)}return n}
 function botUpgradeWant(b){b.upg=b.upg||[];if(b.upgFrom)return 0;
@@ -188,7 +189,7 @@ function botEconomyTick(b,h,eff){
    let wb=BLD_COST[tier];if(!wb)continue;
    if(wb[2]>0&&!b.tech.includes(wb[2])){if(id===4||id===5)return;continue}
    if(id===12&&!(b.tech.includes(3)&&b.tech.includes(6)&&b.tech.includes(7)))continue;
-   if(id===18&&energyCapOf(b.slots,b.x,b.y)-energyUseOf(b.slots)<40&&botCountTier(b,7)<3){
+   if(id===18&&energyCapOf(b.slots,b.x,b.y,b.hp)-energyUseOf(b.slots)<40&&botCountTier(b,7)<3){
     let tt=7;while((b.upg||[]).includes(tt)&&UPGRADE[tt])tt=UPGRADE[tt];
     let bc=BLD_COST[tt];if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tt}
     return}
@@ -452,7 +453,7 @@ export class Room{
     if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg:q.dmg,src:q.src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+q.fromName,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
     else{let sd=(cand.tech||[]).includes(12)?q.dmg*.5:q.dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}}
    for(let b of this.bots){applyKick(b,h);
-   let eff=energyEffOf(b.slots,b.x,b.y);
+   let eff=energyEffOf(b.slots,b.x,b.y,b.hp);
    b.rot=(b.rot||0)+h*.122;
    b.min+=(1+(countId(b.slots,2)*2.8+countId(b.slots,3)*7.5)*eff)*h;
    botEconomyTick(b,h,eff);
