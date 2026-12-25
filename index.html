@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-rejoin-restore">
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-tab-identity">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
 <style>
 :root{--safe-top:86px;--safe-left:16px;--safe-right:204px;--safe-bottom:118px}
@@ -87,7 +87,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:6px;border:3px solid #454c5
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-25-rejoin-restore';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-25-tab-identity';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',rs);rs();
 const MU=1152000,SUN_R=70,PLANET_R=35,BELT_R=1650,BELT_W=260; // sun=2x planet, spawn orbit 850-1250=24-36x planet, belt outside
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/3800,1024/3800);
@@ -229,7 +229,93 @@ const BLD=[
 const UPGRADE={2:3,5:6,7:8,8:9,10:11}; // vanilla: upgrade replaces placed building in its slot; ultra tiers never in Build
 let dragBld=null;let me, bots=[], asteroids=[], shards=[], bullets=[], remotes=[], cam={x:0,y:0,z:1.05,tz:1.05}, keys={}, mouse={x:0,y:0,down:false}, selBuild=null, selSlot=null, cat="Resources", panelMode=null, panelTab='research', upgSlot=null, thrust={x:0,y:0}, start=performance.now();
 let rockets=[],rocketCd=0;const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let trajN=0,trajDanger=false,trajClosed=false;let CLIENT_ID='';const SESSION_ID='s'+Math.random().toString(36).slice(2,10)+Date.now().toString(36); // per page load; server replaces old session on rejoin
-function playerIdFor(key){try{let k='planetarPlayerId:'+key,id=localStorage.getItem(k);if(!id){id='p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem(k,id)}return id}catch(e){return 'p'+SESSION_ID.slice(1)}} // persistent per room/arena: reload rejoins same player, no duplicateconst MAX_REAL=12;let fuelEndAt=0, researchEndAt=0, researchId=0, lastFuelShown=Infinity, lastResearchShown=Infinity;
+// IDENTITY-START tab identity: reload same tab restores same player; a new tab
+// while the original is alive is a distinct player (Commander 2), no takeover.
+// sessionStorage = this tab's identity (survives reload, empty in a new tab,
+// copied on tab-duplicate). BroadcastChannel probe = which identities are
+// alive in other tabs right now. localStorage registry (one key per identity,
+// so tabs never race a shared list) = dead identities restorable for 120s,
+// matching the server restore tombstone.
+const MAX_REAL=12,IDENTITY_RESTORE_MS=120000;
+let claimedRoom='',claimedId='',identityChannel=null,identityBeatAt=0,roomClaimGen=0,NAME_DIRTY=false;
+function identityEntries(roomKey){
+ let out=[],prefix='planetarIdentity:'+roomKey+':';
+ try{for(let i=0;i<localStorage.length;i++){let k=localStorage.key(i);if(!k||!k.startsWith(prefix))continue;
+  try{let v=JSON.parse(localStorage.getItem(k));if(v&&v.id)out.push(v)}catch(e){}}
+  if(!out.length&&!localStorage.getItem('planetarIdentityMigrated:'+roomKey)){let legacy=localStorage.getItem('planetarPlayerId:'+roomKey);
+   if(legacy)out.push({id:legacy,name:localStorage.getItem('planetarName')||'Commander 1',lastSeen:0,legacy:true})}
+ }catch(e){}
+ return out}
+function writeIdentity(roomKey,id,name){
+ try{localStorage.setItem('planetarIdentity:'+roomKey+':'+id,JSON.stringify({id,name,lastSeen:Date.now()}))}catch(e){}}
+function probeAlive(roomKey,channel){
+ return new Promise(resolve=>{
+  let alive=new Map();
+  if(!channel){resolve(alive);return}
+  let nonce='n'+Math.random().toString(36).slice(2,10);
+  let onMsg=e=>{let d=e.data;if(d&&d.type==='here'&&d.nonce===nonce&&d.tab!==SESSION_ID)alive.set(d.id,d)};
+  channel.addEventListener('message',onMsg);
+  try{channel.postMessage({type:'who',nonce})}catch(e){}
+  setTimeout(()=>{channel.removeEventListener('message',onMsg);resolve(alive)},300)})}
+function distinctName(base,taken){
+ if(!taken.has(base))return base;
+ let m=base.match(/^(.*?)\s*(\d+)$/),stem=m?m[1]:base,n=m?+m[2]+1:2;
+ while(taken.has(stem+' '+n))n++;
+ return stem+' '+n}
+async function claimIdentity(roomKey){
+ let channel=null;
+ try{channel=new BroadcastChannel('planetar-identity:'+roomKey)}catch(e){}
+ let allocate=async()=>{
+  let alive=await probeAlive(roomKey,channel);
+  let entries=identityEntries(roomKey),now=Date.now();
+  let sessionId='';try{sessionId=sessionStorage.getItem('planetarTabPlayer:'+roomKey)||''}catch(e){}
+  let inputName=(document.getElementById('name').value||'').trim()||'Commander 1';
+  let taken=new Set([...alive.values()].map(v=>v.name));
+  entries.forEach(v=>{if(now-v.lastSeen<=IDENTITY_RESTORE_MS)taken.add(v.name)});
+  let pick=null;
+  if(sessionId&&!alive.has(sessionId)){
+   // Reload of this tab (or restored session): same player, stored name wins
+   // unless the user just typed a new one in the lobby.
+   let e=entries.find(v=>v.id===sessionId);
+   pick={id:sessionId,name:NAME_DIRTY?inputName:(e&&e.name)||inputName};
+  }else{
+   // New tab (or duplicated tab whose identity is alive elsewhere): reuse the
+   // most recent dead identity within the restore window, else create one.
+   let dead=entries.filter(v=>!alive.has(v.id)&&v.id!==sessionId&&(v.legacy||now-v.lastSeen<=IDENTITY_RESTORE_MS))
+    .sort((a,b)=>b.lastSeen-a.lastSeen);
+   if(dead.length)pick={id:dead[0].id,name:NAME_DIRTY?inputName:dead[0].name||inputName};
+   else pick={id:'p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36),
+              name:distinctName(inputName,taken)};
+  }
+  // Prune expired identities that are not alive and not the one just claimed.
+  entries.forEach(v=>{if(v.id!==pick.id&&!alive.has(v.id)&&!v.legacy&&now-v.lastSeen>IDENTITY_RESTORE_MS){
+   try{localStorage.removeItem('planetarIdentity:'+roomKey+':'+v.id)}catch(e){}}});
+  writeIdentity(roomKey,pick.id,pick.name);
+  try{sessionStorage.setItem('planetarTabPlayer:'+roomKey,pick.id);
+      localStorage.setItem('planetarPlayerId:'+roomKey,pick.id);localStorage.setItem('planetarIdentityMigrated:'+roomKey,'1')}catch(e){}
+  return pick};
+ let pick;
+ try{
+  if(navigator.locks&&navigator.locks.request)
+   pick=await navigator.locks.request('planetar-identity:'+roomKey,allocate);
+  else pick=await allocate();
+ }catch(e){pick=await allocate()}
+ claimedRoom=roomKey;claimedId=pick.id;identityChannel=channel;identityBeatAt=Date.now();
+ if(channel)channel.onmessage=e=>{let d=e.data;
+  if(d&&d.type==='who'&&claimedId&&claimedRoom===roomKey)
+   try{channel.postMessage({type:'here',nonce:d.nonce,id:claimedId,name:me.name,tab:SESSION_ID})}catch(err){}};
+ return pick}
+function identityHeartbeat(force){
+ if(!claimedId||!claimedRoom)return;
+ let now=Date.now();if(!force&&now-identityBeatAt<1000)return;
+ identityBeatAt=now;writeIdentity(claimedRoom,claimedId,me.name)}
+function releaseIdentity(){
+ if(claimedId)identityHeartbeat(true);
+ if(identityChannel){try{identityChannel.close()}catch(e){}identityChannel=null}
+ claimedRoom='';claimedId=''}
+addEventListener('pagehide',()=>identityHeartbeat(true));
+// IDENTITY-END
+let fuelEndAt=0, researchEndAt=0, researchId=0, lastFuelShown=Infinity, lastResearchShown=Infinity;
 function spawn(a,r){let x=Math.cos(a)*r,y=Math.sin(a)*r;return{x,y,px:x,py:y,rx:x,ry:y,vx:-Math.sin(a)*Math.sqrt(MU/r),vy:Math.cos(a)*Math.sqrt(MU/r)}}
 function newPlanet(name,a,r,bot){let p=spawn(a,r);return{name,...p,hp:1000,maxhp:1000,bldHp:Array(5).fill(100),hitCd:0,min:130,gas:25,energy:0,mass:0,batteryCharge:0,slots:Array(5).fill(0),tech:new Set(),bot:!!bot,score:400+Math.random()*100|0,rot:Math.random()*6}}
 function reset(){me=newPlanet(document.getElementById('name').value||"Commander 1",Math.random()*6.283,850+Math.random()*400,false); // vanilla: no starting buildings, 5 empty slots
@@ -404,12 +490,15 @@ function cleanRoom(v){return (v||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').sl
 function roomLink(){let u=new URL(location.href);if(room&&room!=='ARENA')u.searchParams.set('room',room);else u.searchParams.delete('room');return u.toString()}
 function showRoom(){document.getElementById('roomCode').textContent=room==='ARENA'?'Public arena':room?'Room: '+room:mode==='solo'?'Singleplayer':'Menu';
  document.getElementById('room').value=room&&room!=='ARENA'?room:'';history.replaceState(null,'',roomLink())}
-function setRoom(code){room=cleanRoom(code)||Math.random().toString(36).slice(2,7).toUpperCase();CLIENT_ID=playerIdFor(room);remotes=[];spawnApplied=false;needRespawnSpawn=false;needJoin=true;isHost=false;mySpawnIndex=null;showRoom();
- msg(room==='ARENA'?'Public arena':'Room '+room);syncNet(true)}
+function setRoom(code){room=cleanRoom(code)||Math.random().toString(36).slice(2,7).toUpperCase();releaseIdentity();CLIENT_ID='';remotes=[];spawnApplied=false;needRespawnSpawn=false;needJoin=true;isHost=false;mySpawnIndex=null;showRoom();
+ msg(room==='ARENA'?'Public arena':'Room '+room);
+ let gen=++roomClaimGen,roomKey=room;
+ claimIdentity(roomKey).then(pick=>{if(gen!==roomClaimGen||room!==roomKey)return;
+  CLIENT_ID=pick.id;me.name=pick.name;document.getElementById('name').value=pick.name;syncNet(true)})}
 function ensureBots(){if(!bots.length)bots=[newPlanet('Orbitalis',2.2,1050,true),newPlanet('Kite',3.8,850,true),newPlanet('Drifter',5.4,1250,true)]}
 function applyName(){let n=document.getElementById('name').value.trim()||'Commander 1';me.name=n;try{localStorage.setItem('planetarName',n)}catch(e){}}
 function startMode(m,code){applyName();mode=m;document.getElementById('lobby').style.display='none';
- if(m==='solo'){room='';remotes=[];ensureBots();showRoom();msg('Singleplayer')}
+ if(m==='solo'){releaseIdentity();roomClaimGen++;CLIENT_ID='';room='';remotes=[];ensureBots();showRoom();msg('Singleplayer')}
  else if(m==='arena'){ensureBots();setRoom('ARENA')}
  else{ensureBots();setRoom(code||'')}}
 document.getElementById('playBtn').onclick=()=>startMode('arena');
@@ -422,10 +511,11 @@ document.getElementById('name').addEventListener('keydown',e=>{if(e.key==='Enter
 document.getElementById('menuBtn').onclick=()=>{document.getElementById('lobby').style.display='flex'};
 document.getElementById('roomCopy').onclick=async()=>{let link=roomLink();try{await navigator.clipboard.writeText(link);msg(room==='ARENA'?'Arena link copied':room?'Room link copied: '+room:'Link copied')}catch(e){msg(link)}};
 addEventListener('keydown',e=>{if(e.key==='m'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))document.getElementById('lobby').style.display='flex'});
+document.getElementById('name').addEventListener('input',()=>NAME_DIRTY=true);
 try{let savedName=localStorage.getItem('planetarName');if(savedName)document.getElementById('name').value=savedName}catch(e){}
 {let q=cleanRoom(new URLSearchParams(location.search).get('room'));
  if(q&&q!=='ARENA')startMode('room',q);else showRoom()}
-async function syncNet(force){if(!room||!API.startsWith('http')||syncInFlight)return;syncInFlight=true;try{let payload={id:CLIENT_ID,session:SESSION_ID,join:needJoin,name:me.name,x:me.x,y:me.y,vx:me.vx,vy:me.vy,hp:me.hp,slots:me.slots,bldHp:me.bldHp,score:me.score,min:me.min,gas:me.gas,tech:[...me.tech],mass:me.mass||0,fuel:Math.max(0,(fuelEndAt-performance.now())/1000),research:researchId,researchLeft:researchId?Math.max(0,(researchEndAt-performance.now())/1000):0,events:pendingEvents.slice(0,20),respawn:needRespawnSpawn};if(isHost)payload.bots=bots.map(b=>({name:b.name,x:b.x,y:b.y,vx:b.vx,vy:b.vy,hp:b.hp,slots:b.slots,bldHp:b.bldHp,score:b.score,min:b.min,gas:b.gas,tech:[...b.tech],mass:b.mass||0,rot:b.rot||0}));
+async function syncNet(force){if(!room||!CLIENT_ID||!API.startsWith('http')||syncInFlight)return;identityHeartbeat(false);syncInFlight=true;try{let payload={id:CLIENT_ID,session:SESSION_ID,join:needJoin,name:me.name,x:me.x,y:me.y,vx:me.vx,vy:me.vy,hp:me.hp,slots:me.slots,bldHp:me.bldHp,score:me.score,min:me.min,gas:me.gas,tech:[...me.tech],mass:me.mass||0,fuel:Math.max(0,(fuelEndAt-performance.now())/1000),research:researchId,researchLeft:researchId?Math.max(0,(researchEndAt-performance.now())/1000):0,events:pendingEvents.slice(0,20),respawn:needRespawnSpawn};if(isHost)payload.bots=bots.map(b=>({name:b.name,x:b.x,y:b.y,vx:b.vx,vy:b.vy,hp:b.hp,slots:b.slots,bldHp:b.bldHp,score:b.score,min:b.min,gas:b.gas,tech:[...b.tech],mass:b.mass||0,rot:b.rot||0}));
 let r=await fetch(API+(room==='ARENA'?'/arena':'/room/'+room),{method:'POST',headers:{'content-type':'application/json'},keepalive:true,body:JSON.stringify(payload)});let j=await r.json();pendingEvents.splice(0,Math.min(20,pendingEvents.length));let old={};remotes.forEach(p=>old[p.id]=p);
 if(j.replaced){needJoin=false;msg('This planet was opened in another tab — this tab disconnected');room='';mode='solo';remotes=[];ensureBots();showRoom();return}
 if(j.full){msg((room==='ARENA'?'Arena':'Room')+' full ('+MAX_REAL+' players)');room='';mode='solo';remotes=[];ensureBots();showRoom();return}
