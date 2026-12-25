@@ -1,9 +1,9 @@
-const BUILD='2026-12-26-proto8-suncollector';
+const BUILD='2026-12-26-proto8-balance';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
-function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+15*Math.exp(-Math.max(0,r-575)/300)}
+function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+30*Math.exp(-Math.max(0,r-(SUN_R+50))/210)}
 function circVel(r){return Math.sqrt(gravG(r)*r)}
-function thrustAccel(x,y,count,mass){let r=Math.max(575,Math.hypot(x,y));
+function thrustAccel(x,y,count,mass){let r=Math.max(SUN_R+50,Math.hypot(x,y));
  let R=radiusOf({mass:mass||0}),inertia=Math.pow(Math.max(.6,R*R/2500),-.25);
  return 7.9*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))*inertia} // parity client peak+inertia; spool at call site // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
@@ -34,6 +34,8 @@ const builtCount=slots=>(slots||[]).filter(Boolean).length;
 function scoreOf(p){return 400+(p.min||0)+(p.gas||0)*2+((p.tech||[]).length)*60+builtCount(p.slots)*25}
 function slotLevel(mass){mass=Math.max(0,mass||0);let lvl=0;while(lvl<SLOT_MASS.length-1&&mass>=SLOT_MASS[lvl+1])lvl++;let cur=SLOT_MASS[lvl],next=SLOT_MASS[lvl+1];return{slots:5+lvl,frac:next===undefined?1:Math.max(0,Math.min(1,(mass-cur)/(next-cur)))}}
 function radiusOf(p){let l=slotLevel(p&&p.mass);return 10*Math.min(MAX_SLOTS,l.slots+(l.slots>=MAX_SLOTS?0:l.frac))}
+function segCircleT(x1,y1,x2,y2,r){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy,c=x1*x1+y1*y1-r*r;if(c<=0)return 0;if(l2<1e-9)return null;let bq=2*(x1*dx+y1*dy),disc=bq*bq-4*l2*c;if(disc<0)return null;let te=(-bq-Math.sqrt(disc))/(2*l2);return te>=0&&te<=1?te:null}
+function sunTouch(p,px,py){let R=SUN_R+radiusOf(p);return Math.hypot(p.x,p.y)<=R||segCircleT(px,py,p.x,p.y,R)!==null} // visual SUN_R + planet radius: touching is death
 function energyCapOf(slots,x,y){let d=Math.hypot(x||0,y||0),solar=20+180*Math.max(0,Math.min(1,(2600-d)/1800));
  return countId(slots,7)*50+countId(slots,8)*100+countId(slots,9)*125+countId(slots,16)*solar}
 function energyUseOf(slots){return countId(slots,1)*30+countId(slots,2)*30+countId(slots,3)*90+countId(slots,4)*40
@@ -52,9 +54,9 @@ function extrapolated(v,now){
  if(age<.05){pub.age=age;return pub}
  let x=v.x,y=v.y,vx=v.vx,vy=v.vy,steps=Math.min(7200,Math.ceil(age/.25)),h=age/steps;
  let hp=v.hp||0,dead=hp<=0,aliveAge=0,sunHit=SUN_R+radiusOf(v);
- for(let i=0;i<steps;i++){let d=Math.hypot(x,y)||1,k=-gravG(d)/d;
+ for(let i=0;i<steps;i++){let px0=x,py0=y,d=Math.hypot(x,y)||1,k=-gravG(d)/d;
   vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h;aliveAge=(i+1)*h;
-  if(d<sunHit){hp=0;dead=true;break} // idle planet drifting into sun dies, no pass-through
+  if(Math.hypot(x,y)<=sunHit||segCircleT(px0,py0,x,y,sunHit)!==null){hp=0;dead=true;break} // surface touching sun (<=SUN_R+radius) dies, swept, no pass-through
   if(d>6000){hp=Math.max(0,hp-100*h);if(hp<=0){dead=true;break}}}
  let out={...pub,x,y,vx,vy,age};
  let eff=energyEffOf(v.slots,v.x,v.y),ea=dead?aliveAge:age; // economy only while alive
@@ -147,7 +149,7 @@ function collidePair(a,b,h,fixedA,positionalOnly){
 const COLLECTOR_RANGE=1100; // parity: zero fuel + no beam at r>=1100
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
  let taper=d<=1000?1:1-Math.pow((d-1000)/100,2)*(3-2*(d-1000)/100); // smoothstep to exactly 0 at 1100
- return 6.3*Math.exp(-Math.max(0,d-650)/180)*taper} // ~2x close buff, steeper falloff: gain 700=4.77 800=2.74 850=2.07 900=1.57 1000=.90 1050=.34 zero>=1100; R150 drain2.16: 1coll balances ~843 close, 2coll +0.98@900 regain, 3coll +2.55@900 fast
+ return 7.5*Math.exp(-Math.max(0,d-(SUN_R+125))/180)*taper} // balancing point close: gain 700=5.68 800=3.26 850=2.47 900=1.87 1000=1.07 zero>=1100; R150 drain2.16: 1coll +0.31@850, 2coll +2.78@850/+1.58@900 easily gain, 3coll fast
 function fuelDrainOf(p){let R=radiusOf(p);return Math.pow(Math.max(1,R*R/2500),.35)}function fuelCapOf(p){return 1800*fuelDrainOf(p)}
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
@@ -497,9 +499,9 @@ export class Room{
     let want=botNavWant(b,eff,null,'truce');
     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool*power)}
     else b.spool=Math.max(0,(b.spool||0)-.9*h)}
-   let d=Math.hypot(b.x,b.y)||1,k=-gravG(d)/d;
+   let d=Math.hypot(b.x,b.y)||1,k=-gravG(d)/d,px0=b.x,py0=b.y;
    b.vx+=(k*b.x+moveX)*h;b.vy+=(k*b.y+moveY)*h;b.x+=b.vx*h;b.y+=b.vy*h;
-   if(d<SUN_R+radiusOf(b))b.hp=0;else if(d>6000)b.hp-=100*h; // sun lethal; far 100hp/s (vanilla decompile dist>30000, compressed 6000)
+   if(sunTouch(b,px0,py0))b.hp=0;else if(Math.hypot(b.x,b.y)>6000)b.hp-=100*h; // sun surface touch lethal post-move swept; far 100hp/s
    if(b.hp<=0||b.fuel<=0){let sp=spawnFor((Math.random()*12)|0,[...this.players.values(),...this.bots.filter(q=>q!==b)],Math.random()*6.283);Object.assign(b,freshBot(b.name,sp.angle,sp.radius))}
    b.score=scoreOf(b);
   }
