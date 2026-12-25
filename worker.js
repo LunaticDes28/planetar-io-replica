@@ -1,4 +1,4 @@
-const BUILD='2026-12-25-upgrade-icons-drill';
+const BUILD='2026-12-25-trajectory-thruster-drones';
 const PROTO_VER=2,MIN_PROTO_VER=2;
 const MAX_REAL=12,MU=5184000,ACTIVE_MS=15000,RESTORE_MS=120000,BELT_R=2600,BELT_W=380; // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
@@ -307,7 +307,7 @@ export class Room{
    b.fuel-=h;
    let d2=b.x*b.x+b.y*b.y||1,d=Math.sqrt(d2),k=-MU/(d2*d);
    b.vx+=k*b.x*h;b.vy+=k*b.y*h;b.x+=b.vx*h;b.y+=b.vy*h;
-   if(d<190)b.hp-=h*120; // SUN_R140+planet50
+   if(d<190||d>6000)b.hp=0; // sun contact lethal / ejected (parity with client)
    if(b.hp<=0||b.fuel<=0)Object.assign(b,freshBot(b.name,Math.random()*6.283,1600));
    b.score=scoreOf(b);
   }
