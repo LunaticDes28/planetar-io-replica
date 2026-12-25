@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-capicon';
+const BUILD='2026-12-26-proto8-rocket';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
@@ -43,6 +43,8 @@ function energyCapOf(slots,x,y,hp){let d=Math.hypot(x||0,y||0),solar=20+180*Math
 function energyUseOf(slots){return countId(slots,1)*30+countId(slots,2)*30+countId(slots,3)*90+countId(slots,4)*40
  +countId(slots,5)*50+countId(slots,6)*100+countId(slots,10)*10+countId(slots,11)*20
  +countId(slots,12)*20+countId(slots,13)*20+countId(slots,15)*40+countId(slots,17)*20+countId(slots,18)*100}
+const ROCKET_SPIKE=1000; // parity client: rocket launch consumes 1000mAs battery spike charge, Battery required
+function rocketSpikeReady(b){return countId(b.slots,14)>0&&(b.batteryCharge||0)>=ROCKET_SPIKE}
 function energyEffOf(slots,x,y,hp){const cap=energyCapOf(slots,x,y,hp),use=energyUseOf(slots);
  return use<=0?1:Math.min(1,cap/use)}
 function publicPlayer(v){
@@ -120,7 +122,7 @@ function turretSlotInArc(p,aim,ids){for(let i=0;i<(p.slots||[]).length;i++){let 
  if(!ids.includes(id))continue;
  if(Math.abs(wrapAng(aim-slotAngleOf(p,i)))<=TURRET_ARC)return i}return -1} // exact weapon slot or -1: recoil/shot/cooldown ONLY on >=0
 function turretInArc(p,aim,ids=[10,11,12]){return turretSlotInArc(p,aim,ids)>=0}
-function botWeaponInArc(b,aim){return ((countId(b.slots,10)||countId(b.slots,11))&&turretInArc(b,aim,[10,11]))||(countId(b.slots,12)&&turretInArc(b,aim,[12]))||(countId(b.slots,20)&&turretInArc(b,aim,[20]))} // owned weapon exact arc, never another turret's arc
+function botWeaponInArc(b,aim){return ((countId(b.slots,10)||countId(b.slots,11))&&turretInArc(b,aim,[10,11]))||(countId(b.slots,12)&&turretInArc(b,aim,[12]))||(countId(b.slots,20)&&rocketSpikeReady(b)&&turretInArc(b,aim,[20]))} // owned weapon exact arc, never another turret's arc
 function hitMomentumDv(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1,R=radiusOf(p);
  let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,R*R/2500),1.15));let rr=Math.hypot(p.x,p.y)||1;if(p.bot&&(dx*p.x+dy*p.y)/(l*rr)<0&&rr<1350)dv*=Math.max(.12,Math.min(1,(rr-680)/670));return{dvx:dx/l*dv,dvy:dy/l*dv}} // bot sunward impact capped
 function planetMassOf(p){let R=radiusOf(p);return R*R/2500}
@@ -159,7 +161,7 @@ function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+cou
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
 
 // ===== Bot minimum competence parity client: gun+thruster+collect+upgrade+tech
-const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[13,1],[16,1],[12,1],[19,1],[20,1],[14,1],[15,1],[21,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]];
+const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[13,1],[16,1],[12,1],[19,1],[14,1],[20,1],[15,1],[21,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]];
 const BOT_TECH_SEQ=[1,2,3,10,16,5,4,6,8,7,9,11,12,15,13,14];
 function botCountTier(b,id){let n=countId(b.slots,id),t=id;while(UPGRADE[t]){t=UPGRADE[t];n+=countId(b.slots,t)}return n}
 function botUpgradeWant(b){b.upg=b.upg||[];if(b.upgFrom)return 0;
@@ -193,7 +195,7 @@ function botEconomyTick(b,h,eff){
     let tt=7;while((b.upg||[]).includes(tt)&&UPGRADE[tt])tt=UPGRADE[tt];
     let bc=BLD_COST[tt];if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tt}
     return}
-   if(saving&&![4,5,7,10,17,18].includes(id))return;
+   if(saving&&![4,5,7,10,14,17,18].includes(id))return;
    let bc=BLD_COST[tier];
    if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tier}
    return}}}
@@ -233,7 +235,7 @@ function freshBot(name,a,r){
  let x=Math.cos(a)*r,y=Math.sin(a)*r;
  return{bot:true,name,x,y,vx:-Math.sin(a)*circVel(r),vy:Math.cos(a)*circVel(r),
   hp:1000,slots:Array(5).fill(0),bldHp:Array(5).fill(100),min:130,gas:25,
-  tech:[],upg:[],mass:0,rot:Math.random()*6,fuel:1800,score:580,stance:'truce',fireCd:0,burst:0};
+  tech:[],upg:[],mass:0,batteryCharge:0,rot:Math.random()*6,fuel:1800,score:580,stance:'truce',fireCd:0,burst:0};
 }
 function freshBots(){let names=pickBotDefs().map(d=>d[0]),placed=[];
  return names.map((nm,i)=>{let sp=spawnFor(i,placed,i*2.1+1.3);let b=freshBot(nm,sp.angle,sp.radius);placed.push(b);return b})}
@@ -453,7 +455,11 @@ export class Room{
     if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg:q.dmg,src:q.src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+q.fromName,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
     else{let sd=(cand.tech||[]).includes(12)?q.dmg*.5:q.dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}}
    for(let b of this.bots){applyKick(b,h);
-   let eff=energyEffOf(b.slots,b.x,b.y,b.hp);
+   let capE=energyCapOf(b.slots,b.x,b.y,b.hp),useE=energyUseOf(b.slots),battN=countId(b.slots,14);
+   b.batteryCharge=Math.min(battN*5000,b.batteryCharge||0);let eff;
+   if(capE>=useE){b.batteryCharge=Math.min(battN*5000,b.batteryCharge+(capE-useE)*h);eff=1}
+   else if(b.batteryCharge>0){let covered=Math.min(useE-capE,b.batteryCharge/Math.max(h,.001));b.batteryCharge-=covered*h;eff=(capE+covered)/useE}
+   else eff=useE>0?capE/useE:1; // battery charge parity client: surplus stores, deficit drains, rocket spike draws
    b.rot=(b.rot||0)+h*.122;
    b.min+=(1+(countId(b.slots,2)*2.8+countId(b.slots,3)*7.5)*eff)*h;
    botEconomyTick(b,h,eff);
@@ -483,7 +489,7 @@ export class Room{
    if(cand){let mine=planetStrength(b),theirs=planetStrength(cand),aggr=.85+((b.name.charCodeAt(0)+b.name.length*7)%40)/100;
     let tof0=bd/340;b.aimAng=Math.atan2(cand.y+(cand.vy||0)*tof0-b.y,cand.x+(cand.vx||0)*tof0-b.x); // barrel tracks target
     let inArc=botWeaponInArc(b,b.aimAng);
-    let fight=(tur>0||countId(b.slots,20)||countId(b.slots,19))&&eff>.3&&bd<620&&(inArc||(countId(b.slots,19)&&b.tech.includes(9)))&&(mine*aggr>=theirs*.82||bd<300)&&(b.hp>360||mine>theirs*1.25);
+    let fight=(tur>0||(countId(b.slots,20)&&rocketSpikeReady(b))||countId(b.slots,19))&&eff>.3&&bd<620&&(inArc||(countId(b.slots,19)&&b.tech.includes(9)))&&(mine*aggr>=theirs*.82||bd<300)&&(b.hp>360||mine>theirs*1.25);
     if(b.hp<300&&mine<theirs*1.1)fight=false;
     b.stance=fight?'fight':(bd<520?'flee':'truce');b.targetName=cand.name;
     let dx=cand.x-b.x,dy=cand.y-b.y,dd=Math.hypot(dx,dy)||1,ux=dx/dd,uy=dy/dd;
@@ -509,7 +515,7 @@ export class Room{
      if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
      else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
     if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){if(botHit(18,'laser',.95,[12],.5))b.laserCd=2.2/Math.max(eff,.1);else{b.laserCd=.3}} // laser slot arc only, kinetic arc does not authorize
-    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(botHit(90,'rocket',.7,[20],2.2))b.rocketCd=6;else{b.rocketCd=.4}}
+    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(!rocketSpikeReady(b))b.rocketCd=.4;else if(botHit(90,'rocket',.7,[20],2.2)){b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=6}else{b.rocketCd=.4}} // spike consumed only on actual launch, not arc-blocked
     if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.9;botHit(15,'satellite',.8,null,0)}
     let battleWant=null;
     let botR=Math.hypot(b.x,b.y),tgtR=Math.hypot(cand.x,cand.y);
