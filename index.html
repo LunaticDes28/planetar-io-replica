@@ -106,9 +106,9 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-proto8-balance';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-proto8-exp';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
-const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2]; // cumulative mass slots 5..15; increments .6/.9/1.3/1.8/2.4/3.2/4.2/5.5/7.1/9.2 (converter 1x total 1086s to 15; quantum 2x rate) // Gravity OVERRIDE held: g(r)=470/r^0.7 + 30*exp(-(r-(SUN_R+50))/210), strong exponential close drag (g600=31.92,g700=21.34,g850=12.28,g900=10.40) gentler far (g1750=2.71,g2600=1.91); exact circ stable, 5% slow@850 dives to650 in ~18s. circVel=sqrt(g*r); trajectory/physics/spawn/respawn/worker share gravG().
+const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2]; // cumulative mass slots 5..15; increments .6/.9/1.3/1.8/2.4/3.2/4.2/5.5/7.1/9.2 (converter 1x total 1086s to 15; quantum 2x rate) // Gravity OVERRIDE held: g(r)=470/r^0.7 + 55*exp(-(r-(SUN_R+50))/170), steep exponential close drag (g650=40.43,g700=31.16,g800=19.01,g850=15.09,g900=12.15) gentler far (g1250=4.23,g1750=2.58,g2600=1.91); touching-close exact circ absorbed ~28s@700/~47s@800 unless fast tangential, 5% slow@700 absorbed ~4s. circVel=sqrt(g*r); trajectory/physics/spawn/respawn/worker share gravG().
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/6400,1024/6400);
 {let r0=BELT_R-BELT_W/2-70,r1=BELT_R+BELT_W/2+70;g.beginPath();
 for(let i=0;i<=220;i++){let a=i/220*6.283,r=r1+Math.sin(a*7)*18;let x=Math.cos(a)*r,y=Math.sin(a)*r;i?g.lineTo(x,y):g.moveTo(x,y)}
@@ -501,7 +501,7 @@ function pickSpawn(others,index,seed){others=others||[];let lanes=spawnLanes(oth
   if(!best||score>best.score)best=cand;
   if(k>=lanes.length&&minD>=750)return cand}
  return best}
-function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+30*Math.exp(-Math.max(0,r-(SUN_R+50))/210)}function circVel(r){return Math.sqrt(gravG(r)*r)}function thrustAccel(p,count){let r=Math.max(SUN_R+50,Math.hypot(p.x,p.y));
+function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+55*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}function circVel(r){return Math.sqrt(gravG(r)*r)}function thrustAccel(p,count){let r=Math.max(SUN_R+50,Math.hypot(p.x,p.y));
  let inertia=Math.pow(Math.max(.6,planetMass(p)),-.25); // heavier planet accelerates slower
  return 7.9*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))*inertia}
  // peak thrust/g spawn R50 held: r700 .70, r900 1.00, r1750 2.32; spool ramp makes dv gradual:
@@ -509,7 +509,7 @@ function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+30*Math.exp(-Math.ma
 const COLLECTOR_RANGE=1100; // starts practical near FOV, zero fuel + no beam at r>=1100
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
  let taper=d<=1000?1:1-Math.pow((d-1000)/100,2)*(3-2*(d-1000)/100); // smoothstep to exactly 0 at 1100
- return 7.5*Math.exp(-Math.max(0,d-(SUN_R+125))/180)*taper} // balancing point close: gain 700=5.68 800=3.26 850=2.47 900=1.87 1000=1.07 zero>=1100; R150 drain2.16: 1coll +0.31@850, 2coll +2.78@850/+1.58@900 easily gain, 3coll fast
+ return 12*Math.exp(-Math.max(0,d-(SUN_R+125))/140)*taper} // steeper exponential: gain 700=8.40 800=4.11 850=2.88 900=2.01 1000=0.99 zero>=1100; R150 drain2.16: 2coll +14.63@700/+6.06@800/+1.86@900 huge gain close
 function fuelDrain(p){return Math.pow(Math.max(1,planetMass(p)),.35)}function fuelCap(p){return 1800*fuelDrain(p)}
 function spoolTick(p,dt,on){p.spool=Math.max(0,Math.min(1,(p.spool||0)+(on?.55:-.9)*dt));return p.spool}
 function safeSpawnState(x,y,vx,vy){let r=Math.hypot(x,y);if(!(r>=1150&&r<=2400))return false;let vr=(x*vx+y*vy)/r,vt=(x*vy-y*vx)/r;return Math.abs(vr)<2&&Math.abs(Math.abs(vt)-circVel(r))<circVel(r)*.08} // periapsis ~= r >=1150 >> SUN_R+planetR+margin
@@ -869,7 +869,7 @@ ctx.save();ctx.translate(p.rx??p.x,p.ry??p.y);
 let nn=(p.slots||[]).length,rr=slotRing(p),ss=slotSize(p);
 let collGain=counts(p,18)?collectorGain(Math.hypot(p.x,p.y)):0;
 if(collGain>0){ctx.save();try{ // beam isolated: any beam error must never abort planet/buildings draw
- let beamI=Math.min(1,Math.pow(collGain/5.68,.7)); // intensity by gain: 1050=.16 900=.46 800=.68 700=1
+ let beamI=Math.min(1,Math.pow(collGain/8.40,.7)); // intensity by gain: 1050=.11 900=.37 800=.61 700=1
  let cap=energyCap(p),use=energyUse(p),eff=use>0?Math.min(1,(cap+((p.batteryCharge||0)>0?use:0))/use):1;
  if(eff>0){let tNow=performance.now(),sx=-(p.rx??p.x),sy=-(p.ry??p.y),sd=Math.hypot(sx,sy)||1;
   let ex=sx-sx/sd*SUN_R,ey=sy-sy/sd*SUN_R; // beam ends exactly at sun surface SUN_R
