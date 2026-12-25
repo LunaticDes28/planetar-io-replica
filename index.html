@@ -1604,11 +1604,11 @@ if(mode==='menu'||(room&&!hasNetSnap)){
  if(lastBoardHtml!==''){lastBoardHtml='';hudEls.boardRows.innerHTML=''}
  hudEls.roomTitle.textContent=mode==='menu'?'Menu':'Connecting…';
 }else{
-let seenRow=new Set(),real=[me,...remotes].filter(p=>{let k=p===me?CLIENT_ID:p.id;return!k||(!seenRow.has(k)&&seenRow.add(k))}),rows=[...real.map(p=>({...p,tag:p===me?' (you)':' (player)'})),...bots.map(p=>({...p,tag:' (bot)'}))].sort((a,b)=>(b.score||0)-(a.score||0));
+let seenRow=new Set(),real=[me,...remotes].filter(p=>(p===me?!dead:(p.hp??1)>0)).filter(p=>{let k=p===me?CLIENT_ID:p.id;return!k||(!seenRow.has(k)&&seenRow.add(k))}),rows=[...real.map(p=>({...p,tag:p===me?' (you)':' (player)'})),...bots.filter(p=>(p.hp??1)>0).map(p=>({...p,tag:' (bot)'}))].sort((a,b)=>(b.score||0)-(a.score||0));
 let esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let html=rows.map(p=>`<div><span class=pname title="${esc(p.name)}">${esc(p.name)}</span><b class=score>${Math.floor(p.score||0)}</b></div>`).join('');
 if(html!==lastBoardHtml){lastBoardHtml=html;hudEls.boardRows.innerHTML=html}
-hudEls.roomTitle.textContent=(real.length+bots.length)+' Planet'+(real.length+bots.length===1?'':'s')}}
+hudEls.roomTitle.textContent=rows.length+' Planet'+(rows.length===1?'':'s')}}
 }
 requestAnimationFrame(step);
 </script></body></html>
