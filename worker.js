@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-collector4';
+const BUILD='2026-12-26-proto8-knockback';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+55*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
@@ -194,7 +194,9 @@ function botEconomyTick(b,h,eff){
    if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tier}
    return}}}
 function botPeriapsis(b){let x=b.x,y=b.y,vx=b.vx,vy=b.vy,min=Math.hypot(x,y);for(let i=0;i<56;i++){let r=Math.hypot(x,y)||1,k=-gravG(r)/r;vx+=k*x*.25;vy+=k*y*.25;x+=vx*.25;y+=vy*.25;min=Math.min(min,Math.hypot(x,y));if(min<SUN_R+radiusOf(b))break}return min}
-function botRecoil(b,ang,dv){let r=Math.hypot(b.x,b.y)||1,f=1;if((-Math.cos(ang)*b.x-Math.sin(ang)*b.y)/r<0&&r<1350)f=Math.max(.12,Math.min(1,(r-680)/670));let k=dv*.65/Math.pow(Math.max(.6,planetMassOf(b)),.8)*f;b.vx-=Math.cos(ang)*k;b.vy-=Math.sin(ang)*k} // only on actual spawned shot
+function queueKick(p,dvx,dvy){if(!p||!Number.isFinite(dvx)||!Number.isFinite(dvy))return;p._kickX=(p._kickX||0)+dvx;p._kickY=(p._kickY||0)+dvy} // smooth impulse tau .18s, total dv preserved, no jump
+function applyKick(p,dt){if(!p||(!p._kickX&&!p._kickY))return;let f=1-Math.exp(-dt/.18),ax=p._kickX*f,ay=p._kickY*f;p.vx+=ax;p.vy+=ay;p._kickX-=ax;p._kickY-=ay;if(Math.hypot(p._kickX,p._kickY)<.001){p._kickX=0;p._kickY=0}}
+function botRecoil(b,ang,dv){let r=Math.hypot(b.x,b.y)||1,f=1;if((-Math.cos(ang)*b.x-Math.sin(ang)*b.y)/r<0&&r<1350)f=Math.max(.12,Math.min(1,(r-680)/670));let k=dv*.65/Math.pow(Math.max(.6,planetMassOf(b)),.8)*f;queueKick(b,-Math.cos(ang)*k,-Math.sin(ang)*k)} // only on actual spawned shot, smooth
 function botNavWant(b,eff,battleWant,stance){
  if(!countId(b.slots,17)||b.gas<=0)return null;
  let r=Math.hypot(b.x,b.y)||1,ux=b.x/r,uy=b.y/r;
@@ -433,7 +435,20 @@ export class Room{
   this.botsT=now;this.dirtyBots=true;
   let steps=Math.min(480,Math.ceil(dt/.25)),h=dt/steps;
   let humans=[...this.players.values()].filter(v=>!v.leftAt&&v.hp>0).map(v=>extrapolated(v,now));
-  for(let s=0;s<steps;s++){for(let b of this.bots){
+  this.pendingHits=this.pendingHits||[];
+  for(let s=0;s<steps;s++){
+   // Projectile arrivals: damage/knockback ONLY when shot reaches planet
+   // surface (tof-delayed, dodge-revalidated), never at fire time.
+   let simNow=now-dt*1000+(s+1)*h*1000;
+   for(let qi=this.pendingHits.length-1;qi>=0;qi--){let q=this.pendingHits[qi];if(q.at>simNow)continue;this.pendingHits.splice(qi,1);
+    let cand=q.targetId?humans.find(v=>v.id===q.targetId):this.bots.find(v=>v.name===q.targetName);
+    if(!cand||cand.hp<=0)continue;
+    if(Math.hypot(cand.x-q.px,cand.y-q.py)>radiusOf(cand)+55)continue; // dodged: no surface hit, no phantom knockback
+    let mom=hitMomentumDv(cand,q.dirx,q.diry,q.dmg,q.cap),tr=radiusOf(cand)+((cand.tech||[]).includes(12)?6:0),tl=Math.hypot(q.dirx,q.diry)||1;
+    let hx=cand.x-q.dirx/tl*tr,hy=cand.y-q.diry/tl*tr; // exact planet surface point
+    if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg:q.dmg,src:q.src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+q.fromName,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
+    else{let sd=(cand.tech||[]).includes(12)?q.dmg*.5:q.dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}}
+   for(let b of this.bots){applyKick(b,h);
    let eff=energyEffOf(b.slots,b.x,b.y);
    b.rot=(b.rot||0)+h*.122;
    b.min+=(1+(countId(b.slots,2)*2.8+countId(b.slots,3)*7.5)*eff)*h;
@@ -473,16 +488,16 @@ export class Room{
      b.shotAt=now;b.shotTx=tx;b.shotTy=ty;botRecoil(b,Math.atan2(ty-b.y,tx-b.x),.35);
      let hitP=Math.max(.25,Math.min(.92,.88-dd/1800-Math.hypot(cand.vx-b.vx,cand.vy-b.vy)/900));
      if(Math.random()<hitP){let dmg=countId(b.slots,11)?18:22;
-      let mom=hitMomentumDv(cand,tx-b.x,ty-b.y,dmg,1.3),tr=radiusOf(cand),tl=Math.hypot(tx-b.x,ty-b.y)||1;
-      let hx=cand.x-(tx-b.x)/tl*tr,hy=cand.y-(ty-b.y)/tl*tr; // exact surface point facing shooter
-      if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src:'bullet',hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-      else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);cand.vx+=mom.dvx;cand.vy+=mom.dvy}}}}
+      let tofS=Math.max(.05,(dd-radiusOf(cand))/340); // bullet reaches surface after tof, not now
+      this.pendingHits.push({at:now-dt*1000+(s+1)*h*1000+tofS*1000,src:'bullet',dmg,cap:1.3,dirx:tx-b.x,diry:ty-b.y,px:tx,py:ty,targetId:cand.id||null,targetName:cand.name,fromName:b.name})}}}
     // Higher weapons: laser (instant, arc), rocket (heavy, cd), satellite (orbit gun)
     let botHit=(dmg,src,hitP)=>{botRecoil(b,Math.atan2(dy,dx),src==='rocket'?2.2:.5);if(Math.random()>=hitP)return; // recoil only when weapon actually fired (callers arc/range-gated)
-     let mom=hitMomentumDv(cand,dx,dy,dmg,src==='rocket'?2.6:1.3),tr=radiusOf(cand);
-     let hx=cand.x-ux*tr,hy=cand.y-uy*tr;b.shotAt=now;b.shotTx=hx;b.shotTy=hy;
+     let tr=radiusOf(cand),hx=cand.x-ux*tr,hy=cand.y-uy*tr;b.shotAt=now;b.shotTx=hx;b.shotTy=hy;
+     if(src!=='laser'){let spd=src==='rocket'?220:320,tofS=Math.max(.05,(dd-tr)/spd); // projectile: apply on surface arrival only
+      this.pendingHits.push({at:now-dt*1000+(s+1)*h*1000+tofS*1000,src,dmg,cap:src==='rocket'?2.6:1.3,dirx:dx,diry:dy,px:cand.x+(cand.vx||0)*tofS,py:cand.y+(cand.vy||0)*tofS,targetId:cand.id||null,targetName:cand.name,fromName:b.name});return}
+     let mom=hitMomentumDv(cand,dx,dy,dmg,1.3); // laser beam: instant surface hit, smooth kick
      if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-     else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);cand.vx+=mom.dvx;cand.vy+=mom.dvy}};
+     else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}};
     if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0&&turretInArc(b,b.aimAng)){b.laserCd=2.2/Math.max(eff,.1);botHit(18,'laser',.95)}
     if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900&&turretInArc(b,b.aimAng,[20])){b.rocketCd=6;botHit(90,'rocket',.7)}else if(b.rocketCd<=0)b.rocketCd=.4
     if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.9;botHit(15,'satellite',.8)}
