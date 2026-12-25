@@ -274,3 +274,61 @@ Score stayed 0 despite hoarding — resources alone are not the objective.
   watermark `~/workspace/goals/planetar-io-replica/hidden_files/vm_screenshot_sent.txt`
 - Goal: `goal_5ff2d4883f68`, slug `planetar-io-replica`
 - Schedules: `planetar-vm-ss-1m`, `planetar-vm-anti-stall-5m`, `planetar-decompile-3m`
+
+## 10. Version history proto4–proto8 (2026-12-26)
+
+### Proto4 — research zones
+- Sun radius 525, hidden outside FOV; trajectory visible outside FOV.
+- Research/build cards: divided icon/text zones, icon dominant, fixed-height
+  centred text zone, long titles contained, no text-size tuning unless fit fails.
+- Safe respawn lanes (tangential circular velocity, sun-safe annulus).
+
+### Proto5 — balance / gravity / bots
+- Upgrade jobs initially 9x mineral / 2.5x gas (later rebalanced, proto8).
+- Massive asteroids: size + HP bar only, large mineral/gas drops, weapon bonus.
+- Bot battle AI: fight / truce / flee by strength, turret arc, aim lead.
+- Mass bar shows only `Mass - x.x`, static at max slots.
+
+### Proto6 — gravity buff / turret / impact / inertia
+- Turret barrel rotates to aim, ±80° firing arc from slot normal, bullets spawn
+  at muzzle tip; outside arc = no fire.
+- Bullet surface impact, no penetration, mass-scaled momentum + recoil.
+- Thruster spool + mass inertia; collector exponential with 2000 cutoff.
+
+### Proto7 — collector balance
+- Collector profit only in unstable near-sun zone; fuel drain/capacity scale
+  with planet mass (30:00 endurance at every size).
+- Massive asteroid art locked to body rotation (no spinning facets).
+
+### Proto8 — held batch (deployed at once, no split)
+- Bullet swept hitboxes (planet/shield/building/asteroid), impact FX anchored
+  to exact surface, momentum nerfed ~37%.
+- Planet-planet contact: full positional separation, no overlap sticking.
+- Converter aura centred on ring, contracting rings respawn/loop.
+- Upgrade multiplier applies to upgrade job only; building upgraded tier costs
+  normal base. Costs rebalanced 4.5x mineral / 1.5x gas: Extractor→Ultra
+  225/225, Mass→Quantum 675/150, Wind→Super 225/0, Super→Ultra 340/0,
+  Kinetic→Machine 790/75.
+- Turret manual click/hold fires immediately at cursor; auto resumes after;
+  single aim owner, no flicker.
+- Thruster burns gas (player 1.7/s, bots 1.1/s full power).
+- Gravity more exponential close / gentler far:
+  `g=470/r^0.7 + 15·exp(-(r-575)/300)`; collector loosened
+  `4.2·exp(-(d-650)/220)+0.8·exp(-(d-650)/1000)`, zero at r>=2000.
+- Death screen icon rows (slots / mass / research unlocks separate).
+- Respawn: slots `5+round((death-5)/3)`, death15 → 9 (max bonus);
+  table death5–15 → 5,5,6,6,6,7,7,7,8,8,9. Retained mass 45% cap4.0
+  (4.6 only death15). Fixed unlocks: death >=10 slots → Mass Conversion,
+  >=13 slots → + Gas Condensation.
+- Max slots 15, mass thresholds 0,0.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2,
+  max radius 150.
+- Leaderboard: dead player removed immediately, including while holding
+  death screen; planet count updates.
+- Upgrades panel content-sized (max 780x540), left option boxes/text zone
+  scaled proportionally, text centred; right panel text location unchanged.
+- Bot retarget: if no weapon can hit current target (arc/range/sun LOS),
+  retarget nearest hittable player/bot.
+- Bullet impact FX same physics step/frame at exact surface, no delay,
+  no duplicate delayed explosion.
+- Bot minimum (pending at doc time): gun, thruster, collect (dive unstable
+  zone, abort sun/HP), upgrade, higher techs where easy.

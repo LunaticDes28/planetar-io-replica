@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-retarget-impact-proto8';
+const BUILD='2026-12-26-proto8-final';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+15*Math.exp(-Math.max(0,r-575)/300)}
@@ -34,14 +34,13 @@ const builtCount=slots=>(slots||[]).filter(Boolean).length;
 function scoreOf(p){return 400+(p.min||0)+(p.gas||0)*2+((p.tech||[]).length)*60+builtCount(p.slots)*25}
 function slotLevel(mass){mass=Math.max(0,mass||0);let lvl=0;while(lvl<SLOT_MASS.length-1&&mass>=SLOT_MASS[lvl+1])lvl++;let cur=SLOT_MASS[lvl],next=SLOT_MASS[lvl+1];return{slots:5+lvl,frac:next===undefined?1:Math.max(0,Math.min(1,(mass-cur)/(next-cur)))}}
 function radiusOf(p){let l=slotLevel(p&&p.mass);return 10*Math.min(MAX_SLOTS,l.slots+(l.slots>=MAX_SLOTS?0:l.frac))}
-function energyEffOf(slots){
- // USER OVERRIDE: Wind Turbine +50/s (vanilla decompile +75/s).
- const cap=countId(slots,7)*50+countId(slots,8)*100+countId(slots,9)*125+countId(slots,16)*20;
- const use=countId(slots,1)*30+countId(slots,2)*30+countId(slots,3)*90+countId(slots,4)*40
-  +countId(slots,5)*50+countId(slots,6)*100+countId(slots,10)*10+countId(slots,11)*20
-  +countId(slots,12)*20+countId(slots,13)*20+countId(slots,15)*40+countId(slots,17)*20+countId(slots,18)*100;
- return use<=0?1:Math.min(1,cap/use);
-}
+function energyCapOf(slots,x,y){let d=Math.hypot(x||0,y||0),solar=20+180*Math.max(0,Math.min(1,(2600-d)/1800));
+ return countId(slots,7)*50+countId(slots,8)*100+countId(slots,9)*125+countId(slots,16)*solar}
+function energyUseOf(slots){return countId(slots,1)*30+countId(slots,2)*30+countId(slots,3)*90+countId(slots,4)*40
+ +countId(slots,5)*50+countId(slots,6)*100+countId(slots,10)*10+countId(slots,11)*20
+ +countId(slots,12)*20+countId(slots,13)*20+countId(slots,15)*40+countId(slots,17)*20+countId(slots,18)*100}
+function energyEffOf(slots,x,y){const cap=energyCapOf(slots,x,y),use=energyUseOf(slots);
+ return use<=0?1:Math.min(1,cap/use)}
 function publicPlayer(v){
  return{id:v.id,name:v.name,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
   hp:v.hp,slots:v.slots,bldHp:v.bldHp,min:v.min,gas:v.gas,tech:v.tech,upg:v.upg||[],mass:v.mass,
@@ -58,7 +57,7 @@ function extrapolated(v,now){
   if(d<sunHit){hp=0;dead=true;break} // idle planet drifting into sun dies, no pass-through
   if(d>6000){hp=Math.max(0,hp-100*h);if(hp<=0){dead=true;break}}}
  let out={...pub,x,y,vx,vy,age};
- let eff=energyEffOf(v.slots),ea=dead?aliveAge:age; // economy only while alive
+ let eff=energyEffOf(v.slots,v.x,v.y),ea=dead?aliveAge:age; // economy only while alive
  out.min=(v.min||0)+(1+(countId(v.slots,2)*2.8+countId(v.slots,3)*7.5)*eff)*ea;
  let belt=Math.abs(Math.hypot(x,y)-BELT_R)<BELT_W/2;
  out.gas=Math.max(0,(v.gas||0)+countId(v.slots,4)*(belt?2.1:1.05)*eff*ea
@@ -106,9 +105,9 @@ function constEq(a,b){a=String(a||'');b=String(b||'');let d=a.length^b.length;
 
 const BOT_NAMES=["Orbitalis","Kite","Drifter","Vesper","Comet","Nebula","Zenith","Aurora","Pulsar","Quasar","Eclipse","Solstice","Perihelion","Aphelion","Umbra","Corona","Meteor","Aster","Lyra","Vega","Orion","Cygnus","Kepler","Halley"];
 function pickBotDefs(){let p=[...BOT_NAMES];for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,3).map((nm,i)=>[nm,[2.2,3.8,5.4][i],[1750,1400,2000][i]])}
-const BLD_COST={1:[50,0,0],2:[50,0,0],3:[50,150,0],4:[75,0,2],5:[75,0,1],6:[150,100,0],7:[25,0,0],8:[50,0,0],9:[75,0,0],10:[125,0,3],11:[175,50,0],17:[250,0,10],18:[250,0,16]}; // upgraded tiers at normal base cost; 4.5x/1.5x is upgrade-job only (UPGRADE_COST)
+const BLD_COST={1:[50,0,0],2:[50,0,0],3:[50,150,0],4:[75,0,2],5:[75,0,1],6:[150,100,0],7:[25,0,0],8:[50,0,0],9:[75,0,0],10:[125,0,3],11:[175,50,0],12:[200,75,7],13:[100,50,4],14:[100,50,5],15:[100,50,6],16:[250,0,8],17:[250,0,10],18:[250,0,16],19:[200,200,9],20:[200,200,11]}; // upgraded tiers at normal base cost; 4.5x/1.5x is upgrade-job only (UPGRADE_COST)
 const UPGRADE={2:3,5:6,7:8,8:9,10:11},UPGRADE_COST={2:[225,225],5:[675,150],7:[225,0],8:[340,0],10:[790,75]}; // 4.5x mineral/1.5x gas, upgrade job ONLY
-const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50,[2]],16:[50,50,[2]],8:[100,50,[5]],10:[125,50,[1]]};
+const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50,[2]],6:[100,100,[4]],7:[200,100,[3,6]],8:[100,50,[5]],9:[100,100,[6,8,10]],10:[125,50,[1]],11:[125,200,[3,10]],12:[400,0,[7]],13:[200,200,[11,9]],14:[200,200,[7,13]],15:[100,50,[5]],16:[50,50,[2]]};
 
 const TURRET_ARC=80*Math.PI/180; // parity client: +-80deg from slot outward normal, outside = no fire
 function wrapAng(a){return Math.atan2(Math.sin(a),Math.cos(a))}
@@ -152,6 +151,74 @@ function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
 function fuelDrainOf(p){let R=radiusOf(p);return Math.pow(Math.max(1,R*R/2500),.35)}function fuelCapOf(p){return 1800*fuelDrainOf(p)}
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
+
+// ===== Bot minimum competence parity client: gun+thruster+collect+upgrade+tech
+const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[13,1],[16,1],[12,1],[19,1],[20,1],[14,1],[15,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]];
+const BOT_TECH_SEQ=[1,2,3,10,16,5,4,6,8,7,9,11,12,15,13,14];
+function botCountTier(b,id){let n=countId(b.slots,id),t=id;while(UPGRADE[t]){t=UPGRADE[t];n+=countId(b.slots,t)}return n}
+function botUpgradeWant(b){b.upg=b.upg||[];if(b.upgFrom)return 0;
+ for(let from of[7,10,2,8,5]){if(countId(b.slots,from)&&!b.upg.includes(from))return from}return 0}
+function botEconomyTick(b,h,eff){
+ b.researchCd=Math.max(0,(b.researchCd||0)-h);
+ if(countId(b.slots,1)&&b.researchCd<=0){
+  for(let tid of BOT_TECH_SEQ){
+   if(b.tech.includes(tid))continue;
+   let t=TECH_COST[tid];if(!t||!t[2].every(x=>b.tech.includes(x)))continue;
+   if(b.min>=t[0]+30&&b.gas>=t[1]){b.min-=t[0];b.gas-=t[1];b.tech.push(tid);b.researchCd=18}
+   break}}
+ let empty=b.slots.indexOf(0),reserve=builtCount(b.slots)<5?10:40;
+ let upFrom=botUpgradeWant(b),saving=upFrom&&b.min>UPGRADE_COST[upFrom][0]*.55&&(b.gas>=UPGRADE_COST[upFrom][1]*.5||countId(b.slots,4)>0);
+ b.saveT=saving?(b.saveT||0)+h:0;if(b.saveT>240){saving=false;b.saveT=0}
+ if(empty>=0){
+  let r=Math.hypot(b.x,b.y);
+  if(eff<.7&&(botCountTier(b,7)<4||eff<.45)){
+   let eid=(b.tech.includes(8)&&r<1500&&countId(b.slots,16)<2)?16:7,tier=eid;
+   while((b.upg||[]).includes(tier)&&UPGRADE[tier])tier=UPGRADE[tier];
+   let bc=BLD_COST[tier];
+   if(bc&&b.min>=bc[0]+10&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tier}
+   return}
+  for(let [id,n] of BOT_WISH){
+   if(botCountTier(b,id)>=n)continue;
+   let tier=id;while((b.upg||[]).includes(tier)&&UPGRADE[tier])tier=UPGRADE[tier];
+   let wb=BLD_COST[tier];if(!wb)continue;
+   if(wb[2]>0&&!b.tech.includes(wb[2])){if(id===4||id===5)return;continue}
+   if(id===12&&!(b.tech.includes(3)&&b.tech.includes(6)&&b.tech.includes(7)))continue;
+   if(id===18&&energyCapOf(b.slots,b.x,b.y)-energyUseOf(b.slots)<40&&botCountTier(b,7)<3){
+    let tt=7;while((b.upg||[]).includes(tt)&&UPGRADE[tt])tt=UPGRADE[tt];
+    let bc=BLD_COST[tt];if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tt}
+    return}
+   if(saving&&![4,5,7,10,17,18].includes(id))return;
+   let bc=BLD_COST[tier];
+   if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tier}
+   return}}}
+function botNavWant(b,eff,battleWant,stance){
+ if(!countId(b.slots,17)||b.gas<=0)return null;
+ let r=Math.hypot(b.x,b.y)||1,ux=b.x/r,uy=b.y/r;
+ let vr=b.vx*ux+b.vy*uy,vt=-b.vx*uy+b.vy*ux;
+ let cap=fuelCapOf(b),frac=(b.fuel??cap)/cap;
+ if(b.collect===1){if(frac>.85||b.hp<300||b.gas<8)b.collect=2}
+ else if(b.collect===2){if(r>1350)b.collect=0}
+ else if(countId(b.slots,18)&&b.tech.includes(16)&&frac<.55&&b.hp>350&&b.gas>30&&eff>=.65)b.collect=1;
+ let targetR=null;
+ if(r<SUN_R+radiusOf(b)+110||(r<900&&vr<-28)){targetR=1250;if(b.collect===1)b.collect=2}
+ else if(stance==='flee'&&battleWant)return battleWant;
+ else if(b.collect===1){
+  let need=fuelDrainOf(b)/(countId(b.slots,18)*Math.max(.3,eff))+1.4;targetR=720;
+  for(let rr=1050;rr>=700;rr-=10){if(collectorGain(rr)>=need){targetR=rr;break}}
+  b.stance='collect'}
+ else if(b.collect===2){targetR=1550;b.stance='collect-return'}
+ else if(battleWant)return battleWant;
+ else if(r>2350)targetR=1750;
+ else if(r<1080)targetR=1450;
+ else if(Math.abs(vr)>22)targetR=r;
+ if(targetR===null)return null;
+ let dir=vt>=0?1:-1;
+ let vc=circVel(r)*Math.sqrt(2*targetR/(r+targetR)); // Hohmann transfer, parity client
+ let radial=Math.max(-18,Math.min(18,(targetR-r)*.12));
+ let dvx=-uy*dir*vc+ux*radial-b.vx,dvy=ux*dir*vc+uy*radial-b.vy;
+ let dl=Math.hypot(dvx,dvy);if(dl<5)return null;
+ return[dvx/dl,dvy/dl,Math.min(1,dl/40)]}
+
 function freshBot(name,a,r){
  let x=Math.cos(a)*r,y=Math.sin(a)*r;
  return{name,x,y,vx:-Math.sin(a)*circVel(r),vy:Math.cos(a)*circVel(r),
@@ -363,20 +430,10 @@ export class Room{
   let steps=Math.min(480,Math.ceil(dt/.25)),h=dt/steps;
   let humans=[...this.players.values()].filter(v=>!v.leftAt&&v.hp>0).map(v=>extrapolated(v,now));
   for(let s=0;s<steps;s++){for(let b of this.bots){
-   let eff=energyEffOf(b.slots);
+   let eff=energyEffOf(b.slots,b.x,b.y);
    b.rot=(b.rot||0)+h*.122;
    b.min+=(1+(countId(b.slots,2)*2.8+countId(b.slots,3)*7.5)*eff)*h;
-   let empty=b.slots.indexOf(0);
-   if(empty>=0){let order=[7,2,1,7,10,5,4,2,7,10,17,18,7,10,5];
-    let want=order[Math.min(builtCount(b.slots),order.length-1)],wb=BLD_COST[want];
-    let tier=want;while((b.upg||[]).includes(tier)&&UPGRADE[tier])tier=UPGRADE[tier];
-    let bc=BLD_COST[tier]; // upgraded tier normal base cost, multiplier upgrade-job only
-    if(wb&&bc&&(!wb[2]||b.tech.includes(wb[2]))&&b.min>=bc[0]+60&&b.gas>=bc[1]){
-     b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tier}}
-   if(countId(b.slots,1)){for(let tid of[1,3,2,10,5,4,16,8]){
-    if(b.tech.includes(tid))continue;let t=TECH_COST[tid];if(!t)continue;
-    if(t[2].every(x=>b.tech.includes(x))&&b.min>=t[0]+80&&b.gas>=t[1]){
-     b.min-=t[0];b.gas-=t[1];b.tech.push(tid);break}}}
+   botEconomyTick(b,h,eff);
    let belt=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;
    b.gas+=countId(b.slots,4)*(belt?2.1:1.05)*eff*h;
    if((countId(b.slots,5)||countId(b.slots,6))&&b.gas>0){
@@ -387,11 +444,11 @@ export class Room{
    // Bot upgrades: same 4.5x/1.5x costs, reserve kept, 40s job converts all placed.
    b.upg=b.upg||[];
    if(b.upgFrom){b.upgLeft=(b.upgLeft||0)-h*Math.max(.15,eff);if(b.upgLeft<=0){let from=b.upgFrom;b.slots=b.slots.map(id=>id===from?UPGRADE[from]:id);if(!b.upg.includes(from))b.upg.push(from);b.upgFrom=0}}
-   else for(let from of[7,2,10,5,8]){if(!countId(b.slots,from)||b.upg.includes(from))continue;let c=UPGRADE_COST[from];if(b.min>=c[0]+220&&b.gas>=c[1]+30){b.min-=c[0];b.gas-=c[1];b.upgFrom=from;b.upgLeft=40;break}}
+   else for(let from of[7,10,2,8,5]){if(!countId(b.slots,from)||b.upg.includes(from))continue;let c=UPGRADE_COST[from];if(b.min>=c[0]+120&&b.gas>=c[1]+20){b.min-=c[0];b.gas-=c[1];b.upgFrom=from;b.upgLeft=40;break}}
    b.fuel-=h*fuelDrainOf(b);if(countId(b.slots,18)&&b.tech.includes(16))b.fuel=Math.min(fuelCapOf(b),b.fuel+countId(b.slots,18)*eff*h*collectorGain(Math.hypot(b.x,b.y)));
    // Battle AI: fight/truce/flee by strength, health, range, energy, sun LOS.
    let tur=countId(b.slots,10)+countId(b.slots,11)*2+countId(b.slots,12)*2;
-   b.fireCd=(b.fireCd||0)-h;b.hitCd=Math.max(0,(b.hitCd||0)-h);
+   b.fireCd=(b.fireCd||0)-h;b.laserCd=(b.laserCd||0)-h;b.rocketCd=(b.rocketCd||0)-h;b.satCd=(b.satCd||0)-h;b.hitCd=Math.max(0,(b.hitCd||0)-h);
    let cand=null,bd=1e18,hitCand=null,hitBd=1e18;
    for(let p of[...humans,...this.bots.filter(q=>q!==b)]){if(!p||p.hp<=0)continue;let dd=Math.hypot(p.x-b.x,p.y-b.y);if(dd>=760||sunOccludes(b.x,b.y,p.x,p.y))continue;
     if(dd<bd){bd=dd;cand=p}
@@ -414,12 +471,27 @@ export class Room{
       let mom=hitMomentumDv(cand,tx-b.x,ty-b.y,dmg,1.3),tr=radiusOf(cand),tl=Math.hypot(tx-b.x,ty-b.y)||1;
       let hx=cand.x-(tx-b.x)/tl*tr,hy=cand.y-(ty-b.y)/tl*tr; // exact surface point facing shooter
       if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src:'bullet',hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-      else{cand.hp=Math.max(0,cand.hp-dmg);cand.vx+=mom.dvx;cand.vy+=mom.dvy}}}
-    if(countId(b.slots,17)&&b.gas>0){let want=null; // thruster burns gas, dry = no thrust
-     if(b.stance==='flee')want=[-ux,-uy];else if(fight||(tur>0&&bd<620)){let radial=dd>500?1:dd<360?-1:0;let strafe=inArc?.55:1.1;want=[ux*radial-uy*strafe,uy*radial+ux*strafe]} // out of arc: orbit until turret bears, never fireelse if(dd<650)want=[-ux*.6-uy*.4,-uy*.6+ux*.4];
-     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.72*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool)} // 1.1 gas/s = old 2.2 mineral/s at gas=2x value
-     else b.spool=Math.max(0,(b.spool||0)-.9*h)}else b.spool=Math.max(0,(b.spool||0)-.9*h)}
-   else b.stance='truce';
+      else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);cand.vx+=mom.dvx;cand.vy+=mom.dvy}}}
+    // Higher weapons: laser (instant, arc), rocket (heavy, cd), satellite (orbit gun)
+    let botHit=(dmg,src,hitP)=>{if(Math.random()>=hitP)return;
+     let mom=hitMomentumDv(cand,dx,dy,dmg,src==='rocket'?2.6:1.3),tr=radiusOf(cand);
+     let hx=cand.x-ux*tr,hy=cand.y-uy*tr;b.shotAt=now;b.shotTx=hx;b.shotTy=hy;
+     if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
+     else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);cand.vx+=mom.dvx;cand.vy+=mom.dvy}};
+    if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0&&turretInArc(b,b.aimAng)){b.laserCd=2.2/Math.max(eff,.1);botHit(18,'laser',.95)}
+    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){b.rocketCd=6;botHit(90,'rocket',.7)}
+    if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.9;botHit(15,'satellite',.8)}
+    let battleWant=null;
+    if(b.stance==='flee')battleWant=[-ux,-uy];
+    else if(fight||(tur>0&&bd<620)){let radial=dd>500?1:dd<360?-1:0;let strafe=inArc?.55:1.1;battleWant=[ux*radial-uy*strafe,uy*radial+ux*strafe]}
+    else if(dd<650)battleWant=[-ux*.6-uy*.4,-uy*.6+ux*.4];
+    let want=botNavWant(b,eff,battleWant,b.stance);
+    if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool*power)}
+    else b.spool=Math.max(0,(b.spool||0)-.9*h)}
+   else{b.stance='truce';
+    let want=botNavWant(b,eff,null,'truce');
+    if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool*power)}
+    else b.spool=Math.max(0,(b.spool||0)-.9*h)}
    let d=Math.hypot(b.x,b.y)||1,k=-gravG(d)/d;
    b.vx+=(k*b.x+moveX)*h;b.vy+=(k*b.y+moveY)*h;b.x+=b.vx*h;b.y+=b.vy*h;
    if(d<SUN_R+radiusOf(b))b.hp=0;else if(d>6000)b.hp-=100*h; // sun lethal; far 100hp/s (vanilla decompile dist>30000, compressed 6000)
