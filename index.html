@@ -1,6 +1,6 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-sprite-fix9">
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-rounded-grounded">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
-<style>*{border-radius:0!important}#thrPad{border-radius:50%!important}
+<style>#thrPad{border-radius:50%!important}
 :root{--safe-top:86px;--safe-left:16px;--safe-right:204px;--safe-bottom:118px}
 *{box-sizing:border-box;font-family:Ubuntu,system-ui,sans-serif;-webkit-text-stroke:0}body{margin:0;background:#191919;overflow:hidden;color:#fff}
 #c{display:block;width:100vw;height:100vh}
@@ -8,36 +8,36 @@
 #hud{position:fixed;inset:0;pointer-events:none}.box{pointer-events:auto}
 #res{position:absolute;top:10px;left:12px;font-size:18px;font-weight:700}.cyan{color:#59d7f2}.green{color:#62e05a}.yel{color:#ffd83d}
 #sys{position:absolute;top:8px;left:50%;transform:translateX(-50%);text-align:center;font-size:24px;line-height:1.05;pointer-events:none}#sys small{display:block;font-size:12px}
-#board{position:absolute;top:16px;right:12px;background:#555;border:0;border-radius:0;box-shadow:none;overflow:hidden;width:164px;max-width:44vw;min-height:170px}
-#board h3{margin:0;background:#35c759;padding:5px 8px;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows{padding:6px}#boardRows div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:3px 9px;font-size:12.5px;background:#ffe45e;color:#222;border-radius:0;margin-bottom:4px;text-shadow:none;-webkit-text-stroke:0;paint-order:stroke fill}#boardRows .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows .score{text-align:right;font-variant-numeric:tabular-nums;min-width:38px}
+#board{position:absolute;top:16px;right:12px;background:#555;border:0;border-radius:8px;box-shadow:none;overflow:hidden;width:164px;max-width:44vw;min-height:170px}
+#board h3{margin:0;background:#35c759;padding:5px 8px;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows{padding:6px}#boardRows div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:3px 9px;font-size:12.5px;background:#ffe45e;color:#222;border-radius:7px;margin-bottom:4px;text-shadow:none;-webkit-text-stroke:0;paint-order:stroke fill}#boardRows .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows .score{text-align:right;font-variant-numeric:tabular-nums;min-width:38px}
 #menu{position:absolute;left:16px;bottom:16px;display:flex;gap:10px}
-button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px solid rgba(0,0,0,.19);box-shadow:none;background-image:none;border-radius:0;padding:16px 20px;font-size:19px;font-weight:700;color:#fff;cursor:pointer;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
-#menu{align-items:flex-end;flex-wrap:nowrap}#menu button{border-width:5px;flex:none;width:92px;height:92px;padding:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap;border-radius:0}#buildBtn{background:#ffe45e;box-shadow:none;background-image:none}#resBtn{background:#666}#menu button#thrBtn{background:#767c84;width:92px;height:42px;flex:0 0 92px;align-items:center;justify-content:center;text-align:center;font-size:14px}
-#panel{position:absolute;left:14px;bottom:92px;width:min(680px,94vw);max-height:70vh;overflow:auto;background:rgba(70,130,180,.97);border:5px solid rgba(0,0,0,.19);border-radius:0;padding:12px;display:none}
+button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px solid rgba(0,0,0,.19);box-shadow:none;background-image:none;border-radius:8px;padding:16px 20px;font-size:19px;font-weight:700;color:#fff;cursor:pointer;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
+#menu{align-items:flex-end;flex-wrap:nowrap}#menu button{border-width:5px;flex:none;width:92px;height:92px;padding:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap;border-radius:8px}#buildBtn{background:#ffe45e;box-shadow:none;background-image:none}#resBtn{background:#666}#menu button#thrBtn{background:#767c84;width:92px;height:42px;flex:0 0 92px;align-items:center;justify-content:center;text-align:center;font-size:14px}
+#panel{position:absolute;left:14px;bottom:92px;width:min(680px,94vw);max-height:70vh;overflow:auto;background:rgba(70,130,180,.97);border:5px solid rgba(0,0,0,.19);border-radius:10px;padding:12px;display:none}
 #panel.build{left:var(--safe-left);bottom:var(--safe-bottom);width:auto;max-width:94vw;max-height:none;overflow:visible;background:transparent!important;border:0;border-radius:0;padding:0;pointer-events:none}
 #panel.build button,#panel.build .card{pointer-events:auto}
 #panel.build .cards{max-width:min(620px,calc(94vw - 110px))}
 #panel.build .card{box-shadow:none}
 #panel.research{left:var(--safe-left);right:var(--safe-right);top:var(--safe-top);bottom:var(--safe-bottom);width:auto;max-height:none;background:#6fa8d8;padding:0;overflow:auto;z-index:3}
-.tabs{display:flex;gap:0;padding:12px 14px 10px;position:sticky;top:0;z-index:2;background:inherit}.tab{border:5px solid rgba(0,0,0,.19);border-bottom:5px solid rgba(0,0,0,.19);box-shadow:none;background-image:none;border-radius:0;padding:10px 22px;font-size:19px}
+.tabs{display:flex;gap:0;padding:12px 14px 10px;position:sticky;top:0;z-index:2;background:inherit}.tab{border:5px solid rgba(0,0,0,.19);border-bottom:5px solid rgba(0,0,0,.19);box-shadow:none;background-image:none;border-radius:8px;padding:10px 22px;font-size:19px}
 .tab.on{background:#ffe45e;color:#fff;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}.tab.off{background:#4a86c5}
 .treeWrap{position:relative;width:1330px;height:700px;margin:4px auto 16px;transform-origin:top left}
 .treeWrap svg{position:absolute;inset:0;width:1330px;height:700px}
-.tcard{position:absolute;width:168px;height:auto;min-height:84px;border:4px solid rgba(0,0,0,.19);border-radius:0;padding:7px 8px 34px;cursor:pointer;color:#fff;overflow:visible;box-shadow:none;background-image:none}
+.tcard{position:absolute;width:168px;height:auto;min-height:84px;border:4px solid rgba(0,0,0,.19);border-radius:12px;padding:7px 8px 34px;cursor:pointer;color:#fff;overflow:visible;box-shadow:none;background-image:none}
 .tcard .cost{position:absolute;top:7px;right:9px;font-size:14px;white-space:nowrap}.tcard b{font-size:15px;display:block;max-width:112px;line-height:1.1;overflow-wrap:break-word}
-.tcard .desc{font-size:11px;line-height:1.3;margin-top:4px;overflow:visible;overflow-wrap:break-word}.tcard .ico{position:absolute;left:8px;bottom:6px;width:24px;height:24px;border:2px solid rgba(0,0,0,.19);border-radius:0;background:rgba(0,0,0,.18);text-align:center;font-size:16px;line-height:22px}
+.tcard .desc{font-size:11px;line-height:1.3;margin-top:4px;overflow:visible;overflow-wrap:break-word}.tcard .ico{position:absolute;left:8px;bottom:6px;width:24px;height:24px;border:2px solid rgba(0,0,0,.19);border-radius:6px;background:rgba(0,0,0,.18);text-align:center;font-size:16px;line-height:22px}
 .tcard .desc{margin-left:30px}.tcard.done{background:#f7c948;color:#fff}
-.tcard.lock{background:#767c84}.tcard.avail{box-shadow:none}.tcard.researching{background:#59b7e8}.tcard .prog{position:absolute;left:0;bottom:0;height:7px;background:#2f6fb2}
-.buildWrap{display:flex;flex-direction:column;gap:4px;align-items:flex-start;overflow:visible}.buildRow{display:flex;gap:16px;align-items:flex-end;height:92px;overflow:visible}.buildRow.open{margin:14px 0}.buildRow button{border-width:5px;flex:0 0 92px;width:92px;height:92px;padding:7px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap}.buildRow button.on{outline:4px solid #fff;outline-offset:2px;position:relative;z-index:6}
+.tcard.lock{background:#767c84}.tcard.avail{box-shadow:none}.tcard.researching{background:#59b7e8}.tcard .prog{position:absolute;left:0;bottom:0;height:7px;background:#2f6fb2;border-radius:0 0 12px 12px}
+.buildWrap{display:flex;flex-direction:column;gap:4px;align-items:flex-start;overflow:visible}.buildRow{display:flex;gap:16px;align-items:flex-end;height:92px;overflow:visible}.buildRow.open{margin:14px 0}.buildRow button{border-width:5px;flex:0 0 92px;width:92px;height:92px;padding:7px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap}.buildRow button.on{box-shadow:0 0 0 4px #fff;position:relative;z-index:6}
 .card{background:#7fb2dd}.card.lock{background:#767c84;opacity:.85}
 #lobby{position:fixed;inset:0;background:#191919;background-image:radial-gradient(circle,#3a3a3a 1.5px,transparent 1.6px);background-size:110px 110px;display:flex;align-items:center;justify-content:center;z-index:10;pointer-events:auto}
 #lobby .sheet{width:min(460px,94vw);text-align:center}
 #lobby h1{margin:6px 0 20px;font-size:54px;line-height:1}
 #lobby input{text-align:center}
-#name{width:270px;max-width:86vw;padding:13px;font-size:20px;border-radius:0}
-#playBtn{display:block;margin:16px auto 0;width:270px;max-width:86vw;padding:16px;font-size:26px;background:#35c759;border-radius:0}
+#name{width:270px;max-width:86vw;padding:13px;font-size:20px;border-radius:8px}
+#playBtn{display:block;margin:16px auto 0;width:270px;max-width:86vw;padding:16px;font-size:26px;background:#35c759;border-radius:8px}
 .modeRow{display:flex;gap:12px;justify-content:center;margin-top:14px}
-.modeRow button{width:129px;padding:13px 6px;font-size:17px;border-radius:0}
+.modeRow button{width:129px;padding:13px 6px;font-size:17px;border-radius:8px}
 #soloBtn{background:#2f9be8}#roomToggle{background:#5145b8}
 #roomRow{display:none;gap:8px;justify-content:center;align-items:center;margin-top:14px}
 #room{width:118px;padding:11px 6px;font-size:17px;text-transform:uppercase}
@@ -48,29 +48,29 @@ button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px 
 #menuBtn{display:none}
 .neg{color:#ff5252!important}
 .cats{display:flex;gap:6px;margin-bottom:10px}.cats button{padding:10px 14px;font-size:16px}
-.cards{display:flex;flex-wrap:wrap;gap:8px}.card{width:132px;min-height:112px;background:#59636f;border:5px solid rgba(0,0,0,.19);border-radius:0;padding:8px;cursor:pointer;text-align:center}
-#panel.build .cards{gap:14px;margin-left:0;flex-wrap:nowrap;overflow:visible}#panel.build .card{flex:0 0 92px;position:relative;width:92px;height:92px;min-height:92px;border:5px solid rgba(0,0,0,.19);box-shadow:none;border-radius:0;padding:4px;overflow:visible}
+.cards{display:flex;flex-wrap:wrap;gap:8px}.card{width:132px;min-height:112px;background:#59636f;border:5px solid rgba(0,0,0,.19);border-radius:8px;padding:8px;cursor:pointer;text-align:center}
+#panel.build .cards{gap:14px;margin-left:0;flex-wrap:nowrap;overflow:visible}#panel.build .card{flex:0 0 92px;position:relative;width:92px;height:92px;min-height:92px;border:5px solid rgba(0,0,0,.19);box-shadow:none;border-radius:8px;padding:4px;overflow:visible}
 #panel.build .card .cost{position:absolute;left:0;top:-18px;max-width:92px;font-size:12px;line-height:14px;pointer-events:none;white-space:nowrap;overflow:hidden}
 #panel.build .card .energy{position:absolute;left:0;bottom:-18px;max-width:92px;font-size:12px;line-height:14px;pointer-events:none;white-space:nowrap;overflow:hidden}
 #panel.build .card b{position:absolute;left:4px;right:4px;bottom:3px;font-size:11px;line-height:1.05;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #panel.build .card .icon{font-size:30px;line-height:46px}
-#panel.build .card .lockTxt{position:absolute;left:3px;right:3px;top:24px;font-size:10px;line-height:1.1;max-height:30px;overflow:hidden;overflow-wrap:break-word;background:rgba(60,70,82,.55);border-radius:0;padding:1px 2px}
-.card.sel{outline:4px solid #fff;outline-offset:2px;position:relative;z-index:6}.card.lock{opacity:.45}.card b{display:block}.icon{font-size:34px;line-height:1.2}
-.tech{position:relative;display:inline-block;width:150px;min-height:92px;margin:18px 24px;background:#59636f;border:5px solid rgba(0,0,0,.19);border-radius:0;padding:8px;cursor:pointer;vertical-align:top}
+#panel.build .card .lockTxt{position:absolute;left:3px;right:3px;top:24px;font-size:10px;line-height:1.1;max-height:30px;overflow:hidden;overflow-wrap:break-word;background:rgba(60,70,82,.55);border-radius:4px;padding:1px 2px}
+.card.sel{box-shadow:0 0 0 4px #fff;position:relative;z-index:6}.card.lock{opacity:.45}.card b{display:block}.icon{font-size:34px;line-height:1.2}
+.tech{position:relative;display:inline-block;width:150px;min-height:92px;margin:18px 24px;background:#59636f;border:5px solid rgba(0,0,0,.19);border-radius:10px;padding:8px;cursor:pointer;vertical-align:top}
 .tech.done{background:#ffe45e;color:#fff}.tech.avail{background:#3d9be9}.tech.lock{opacity:.5}
 #bars{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;width:min(360px,42vw);text-align:center}
-.bar{height:16px;border:0;border-radius:0;overflow:hidden;background:rgba(255,255,255,.14);margin:5px auto 0;position:relative}#fuel{width:78%;height:13px}#hp{width:100%;height:18px}
+.bar{height:16px;border:0;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.14);margin:5px auto 0;position:relative}#fuel{width:78%;height:13px}#hp{width:100%;height:18px}
 .bar i{display:block;height:100%}.bar span{position:absolute;inset:0;font-size:12px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
 #fuel i{background:#ff6b6b}#hp i{background:#35c759}
-#join{position:absolute;top:90px;left:16px;background:rgba(45,52,61,.92);padding:10px;border-radius:0;border:5px solid rgba(0,0,0,.19)}
-input{font:700 16px Ubuntu;padding:8px;border-radius:0;border:3px solid #454c54;width:130px;background:#2b333d;color:#fff}
+#join{position:absolute;top:90px;left:16px;background:rgba(45,52,61,.92);padding:10px;border-radius:10px;border:5px solid rgba(0,0,0,.19)}
+input{font:700 16px Ubuntu;padding:8px;border-radius:8px;border:3px solid #454c54;width:130px;background:#2b333d;color:#fff}
 #join button{padding:8px 12px;font-size:15px;background:#35c759}
-#thr{position:absolute;left:var(--safe-left);bottom:var(--safe-bottom);z-index:3;width:250px;height:250px;background:#c92a2a;border:5px solid rgba(0,0,0,.19);border-radius:0;display:none;text-align:center;padding-top:8px}
+#thr{position:absolute;left:var(--safe-left);bottom:var(--safe-bottom);z-index:3;width:250px;height:250px;background:#c92a2a;border:5px solid rgba(0,0,0,.19);border-radius:10px;display:none;text-align:center;padding-top:8px}
 #thrPad{width:190px;height:190px;margin:8px auto;border:3px solid #fff;border-radius:50%;position:relative;cursor:crosshair;background:radial-gradient(circle,transparent 30%,rgba(255,255,255,.25) 31%,transparent 32%,transparent 60%,rgba(255,255,255,.25) 61%,transparent 62%)}
 #thrArrow{position:absolute;left:50%;top:50%;width:4px;height:0;background:#fff;transform-origin:bottom center}
-#destroyBox{position:absolute;display:none;transform:translateX(-50%);background:#e5484d;border:4px solid rgba(0,0,0,.19);border-radius:0;padding:12px 34px;font-size:19px;font-weight:700;pointer-events:none;z-index:6}#msg{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:18px;max-width:min(560px,52vw);z-index:7;pointer-events:none;text-align:center;overflow-wrap:break-word}#dem{align-self:flex-start;margin-left:96px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:center;pointer-events:auto}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:54px;height:54px;display:block;margin:5px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
+#destroyBox{position:absolute;display:none;transform:translateX(-50%);background:#e5484d;border:4px solid rgba(0,0,0,.19);border-radius:8px;padding:12px 34px;font-size:19px;font-weight:700;pointer-events:none;z-index:6}#msg{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:18px;max-width:min(560px,52vw);z-index:7;pointer-events:none;text-align:center;overflow-wrap:break-word}#dem{align-self:flex-start;margin-left:96px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:center;pointer-events:auto}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:54px;height:54px;display:block;margin:5px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}.shake{animation:shake .55s ease-in-out 3}#converter{position:absolute;left:50%;transform:translateX(-50%);bottom:92px;z-index:3;width:min(420px,55vw);display:none;text-align:center;font-size:14px}#converter .bar{height:18px}#converter i{background:#9b59d0}
-#roomBar{position:absolute;top:40px;left:12px;display:flex;gap:4px;align-items:center;pointer-events:auto;z-index:4}#roomBar .roomCode{background:rgba(45,52,61,.92);border:3px solid rgba(0,0,0,.19);border-radius:0;padding:6px 9px;font-size:13px;white-space:nowrap}#roomBar button{padding:6px 9px;font-size:13px;border-width:3px;border-radius:0}#roomBar input{width:82px;padding:6px 7px;font-size:13px;text-transform:uppercase}#roomCopy{background:#2f9be8}
+#roomBar{position:absolute;top:40px;left:12px;display:flex;gap:4px;align-items:center;pointer-events:auto;z-index:4}#roomBar .roomCode{background:rgba(45,52,61,.92);border:3px solid rgba(0,0,0,.19);border-radius:6px;padding:6px 9px;font-size:13px;white-space:nowrap}#roomBar button{padding:6px 9px;font-size:13px;border-width:3px;border-radius:6px}#roomBar input{width:82px;padding:6px 7px;font-size:13px;text-transform:uppercase}#roomCopy{background:#2f9be8}
 @media(max-width:700px){:root{--safe-right:16px;--safe-top:92px}#board{display:none}#sys{font-size:19px}#bars{width:42vw}button{padding:12px}}
 </style></head><body>
 <canvas id=c></canvas>
@@ -334,6 +334,13 @@ function syncSlots(p){let t=slotTarget(p);while(p.slots.length<t){p.slots.push(0
 while(p.slots.length>t&&!p.slots[p.slots.length-1]){p.slots.pop();p.bldHp.pop()}}
 function slotRing(p){let n=Math.max(1,(p.slots||[]).length);return 52+n*1.3}
 function slotSize(p){let n=Math.max(1,(p.slots||[]).length);return Math.max(18,Math.min(30,6.283*slotRing(p)/n-5))}
+// Grounded on the curved planet surface: sink each building inward until its
+// base corners/feet meet the surface (wide bases sink more than narrow poles).
+const BASE_HALF={1:44,2:40,3:40,4:38,5:30,6:30,7:7,8:8,9:9,10:24,11:23,12:24,13:38,14:24,15:42,16:46,17:17,18:30,19:26,20:30};
+function groundSink(id,p){let ss=slotSize(p),sc=(ss/38)*(76/128),tang=(BASE_HALF[id]||30)*sc;
+ let surfR=PLANET_R*2.14*57/128,baseY=(id>=10&&id<=12)?52:50;
+ let want=Math.sqrt(Math.max(120,surfR*surfR-tang*tang))-1.5; // feet overlap surface slightly
+ return Math.max(0,Math.min(24,(slotRing(p)-baseY*sc)-want))}
 function energyCap(p){let d=Math.hypot(p.x,p.y),solar=20+180*Math.max(0,Math.min(1,(1600-d)/1200));return counts(p,7)*50+counts(p,8)*100+counts(p,9)*125+counts(p,16)*solar} // turbine +50/s USER OVERRIDE (vanilla +75); solar 20->200 near sun (curve inferred)
 function energyEff(p,dt){let cap=energyCap(p),use=energyUse(p),batt=counts(p,14),maxCharge=batt*2000;p.batteryCharge=Math.min(maxCharge,p.batteryCharge||0);if(cap>=use){p.batteryCharge=Math.min(maxCharge,p.batteryCharge+(cap-use)*dt);return 1}let deficit=use-cap;if(p.batteryCharge>0){let covered=Math.min(deficit,p.batteryCharge/Math.max(dt,.001));p.batteryCharge-=covered*dt;return (cap+covered)/use}return cap/use} // overshoot: battery covers deficit until empty, then efficiency=cap/use
 function energyUse(p){let a=0;for(let i=0;i<p.slots.length;i++){let b=BLDMAP[p.slots[i]];if(b&&b[5]<0)a-=b[5]}if(p===me&&(thrust.x||thrust.y)&&counts(p,17))a+=20;return a} // thruster -20 idle/-40 firing; kinetic -10 idle (firing -30 not in base use)
@@ -394,13 +401,13 @@ ${ups.map(o=>{let t=BLDMAP[UPGRADE[o.id]];return `<div class=card draggable=true
 <div style="flex:1;text-align:center;padding:22px">
 <h2 class=out style="margin:4px 0 30px">Choose a building to upgrade</h2>
 <div style="display:flex;justify-content:center;align-items:center;gap:26px">
-<div id=upgFrom style="width:170px;height:170px;padding:14px;overflow:hidden;border-radius:0;background:#fff3b0;display:flex;align-items:center;justify-content:center">${from?`<canvas width=256 height=256 style="width:100%;height:100%;object-fit:contain" data-spr="b${from[0]}"></canvas>`:''}</div>
+<div id=upgFrom style="width:170px;height:170px;padding:14px;overflow:hidden;border-radius:10px;background:#fff3b0;display:flex;align-items:center;justify-content:center">${from?`<canvas width=256 height=256 style="width:100%;height:100%;object-fit:contain" data-spr="b${from[0]}"></canvas>`:''}</div>
 <div style="font-size:54px;color:#fff3b0" class=out>➜</div>
-<div id=upgTo title="${to?to[1]+': '+to[3]+' minerals'+(to[4]?' + '+to[4]+' gas':''):''}" style="width:170px;height:170px;padding:14px;overflow:hidden;border-radius:0;background:#fff3b0;display:flex;align-items:center;justify-content:center">${to?`<canvas width=256 height=256 style="width:100%;height:100%;object-fit:contain" data-spr="b${to[0]}"></canvas>`:''}</div>
+<div id=upgTo title="${to?to[1]+': '+to[3]+' minerals'+(to[4]?' + '+to[4]+' gas':''):''}" style="width:170px;height:170px;padding:14px;overflow:hidden;border-radius:10px;background:#fff3b0;display:flex;align-items:center;justify-content:center">${to?`<canvas width=256 height=256 style="width:100%;height:100%;object-fit:contain" data-spr="b${to[0]}"></canvas>`:''}</div>
 </div>
 <button id=doUpgrade ${sel&&afford?'':'disabled'} title="${to?to[3]+' minerals'+(to[4]?' + '+to[4]+' gas':''):''}" style="margin-top:34px;padding:10px 30px;font-size:16px;text-align:center;background:${sel&&afford?'#2f9be8':'#767c84'};opacity:${sel&&afford?1:.7}">Upgrade</button>
 <div class=out style="margin-top:26px;font-size:17px">Choose upgrade</div>
-${to?`<div id=chooseUpg title="${to[1]}: ${to[3]} minerals${to[4]?' + '+to[4]+' gas':''}" style="width:92px;height:92px;margin:12px auto 0;position:relative;cursor:pointer;border-radius:0;background:${CATCOL[to[2]]};border:4px solid rgba(0,0,0,.19)"><canvas class=cardSpr width=128 height=128 data-spr="b${to[0]}"></canvas><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11px;text-align:center">${to[1]}</b></div>`:''}
+${to?`<div id=chooseUpg title="${to[1]}: ${to[3]} minerals${to[4]?' + '+to[4]+' gas':''}" style="width:92px;height:92px;margin:12px auto 0;position:relative;cursor:pointer;border-radius:8px;background:${CATCOL[to[2]]};border:4px solid rgba(0,0,0,.19)"><canvas class=cardSpr width=128 height=128 data-spr="b${to[0]}"></canvas><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11px;text-align:center">${to[1]}</b></div>`:''}
 <div class=out style="margin-top:22px;font-size:13px">You can only choose one upgrade path for each building</div>
 </div></div>`;
 document.getElementById('tabRes').onclick=()=>{panelTab='research';renderPanel()};
@@ -465,7 +472,7 @@ if(counts(p,18)){let cap=energyCap(p),use=energyUse(p),eff=use>0?Math.min(1,(cap
  if(eff>0){let tNow=performance.now(),sx=-(p.rx??p.x),sy=-(p.ry??p.y),sd=Math.hypot(sx,sy)||1;
   let ex=sx-sx/sd*SUN_R*.9,ey=sy-sy/sd*SUN_R*.9; // beam ends at sun edge
   for(let i=0;i<nn;i++){if(p.slots[i]!==18)continue;
-   let a=-Math.PI/2+i*6.283/nn+(p.rot||0),bd=rr+ss*.56,bx=Math.cos(a)*bd,by=Math.sin(a)*bd; // yellow ball centre
+   let a=-Math.PI/2+i*6.283/nn+(p.rot||0),bd=rr+ss*.56-groundSink(18,p),bx=Math.cos(a)*bd,by=Math.sin(a)*bd; // yellow ball centre (grounded)
    let dx=ex-bx,dy=ey-by,dl=Math.hypot(dx,dy)||1,pxn=-dy/dl,pyn=dx/dl;
    let curve=Math.min(140,dl*.16)*(1+.25*Math.sin(tNow/620+i*1.9));
    let cx=(bx+ex)/2+pxn*curve,cy=(by+ey)/2+pyn*curve;
@@ -483,10 +490,10 @@ if(counts(p,18)){let cap=energyCap(p),use=energyUse(p),eff=use>0?Math.min(1,(cap
     ctx.fillStyle=`rgba(255,190,60,${.55*eff*Math.sin(ph*Math.PI)})`;ctx.fill()}}}}
 drawSpr(p.hp<400?'planetDmg':'planet',0,0,PLANET_R*2.14);
 for(let i=0;i<nn;i++){let a=-Math.PI/2+i*6.283/nn+(p.rot||0),x=Math.cos(a)*rr,y=Math.sin(a)*rr;ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.scale(ss/38,ss/38);
-if(isMe&&panelMode==='build'){ctx.setLineDash([5,5]);ctx.strokeStyle=selSlot===i?'#ffe45e':'rgba(255,255,255,.85)';ctx.lineWidth=(selSlot===i?3.5:2)/cam.z;ctx.strokeRect(-19,-19,38,38);ctx.setLineDash([]);}
 let id=p.slots?p.slots[i]:0;
+if(isMe&&panelMode==='build'&&!id){ctx.setLineDash([5,5]);ctx.strokeStyle=selSlot===i?'#ffe45e':'rgba(255,255,255,.85)';ctx.lineWidth=(selSlot===i?3.5:2)/cam.z;ctx.strokeRect(-19,-19,38,38);ctx.setLineDash([]);} // dashed frame: empty slots only, never over a built building
 if(isMe&&panelMode==='build'&&!id){ctx.fillStyle=selSlot===i?'rgba(255,228,94,.35)':'rgba(255,255,255,.08)';ctx.fillRect(-19,-19,38,38)}
-if(id){let tNow=performance.now(),powered=energyCap(p)>=energyUse(p)||(p.batteryCharge||0)>0;
+if(id){ctx.translate(0,groundSink(id,p)/(ss/38));let tNow=performance.now(),powered=energyCap(p)>=energyUse(p)||(p.batteryCharge||0)>0;
  let bob=(id===2||id===3)&&powered?Math.sin(tNow/260+i*1.7)*1.8:0;
  drawSpr('b'+id,0,bob,76);
  if(id===14){let bf=Math.max(0,Math.min(1,(p.batteryCharge||0)/Math.max(1,counts(p,14)*2000)));
