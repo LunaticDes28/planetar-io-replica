@@ -94,9 +94,9 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><p id=deathProg></p><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-turret-inertia-proto5';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-gravity-buff-proto6';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
-const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=12,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4]; // cumulative mass for slots 5..12; increments .6/.9/1.3/1.8/2.4/3.2/4.2 (converter 1x: 18/27/39/54/72/96/126s, total 432s to 12; quantum 2x rate) // Gravity OVERRIDE: g(r)=430/r^0.7 + 7*exp(-(r-575)/420). Shallow far term expands effective radius ~4x (g>=0.5 to r~15500 vs ~3700 before; g1750=2.74, g2600=1.81, g6000=0.97) while exponential close term makes drag rise steeply near sun (g900=6.91, g700=9.59). circVel=sqrt(g*r); trajectory/physics/worker share gravG().
+const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=12,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4]; // cumulative mass for slots 5..12; increments .6/.9/1.3/1.8/2.4/3.2/4.2 (converter 1x: 18/27/39/54/72/96/126s, total 432s to 12; quantum 2x rate) // Gravity OVERRIDE: g(r)=520/r^0.7 + 10*exp(-(r-575)/380). Shallow far term expands effective radius ~4x (g1750=3.25, g2600=2.16, g900=8.70, g700=12.50 (buffed proto6, +21-30% vs proto5)) while exponential close term makes drag rise steeply near sun (g900=6.91, g700=9.59). circVel=sqrt(g*r); trajectory/physics/worker share gravG().
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/6400,1024/6400);
 {let r0=BELT_R-BELT_W/2-70,r1=BELT_R+BELT_W/2+70;g.beginPath();
 for(let i=0;i<=220;i++){let a=i/220*6.283,r=r1+Math.sin(a*7)*18;let x=Math.cos(a)*r,y=Math.sin(a)*r;i?g.lineTo(x,y):g.moveTo(x,y)}
@@ -276,7 +276,7 @@ const UPGRADE_COST={2:[450,375],5:[1350,250],7:[450,0],8:[675,0],10:[1575,125]};
 function upgradeCost(from){return UPGRADE_COST[from]||[0,0]}
 function buildCost(id){let b=BLDMAP[id];if(!b)return[0,0];let from=Object.keys(UPGRADE).find(k=>UPGRADE[k]===id);return from?upgradeCost(+from):[b[3],b[4]]} // extra upgraded-tier builds pay upgrade price, no cheap bypass
 let dragBld=null,hoverSlot=null,selOcc=null;let me, bots=[], asteroids=[], shards=[], bullets=[], remotes=[], cam={x:0,y:0,z:1.05,tz:1.05}, keys={}, mouse={x:0,y:0,down:false}, selBuild=null, selSlot=null, cat="Resources", panelMode=null, panelTab='research', upgSlot=null, thrust={x:0,y:0}, start=performance.now();
-let rockets=[],rocketCd=0,satellites=[];const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let effects=[],shakeAmp=0,shakeT=0,dead=null,lifeStartAt=performance.now(),lastDamageSrc='';function addBurst(x,y,vx,vy,n,cols,spd,life,size){if(effects.length>220)return;for(let i=0;i<n;i++){let a=Math.random()*6.283,v=spd*(.25+Math.random()*.95);effects.push({x,y,vx:vx+Math.cos(a)*v,vy:vy+Math.sin(a)*v,t:0,life:life*(.5+Math.random()*.8),size:size*(.5+Math.random()),col:cols[i%cols.length]})}effects.push({ring:true,x,y,t:0,life:.55,size:size*3,col:cols[0]})}function addShake(amp){shakeAmp=Math.max(shakeAmp,Math.min(14,amp));shakeT=Math.max(shakeT,.45)}let trajN=0,trajDanger=false,trajClosed=false;let CLIENT_ID='',CLIENT_TOKEN='',syncGen=0,syncAbort=null,authResets=[],authRetryTimer=0,serverJoinTime=0,updateBannerShown=false,lastReplaced=null;const PROTO_VER=5;
+let rockets=[],rocketCd=0,satellites=[];const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let effects=[],shakeAmp=0,shakeT=0,dead=null,lifeStartAt=performance.now(),lastDamageSrc='';function addBurst(x,y,vx,vy,n,cols,spd,life,size){if(effects.length>220)return;for(let i=0;i<n;i++){let a=Math.random()*6.283,v=spd*(.25+Math.random()*.95);effects.push({x,y,vx:vx+Math.cos(a)*v,vy:vy+Math.sin(a)*v,t:0,life:life*(.5+Math.random()*.8),size:size*(.5+Math.random()),col:cols[i%cols.length]})}effects.push({ring:true,x,y,t:0,life:.55,size:size*3,col:cols[0]})}function addShake(amp){shakeAmp=Math.max(shakeAmp,Math.min(14,amp));shakeT=Math.max(shakeT,.45)}let trajN=0,trajDanger=false,trajClosed=false;let CLIENT_ID='',CLIENT_TOKEN='',syncGen=0,syncAbort=null,authResets=[],authRetryTimer=0,serverJoinTime=0,updateBannerShown=false,lastReplaced=null;const PROTO_VER=6;
 let hasNetSnap=false,claimingIdentity=false,netHalted=false,lastBoardHtml='';
 let netState='menu',prevSession='',hiddenAt=0; // idle/connection state machine: menu|claiming|connecting|online|reconnecting|halted|idle-reset
 let ws=null,wsReady=false,wsGen=0,wsBackoff=250,wsReconnectTimer=0,wsFallback=false,wsEverOpened=false;
@@ -476,16 +476,16 @@ function pickSpawn(others,index,seed){others=others||[];let lanes=spawnLanes(oth
   if(!best||score>best.score)best=cand;
   if(k>=lanes.length&&minD>=750)return cand}
  return best}
-function gravG(r){r=Math.max(1,r);return 430/Math.pow(r,.7)+7*Math.exp(-Math.max(0,r-575)/420)}function circVel(r){return Math.sqrt(gravG(r)*r)}function thrustAccel(p,count){let r=Math.max(575,Math.hypot(p.x,p.y));
+function gravG(r){r=Math.max(1,r);return 520/Math.pow(r,.7)+10*Math.exp(-Math.max(0,r-575)/380)}function circVel(r){return Math.sqrt(gravG(r)*r)}function thrustAccel(p,count){let r=Math.max(575,Math.hypot(p.x,p.y));
  let inertia=Math.pow(Math.max(.6,planetMass(p)),-.25); // heavier planet accelerates slower
- return 6.6*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))*inertia}
- // peak thrust/g spawn R50: r700 .90, r900 1.10, r1750 2.0; spool ramp below makes dv gradual:
- // r900 dv 1/3/5/10s before 8.3/24.9/41.6/83.1 -> after 2.1/16.1/31.4/69.3
-const COLLECTOR_RANGE=2200; // hard cutoff: zero fuel + no beam beyond, incl infinite distance
+ return 7.9*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))*inertia}
+ // peak thrust/g spawn R50: r700 .83, r900 1.05, r1750 2.02; spool ramp makes dv gradual:
+ // r900 dv 1/3/5/10s = 2.6/19.3/37.5/83.0 (proto5 instant-thrust was 8.3/24.9/41.6/83.1)
+const COLLECTOR_RANGE=2000; // hard cutoff: zero fuel + no beam beyond, incl infinite distance
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
- let taper=d<=1800?1:1-Math.pow((d-1800)/400,2)*(3-2*(d-1800)/400); // smoothstep to exactly 0 at 2200
- return 2.6*Math.exp(-Math.max(0,d-700)/800)*taper}
- // fuel-s/s per collector: r700 2.60, r900 2.03, r1250 1.31, r1750 .70, r2600/4000/inf 0
+ let taper=d<=1600?1:1-Math.pow((d-1600)/400,2)*(3-2*(d-1600)/400); // smoothstep to exactly 0 at 2200
+ return 3*Math.exp(-Math.max(0,d-700)/700)*taper}
+ // fuel-s/s per collector: r700 3.00, r900 2.25, r1250 1.37, r1750 .46, >=2000/inf 0
  // cost250 power-100 vs Wind25/+50, Solar250/+20..200: net fuel positive only r<~1550 (close-sun risk reward)
 function spoolTick(p,dt,on){p.spool=Math.max(0,Math.min(1,(p.spool||0)+(on?.55:-.9)*dt));return p.spool}
 function safeSpawnState(x,y,vx,vy){let r=Math.hypot(x,y);if(!(r>=1150&&r<=2400))return false;let vr=(x*vx+y*vy)/r,vt=(x*vy-y*vx)/r;return Math.abs(vr)<2&&Math.abs(Math.abs(vt)-circVel(r))<circVel(r)*.08} // periapsis ~= r >=1150 >> SUN_R+planetR+margin

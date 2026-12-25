@@ -1,11 +1,11 @@
-const BUILD='2026-12-26-turret-inertia-proto5';
-const PROTO_VER=5,MIN_PROTO_VER=5; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
+const BUILD='2026-12-26-gravity-buff-proto6';
+const PROTO_VER=6,MIN_PROTO_VER=6; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=12,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
-function gravG(r){r=Math.max(1,r);return 430/Math.pow(r,.7)+7*Math.exp(-Math.max(0,r-575)/420)}
+function gravG(r){r=Math.max(1,r);return 520/Math.pow(r,.7)+10*Math.exp(-Math.max(0,r-575)/380)}
 function circVel(r){return Math.sqrt(gravG(r)*r)}
 function thrustAccel(x,y,count,mass){let r=Math.max(575,Math.hypot(x,y));
  let R=radiusOf({mass:mass||0}),inertia=Math.pow(Math.max(.6,R*R/2500),-.25);
- return 6.6*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))*inertia} // parity client peak+inertia; spool at call site // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
+ return 7.9*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))*inertia} // parity client peak+inertia; spool at call site // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 // Spawn crowding design: controlled annulus, multiple radius lanes scaled by
 // population (not one narrow orbit), golden-angle candidate search maximising
@@ -115,10 +115,10 @@ function turretInArc(p,aim){for(let i=0;i<(p.slots||[]).length;i++){let id=p.slo
  if(Math.abs(wrapAng(aim-slotAngleOf(p,i)))<=TURRET_ARC)return true}return false}
 function hitMomentumDv(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1,R=radiusOf(p);
  let dv=Math.min(cap,dmg*.06/Math.pow(Math.max(.6,R*R/2500),1.15));return{dvx:dx/l*dv,dvy:dy/l*dv}}
-const COLLECTOR_RANGE=2200;
+const COLLECTOR_RANGE=2000;
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
- let taper=d<=1800?1:1-Math.pow((d-1800)/400,2)*(3-2*(d-1800)/400);
- return 2.6*Math.exp(-Math.max(0,d-700)/800)*taper} // parity client: r700 2.60 r900 2.03 r1250 1.31 r1750 .70 >=2200 0
+ let taper=d<=1600?1:1-Math.pow((d-1600)/400,2)*(3-2*(d-1600)/400);
+ return 3*Math.exp(-Math.max(0,d-700)/700)*taper} // parity client: r700 3.00 r900 2.25 r1250 1.37 r1750 .46 >=2000 0
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
 function freshBot(name,a,r){
