@@ -492,7 +492,7 @@ function safeSpawnState(x,y,vx,vy){let r=Math.hypot(x,y);if(!(r>=1150&&r<=2400))
 function spawn(a,r){r=Math.max(1190,r);let x=Math.cos(a)*r,y=Math.sin(a)*r,v=circVel(r);return{x,y,px:x,py:y,rx:x,ry:y,vx:-Math.sin(a)*v,vy:Math.cos(a)*v}}
 function newPlanet(name,a,r,bot){let p=spawn(a,r);return{name,...p,hp:1000,maxhp:1000,bldHp:Array(5).fill(100),hitCd:0,min:130,gas:25,energy:0,mass:0,batteryCharge:0,slots:Array(5).fill(0),tech:new Set(),upgraded:new Set(),bot:!!bot,score:400+Math.random()*100|0,rot:Math.random()*6}}
 let massiveWarned=false,massiveRespawnT=0;
-function spawnMassiveAsteroid(initial){for(let k=0;k<40;k++){let a=Math.random()*6.283,r=1250+Math.random()*2050,s=spawn(a,r);if(initial&&me&&Math.hypot(s.x-me.x,s.y-me.y)<950)continue;let rad=56+Math.random()*30,hp=Math.round(240+rad*4.2);asteroids.push({...s,r:rad,massive:true,hp,maxHp:hp,seed:Math.random()*6.28,variant:(Math.random()*6)|0,rotV:(Math.random()-.5)*.025,hitCd:0});return}}
+function spawnMassiveAsteroid(initial){for(let k=0;k<40;k++){let a=Math.random()*6.283,r=1250+Math.random()*2050,s=spawn(a,r);if(initial&&me&&Math.hypot(s.x-me.x,s.y-me.y)<950)continue;let rad=56+Math.random()*30,hp=Math.round(240+rad*4.2);asteroids.push({...s,r:rad,massive:true,hp,maxHp:hp,seed:Math.random()*6.28,variant:(Math.random()*6)|0,rotV:(Math.random()-.5)*.008,hitCd:0});return}}
 function reset(){let sp0=pickSpawn([],0,Math.random()*6.283);me=newPlanet(document.getElementById('name').value||"Commander 1",sp0.angle,sp0.radius,false);
 bots=[];pickBotNames().forEach((nm,i)=>{let sp=pickSpawn([me,...bots],i+1,Math.random()*6.283);bots.push(newPlanet(nm,sp.angle,sp.radius,true))});bots.forEach((b,i)=>{b.fuel=1800;b.min=130+i*35;b.gas=25+i*10});me.fuel=1800;
 asteroids=[];for(let i=0;i<90;i++){let a=Math.random()*6.28,r=850+Math.random()*2450,s=spawn(a,r);asteroids.push({...s,r:10+Math.random()*22,seed:Math.random()*6.28,variant:(Math.random()*6)|0,rotV:(Math.random()-.5)*.08,hitCd:0})}for(let i=0;i<3;i++)spawnMassiveAsteroid(true)
@@ -1472,10 +1472,10 @@ __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
  // subtle flat facets + craters (no dark crack stroke): deterministic from seed, clipped to body
  ctx.save();ctx.beginPath();ctx.arc(a.rx,a.ry,a.r*.92,0,6.29);ctx.clip();
  let sd=Math.abs(Math.sin((a.seed||0)*12.9898)*43758.5453)%1;
- for(let k=0;k<5;k++){let fa=sd*6.283+k*1.256,fx=a.rx+Math.cos(fa)*a.r*.42,fy=a.ry+Math.sin(fa)*a.r*.42,fr=a.r*(.34+.1*Math.sin(sd*9+k*2.3));
+ for(let k=0;k<5;k++){let fa=(a.seed||0)+k*1.256,fx=a.rx+Math.cos(fa)*a.r*.42,fy=a.ry+Math.sin(fa)*a.r*.42,fr=a.r*(.34+.1*Math.sin(sd*9+k*2.3));
   ctx.beginPath();for(let j=0;j<5;j++){let pa=fa+j*1.256+sd;let px2=fx+Math.cos(pa)*fr,py2=fy+Math.sin(pa)*fr;j?ctx.lineTo(px2,py2):ctx.moveTo(px2,py2)}ctx.closePath();
   ctx.fillStyle=k%2?'rgba(255,214,170,.16)':'rgba(90,50,20,.15)';ctx.fill()}
- for(let k=0;k<4;k++){let ca=sd*6.283+k*1.71+.6,cx2=a.rx+Math.cos(ca)*a.r*.5,cy2=a.ry+Math.sin(ca)*a.r*.5,cr=a.r*(.13+.05*Math.cos(sd*7+k));
+ for(let k=0;k<4;k++){let ca=(a.seed||0)+k*1.71+.6,cx2=a.rx+Math.cos(ca)*a.r*.5,cy2=a.ry+Math.sin(ca)*a.r*.5,cr=a.r*(.13+.05*Math.cos(sd*7+k));
   ctx.beginPath();ctx.arc(cx2,cy2,cr,0,6.29);ctx.fillStyle='rgba(90,50,20,.22)';ctx.fill();
   ctx.beginPath();ctx.arc(cx2-cr*.25,cy2-cr*.3,cr*.62,0,6.29);ctx.fillStyle='rgba(255,220,180,.18)';ctx.fill()}
  ctx.restore();if(a.hp<a.maxHp){ctx.fillStyle='#333';ctx.fillRect(a.rx-a.r,a.ry-a.r-16,2*a.r,7);ctx.fillStyle='#e5484d';ctx.fillRect(a.rx-a.r,a.ry-a.r-16,2*a.r*Math.max(0,a.hp/a.maxHp),7)}ctx.restore()}}}
