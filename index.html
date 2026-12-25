@@ -11,7 +11,7 @@ canvas{display:block;width:100vw;height:100vh}
 #board h3{margin:0;background:#35c759;padding:5px 8px;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows{padding:6px}#boardRows div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:3px 9px;font-size:13px;background:#ffe45e;color:#222;border-radius:8px;margin-bottom:4px;text-shadow:none;-webkit-text-stroke:0;paint-order:stroke fill}#boardRows .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows .score{text-align:right;font-variant-numeric:tabular-nums;min-width:38px}
 #menu{position:absolute;left:16px;bottom:16px;display:flex;gap:10px}
 button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px solid rgba(0,0,0,.35);box-shadow:none;background-image:none;border-radius:8px;padding:16px 20px;font-size:19px;font-weight:700;color:#fff;cursor:pointer;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
-#menu{align-items:flex-end;flex-wrap:nowrap}#menu button{flex:none;width:92px;height:92px;padding:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap;border-radius:10px}#buildBtn{background:#ffe45e;box-shadow:none;background-image:none}#resBtn{background:#666}#thrBtn{background:#767c84;width:92px;height:42px;align-items:center;justify-content:center;text-align:center;font-size:14px}
+#menu{align-items:flex-end;flex-wrap:nowrap}#menu button{flex:none;width:92px;height:92px;padding:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap;border-radius:10px}#buildBtn{background:#ffe45e;box-shadow:none;background-image:none}#resBtn{background:#666}#menu button#thrBtn{background:#767c84;width:92px;height:42px;flex:0 0 92px;align-items:center;justify-content:center;text-align:center;font-size:14px}
 #panel{position:absolute;left:14px;bottom:92px;width:min(680px,94vw);max-height:70vh;overflow:auto;background:rgba(70,130,180,.97);border:5px solid #111;border-radius:10px;padding:12px;display:none}
 #panel.build{left:16px;bottom:118px;width:auto;max-width:94vw;max-height:none;overflow:visible;background:transparent;border:0;border-radius:0;padding:0;pointer-events:none}
 #panel.build button,#panel.build .card{pointer-events:auto}
@@ -95,12 +95,12 @@ function P(g,fill,fn,lw=5,stroke=OL){g.beginPath();fn(g);g.closePath();g.fillSty
 function circ(g,fill,x,y,r,lw=5,stroke=OL){P(g,fill,c=>c.arc(x,y,r,0,6.29),lw,stroke)}
 function line(g,col,lw,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.strokeStyle=col;g.lineWidth=lw;g.stroke()}
 // planet (healthy + damaged): irregular merged blue blobs, darker green patches
-function planetSpr(dmg){return g=>{let blobs=[[-38,-18,26],[-8,-30,18],[34,-22,24],[42,16,20],[4,28,22],[-34,30,18],[12,-4,14]];
+function planetSpr(dmg){return g=>{let blobs=[[-36,-20,15],[-6,-32,11],[32,-24,14],[40,14,12],[2,30,13],[-32,30,11],[14,-2,9]];
  g.save();g.beginPath();g.arc(0,0,57,0,Math.PI*2);g.clip();g.fillStyle=dmg?'#a9744f':'#3cb54a';g.fillRect(-57,-57,114,114);
  g.fillStyle=dmg?'#d9a0a0':'#6fc3e7';
  blobs.forEach(b=>{g.beginPath();g.ellipse(b[0],b[1],b[2],b[2]*.78,b[0]*.05,0,Math.PI*2);g.fill()});g.restore();
  // segmented rim: stroke colour follows patch touching the edge (Muse visual)
- g.lineWidth=5;for(let i=0;i<64;i++){let a0=i/64*Math.PI*2,a1=(i+1.02)/64*Math.PI*2,am=(a0+a1)/2,x=Math.cos(am)*54,y=Math.sin(am)*54;
+ g.lineWidth=7;for(let i=0;i<64;i++){let a0=i/64*Math.PI*2,a1=(i+1.02)/64*Math.PI*2,am=(a0+a1)/2,x=Math.cos(am)*54,y=Math.sin(am)*54;
   let blue=blobs.some(b=>((x-b[0])/b[2])**2+((y-b[1])/(b[2]*.78))**2<1);
   g.strokeStyle=dmg?(blue?'#b97a7a':'#7a4a2a'):(blue?'#2f7fb8':'#1e7a3a');
   g.beginPath();g.arc(0,0,55,a0,a1);g.stroke()}}}
@@ -139,16 +139,13 @@ sprite('b1',g=>{ // research lab: simple dome, iron net/mesh (vanilla)
  g.restore();
  g.beginPath();g.arc(0,32,38,Math.PI,0);g.closePath();g.lineWidth=5;g.strokeStyle=OL;g.stroke()});
 function extractor(g,ultra){
- // vanilla: brown A-frame, metal conical drill centre with bands, pointed tip
- P(g,ultra?'#5a4a7a':'#8a5a33',c=>{c.moveTo(-42,44);c.lineTo(-24,-38);c.lineTo(-8,-38);c.lineTo(-18,44)},5);
- P(g,ultra?'#5a4a7a':'#8a5a33',c=>{c.moveTo(42,44);c.lineTo(24,-38);c.lineTo(8,-38);c.lineTo(18,44)},5);
- P(g,ultra?'#6b5a8e':'#a06a3a',c=>c.rect(-26,-46,52,14),5);
- // drill cone
- P(g,ultra?'#7fb8c8':'#8a8f96',c=>{c.moveTo(-30,-30);c.lineTo(30,-30);c.lineTo(10,34);c.lineTo(0,46);c.lineTo(-10,34)},5);
- g.strokeStyle='#4a4f55';g.lineWidth=5;
- [[-26,-14,26,-14],[-21,2,21,2],[-15,18,15,18]].forEach(l=>line(g,'#4a4f55',5,l[0],l[1],l[2],l[3]));
- P(g,ultra?'#59d7f2':'#59636f',c=>c.rect(-14,-40,28,12),4);
- if(ultra)circ(g,'#ffe45e',0,-34,6,3)}
+ // m28 style: flat fill, dark stroke, simple geometry; drill perspective kept
+ let frame=ultra?'#5a4a7a':'#8a5a33',drill=ultra?'#7fb8c8':'#9aa0a8';
+ P(g,frame,c=>{c.moveTo(-44,46);c.lineTo(-26,-40);c.lineTo(-10,-40);c.lineTo(-20,46)},6,'#33200f');
+ P(g,frame,c=>{c.moveTo(44,46);c.lineTo(26,-40);c.lineTo(10,-40);c.lineTo(20,46)},6,'#33200f');
+ P(g,frame,c=>c.rect(-28,-48,56,16),6,'#33200f');
+ P(g,drill,c=>{c.moveTo(-28,-32);c.lineTo(28,-32);c.lineTo(12,30);c.lineTo(0,48);c.lineTo(-12,30)},6,'#2e3338');
+ line(g,'#2e3338',6,-23,-12,23,-12);line(g,'#2e3338',6,-17,8,17,8)}
 sprite('b2',g=>extractor(g,false));sprite('b3',g=>extractor(g,true));
 sprite('b4',g=>{P(g,'#35c759',c=>{c.moveTo(-30,40);c.lineTo(-16,-26);c.lineTo(16,-26);c.lineTo(30,40)},6); // condenser
  P(g,'#1e7a3a',c=>c.rect(-20,-40,40,15),5);line(g,'#1e7a3a',7,-24,16,24,16);line(g,'#1e7a3a',7,-20,-6,20,-6);
@@ -212,7 +209,7 @@ function spawn(a,r){let x=Math.cos(a)*r,y=Math.sin(a)*r;return{x,y,px:x,py:y,rx:
 function newPlanet(name,a,r,bot){let p=spawn(a,r);return{name,...p,hp:1000,maxhp:1000,bldHp:Array(5).fill(100),hitCd:0,min:130,gas:25,energy:0,mass:0,batteryCharge:0,slots:Array(5).fill(0),tech:new Set(),bot:!!bot,score:400+Math.random()*100|0,rot:Math.random()*6}}
 function reset(){me=newPlanet(document.getElementById('name').value||"Commander 1",Math.random()*6.283,850+Math.random()*400,false); // vanilla: no starting buildings, 5 empty slots
 bots=[newPlanet("Orbitalis",2.2,1050,true),newPlanet("Kite",3.8,850,true),newPlanet("Drifter",5.4,1250,true)];bots.forEach(b=>{b.fuel=1800});me.fuel=1800;
-asteroids=[];for(let i=0;i<90;i++){let a=Math.random()*6.28,r=450+Math.random()*1600,s=spawn(a,r);asteroids.push({...s,r:18+Math.random()*45,seed:Math.random()*9,rotV:(Math.random()-.5)*.6,hitCd:0})}
+asteroids=[];for(let i=0;i<90;i++){let a=Math.random()*6.28,r=450+Math.random()*1600,s=spawn(a,r);asteroids.push({...s,r:10+Math.random()*22,seed:Math.random()*9,rotV:(Math.random()-.5)*.6,hitCd:0})}
 shards=[];for(let i=0;i<60;i++){let a=Math.random()*6.28,r=500+Math.random()*1500,s=spawn(a,r);let k=Math.random()<.6?'min':'gas';shards.push({...s,kind:k,amt:k==='min'?8:6,life:240})}
 cam.x=me.x;cam.y=me.y;fuelEndAt=performance.now()+30*60*1000;lastFuelShown=Infinity;researchEndAt=0;researchId=0;lastResearchShown=Infinity}
 reset();
