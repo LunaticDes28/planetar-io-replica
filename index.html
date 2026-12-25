@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-26-botnames-upgrade-msg-reload">
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-26-flicker-collision-trajectory-sun-death">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
 <style>#thrPad{border-radius:50%!important}
 :root{--safe-top:86px;--safe-left:16px;--safe-right:230px;--safe-bottom:118px}
@@ -69,6 +69,10 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 #thrPad{width:176px;height:176px;margin:8px auto 6px;border:3px solid #fff;border-radius:50%;position:relative;cursor:crosshair;background:radial-gradient(circle,transparent 30%,rgba(255,255,255,.25) 31%,transparent 32%,transparent 60%,rgba(255,255,255,.25) 61%,transparent 62%)}
 #thrArrow{position:absolute;left:50%;top:50%;width:4px;height:0;background:#fff;transform-origin:bottom center}
 #netBanner{display:none;font:inherit;font-weight:700;position:fixed;right:12px;bottom:42px;z-index:15;max-width:min(280px,72vw);background:rgba(30,58,95,.94);border:3px solid rgba(0,0,0,.19);border-radius:999px;color:#e6f1ff;font-size:12px;line-height:1.15;padding:7px 12px;text-align:center;cursor:pointer;pointer-events:auto}#haltOverlay button{margin:8px 4px 0;padding:8px 14px}#haltOverlay{display:none;margin:14px auto;padding:14px 18px;background:#5a1f24;border:3px solid #e5484d;border-radius:10px;color:#fff;font-weight:700;text-align:center;max-width:420px}#destroyBox{position:absolute;display:none;transform:translateX(-50%);background:#e5484d;border:4px solid rgba(0,0,0,.19);border-radius:8px;padding:12px 34px;font-size:19px;font-weight:700;pointer-events:auto;cursor:pointer;z-index:6}#slotTip{position:absolute;left:0;top:0;display:none;will-change:transform;background:rgba(35,40,46,.95);border:3px solid rgba(0,0,0,.35);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;pointer-events:none;z-index:6;white-space:nowrap}#msg{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:18px;max-width:min(560px,52vw);z-index:7;pointer-events:none;text-align:center;overflow-wrap:break-word}#dem{align-self:flex-start;margin-left:96px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:center;pointer-events:auto}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:56px;height:56px;display:block;margin:2px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
+#death{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,10,14,.55);z-index:14;pointer-events:auto}
+#death .sheet{background:rgba(35,40,46,.96);border:5px solid rgba(0,0,0,.35);border-radius:12px;padding:26px 34px;text-align:center;max-width:min(440px,92vw)}
+#death h2{margin:0 0 8px;font-size:34px}#death p{margin:5px 0;font-size:16px}
+#death button{margin:14px 6px 0;padding:13px 22px}#respawnBtn{background:#35c759}#deathMenuBtn{background:#59636f}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}.shake{animation:shake .55s ease-in-out 3}#converter{position:absolute;left:50%;transform:translateX(-50%);bottom:92px;z-index:3;width:min(420px,55vw);display:none;text-align:center;font-size:14px}#converter .bar{height:18px}#converter i{background:#9b59d0}
 #roomBar{position:absolute;top:40px;left:12px;display:flex;gap:4px;align-items:center;pointer-events:auto;z-index:4}#roomBar .roomCode{background:rgba(45,52,61,.92);border:3px solid rgba(0,0,0,.19);border-radius:6px;padding:6px 9px;font-size:13px;white-space:nowrap}#roomBar button{padding:6px 9px;font-size:13px;border-width:3px;border-radius:6px}#roomBar input{width:82px;padding:6px 7px;font-size:13px;text-transform:uppercase}#roomCopy{background:#2f9be8}
 @media(max-width:700px){:root{--safe-right:16px;--safe-top:92px}#board{display:none}#sys{font-size:19px}#bars{width:42vw}button{padding:12px}}
@@ -84,12 +88,12 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=thr class="box out"><div>Adjust thrusters direction and power</div><div id=thrPad><div id=thrArrow></div></div><div id=thrInfo>Drag here · burns minerals</div></div>
 <div id=menu class=box><button id=buildBtn>Build</button><button id=resBtn>Research</button><button id=thrBtn>Thrusters</button></div>
 <div id=bars class=out><div class=bar id=fuel><i></i><span></span></div><div class=bar id=hp><i></i><span></span></div></div>
-<div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
+<div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-botnames-upgrade-msg-reload';const API="https://planetar-api.tsaisteven1119.workers.dev";
-const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',rs);rs();
-const MU=5184000,SUN_R=140,PLANET_R=50,BELT_R=2600,BELT_W=380; // big map: spawn orbit 1400-2000, belt 2600, sun R140 - sun+belt not both in frame at spawn (vanilla feel); MU scaled x4.5 so orbital period unchanged // spawn planet R50 (105px screen at z1.05, vanilla ~110px); building ~47 wide =45% of diameter (vanilla), earth was too small, not builds too big
+window.__BUILD_ID__='2026-12-26-flicker-collision-trajectory-sun-death';const API="https://planetar-api.tsaisteven1119.workers.dev";
+const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'} // guard: Safari resize with unchanged size must not reset (clear) backing store = flicker frameaddEventListener('resize',rs);rs();
+const MU=5184000,SUN_R=350,PLANET_R=50,BELT_R=2600,BELT_W=380; // sun R350 = 2.5x previous 140 (user at least 2-3x; vanilla ratio inferred, not decompile-measured). MU unchanged: gravity/mass same, only visual+collision radius; spawn 1400-2000, belt 2600 unchanged // spawn planet R50 (105px screen at z1.05, vanilla ~110px); building ~47 wide =45% of diameter (vanilla), earth was too small, not builds too big
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/6400,1024/6400);
 {let r0=BELT_R-BELT_W/2-70,r1=BELT_R+BELT_W/2+70;g.beginPath();
 for(let i=0;i<=220;i++){let a=i/220*6.283,r=r1+Math.sin(a*7)*18;let x=Math.cos(a)*r,y=Math.sin(a)*r;i?g.lineTo(x,y):g.moveTo(x,y)}
@@ -98,12 +102,12 @@ g.closePath();let bg=g.createRadialGradient(0,0,r0,0,0,r1);bg.addColorStop(0,'rg
 const fogCv=document.createElement('canvas');fogCv.width=fogCv.height=512;{let g=fogCv.getContext('2d');let gr=g.createRadialGradient(256,256,170,256,256,256);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.78,'rgba(0,0,0,.04)');gr.addColorStop(.94,'rgba(0,0,0,.19)');gr.addColorStop(1,'rgba(0,0,0,.52)');g.fillStyle=gr;g.beginPath();g.arc(256,256,256,0,Math.PI*2);g.fill()}
 
 // ===== Sprite atlas: simple polygonish m28 sprites, pre-rendered once (FPS) =====
-const ATLAS=document.createElement('canvas');ATLAS.width=1024;ATLAS.height=1024;
+const ATLAS=document.createElement('canvas');ATLAS.width=2048;ATLAS.height=2048; // 256px cells: 128px cells upscaled on retina = pixelated
 const SPR={};let _sprN=0;
-function sprite(name,draw){let i=_sprN++,x=(i%8)*128,y=((i/8)|0)*128;SPR[name]={x,y};
- let g=ATLAS.getContext('2d');g.save();g.translate(x+64,y+64);g.lineJoin='miter';g.lineCap='square';draw(g);g.restore()}
+function sprite(name,draw){let i=_sprN++,x=(i%8)*256,y=((i/8)|0)*256;SPR[name]={x,y};
+ let g=ATLAS.getContext('2d');g.save();g.translate(x+128,y+128);g.scale(2,2);g.lineJoin='miter';g.lineCap='square';draw(g);g.restore()}
 function drawSpr(name,x,y,size,rot=0){let s=SPR[name];if(!s)return;ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);
- ctx.drawImage(ATLAS,s.x,s.y,128,128,-size/2,-size/2,size,size);ctx.restore()}
+ ctx.drawImage(ATLAS,s.x,s.y,256,256,-size/2,-size/2,size,size);ctx.restore()}
 const OL='#222222';
 // m28 stroke: only slightly darker shade of the fill/core colour, never near-black
 function shade(hex,f=.81){let n=parseInt(hex.slice(1),16);let r=((n>>16)&255)*f|0,g=((n>>8)&255)*f|0,b=(n&255)*f|0;return `rgb(${r},${g},${b})`}
@@ -124,6 +128,9 @@ function planetSpr(dmg){return g=>{let blobs=[[-42,-24,20],[-8,-40,15],[36,-30,1
 sprite('planet',planetSpr(false));sprite('planetDmg',planetSpr(true));
 // sun with spots
 sprite('sun',g=>{circ(g,'#f59f00',0,0,58,6,'#b35c00')});
+function hiRes(draw){let c=document.createElement('canvas');c.width=c.height=512;let g=c.getContext('2d');g.translate(256,256);g.scale(4,4);g.lineJoin='miter';draw(g);return c}
+const PLANET_HI=hiRes(planetSpr(false)),PLANET_DMG_HI=hiRes(planetSpr(true));
+const SUN_HI=(()=>{let c=document.createElement('canvas');c.width=c.height=512;let g=c.getContext('2d');let gr=g.createRadialGradient(226,226,40,256,256,256);gr.addColorStop(0,'#ffc93d');gr.addColorStop(.72,'#f59f00');gr.addColorStop(.94,'#e07b00');gr.addColorStop(1,'rgba(224,123,0,0)');g.fillStyle=gr;g.beginPath();g.arc(256,256,256,0,6.29);g.fill();g.strokeStyle='#c96a00';g.lineWidth=7;g.beginPath();g.arc(256,256,238,0,6.29);g.stroke();return c})();
 // asteroid variants
 for(let v=0;v<6;v++)sprite('ast'+v,g=>{let n=8+(v%3);
  P(g,'#a85f28',c=>{for(let i=0;i<n;i++){let a=i/n*6.283,
@@ -272,7 +279,7 @@ const BLD=[
 [1,"Research Lab","Tech",50,0,-30,0,"◍"],[2,"Extractor","Resources",50,0,-30,0,"⛏"],[3,"Ultra Extractor","Resources",50,150,-90,-1,"⛏"],[4,"Gas Condenser","Resources",75,0,-40,2,"♨"],[5,"Mass Converter","Resources",75,0,-50,1,"♻"],[6,"Quantum Mass Converter","Resources",150,100,-100,-1,"⚛"],[7,"Wind Turbine","Energy",25,0,50,0,"✦"],[8,"Super Wind Turbine","Energy",50,0,100,-1,"✦"],[9,"Ultra Wind Turbine","Energy",75,0,125,-1,"✦"],[10,"Kinetic Turret","Combat",125,0,-10,3,"⌖"],[11,"Machine Gun","Combat",175,50,-20,-1,"⌖"],[12,"Laser Turret","Combat",200,75,-20,7,"☀"],[13,"Magnet","Tech",100,50,-20,4,"🧲"],[14,"Battery","Energy",100,50,0,5,"▭"],[15,"Observatory","Tech",100,50,-40,6,"◎"],[16,"Solar Panel","Energy",250,0,20,8,"▦"],[17,"Thruster","Tech",250,0,-20,10,"▲"],[18,"Collector","Resources",250,0,-100,16,"◉"],[19,"Satellite Launcher","Combat",200,200,0,9,"✧"],[20,"Rocket Launcher","Combat",200,200,0,11,"➤"]];
 const UPGRADE={2:3,5:6,7:8,8:9,10:11}; // vanilla: upgrade replaces placed building in its slot; ultra tiers never in Build
 let dragBld=null,hoverSlot=null,selOcc=null;let me, bots=[], asteroids=[], shards=[], bullets=[], remotes=[], cam={x:0,y:0,z:1.05,tz:1.05}, keys={}, mouse={x:0,y:0,down:false}, selBuild=null, selSlot=null, cat="Resources", panelMode=null, panelTab='research', upgSlot=null, thrust={x:0,y:0}, start=performance.now();
-let rockets=[],rocketCd=0,satellites=[];const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let trajN=0,trajDanger=false,trajClosed=false;let CLIENT_ID='',CLIENT_TOKEN='',syncGen=0,syncAbort=null,authResets=[],authRetryTimer=0,serverJoinTime=0,updateBannerShown=false,lastReplaced=null;const PROTO_VER=2;
+let rockets=[],rocketCd=0,satellites=[];const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let effects=[],shakeAmp=0,shakeT=0,dead=null,lifeStartAt=performance.now(),lastDamageSrc='';function addBurst(x,y,vx,vy,n,cols,spd,life,size){for(let i=0;i<n;i++){let a=Math.random()*6.283,v=spd*(.25+Math.random()*.95);effects.push({x,y,vx:vx+Math.cos(a)*v,vy:vy+Math.sin(a)*v,t:0,life:life*(.5+Math.random()*.8),size:size*(.5+Math.random()),col:cols[i%cols.length]})}effects.push({ring:true,x,y,t:0,life:.55,size:size*3,col:cols[0]})}function addShake(amp){shakeAmp=Math.max(shakeAmp,Math.min(14,amp));shakeT=Math.max(shakeT,.45)}let trajN=0,trajDanger=false,trajClosed=false;let CLIENT_ID='',CLIENT_TOKEN='',syncGen=0,syncAbort=null,authResets=[],authRetryTimer=0,serverJoinTime=0,updateBannerShown=false,lastReplaced=null;const PROTO_VER=2;
 let hasNetSnap=false,claimingIdentity=false,netHalted=false,lastBoardHtml='';
 let netState='menu',prevSession='',hiddenAt=0; // idle/connection state machine: menu|claiming|connecting|online|reconnecting|halted|idle-reset
 let ws=null,wsReady=false,wsGen=0,wsBackoff=250,wsReconnectTimer=0,wsFallback=false,wsEverOpened=false;
@@ -442,13 +449,25 @@ addEventListener('pageshow',e=>{if(!e.persisted||!room||netHalted)return;
 let fuelEndAt=0, researchEndAt=0, researchId=0, researchProg=0, lastFuelShown=Infinity, lastResearchShown=Infinity;let paidResearch=new Set(); // vanilla already-paid flag: cancel keeps payment, restart same research free, no refund
 const BOT_NAMES=['Orbitalis','Kite','Drifter','Vesper','Comet','Nebula','Zenith','Aurora','Pulsar','Quasar','Eclipse','Solstice','Perihelion','Aphelion','Umbra','Corona','Meteor','Aster','Lyra','Vega','Orion','Cygnus','Kepler','Halley'];function pickBotNames(){let p=[...BOT_NAMES];for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,3)}
 let upgChosen=0, upgradeFrom=0, upgradeEndAt=0, upgradeProg=0, upgradeMsg=''; // vanilla upgrade: drag building->left, drag choice->right, blue Upgrade, 40s, no resource deduction (decompile)
+function spawnLanes(count){return count<=4?[1500,1750,2000]:count<=8?[1350,1600,1850,2100]:[1250,1500,1750,2000,2250]}
+function pickSpawn(others,index,seed){others=others||[];let lanes=spawnLanes(others.length+1),best=null;
+ for(let k=0;k<144;k++){let a=seed+index*2.399963+k*2.399963;
+  let r=lanes[(index+k)%lanes.length]+Math.sin(seed*7+k*1.7)*60;
+  let x=Math.cos(a)*r,y=Math.sin(a)*r,minD=1e9;
+  for(let o of others){let d=Math.hypot(x-o.x,y-o.y);if(d<minD)minD=d}
+  if(!others.length)minD=9999;
+  let score=minD-Math.max(0,350-Math.abs(r-BELT_R))*.5;
+  let cand={angle:a,radius:r,minSeparation:minD,score};
+  if(!best||score>best.score)best=cand;
+  if(k>=lanes.length&&minD>=750)return cand}
+ return best}
 function spawn(a,r){let x=Math.cos(a)*r,y=Math.sin(a)*r;return{x,y,px:x,py:y,rx:x,ry:y,vx:-Math.sin(a)*Math.sqrt(MU/r),vy:Math.cos(a)*Math.sqrt(MU/r)}}
 function newPlanet(name,a,r,bot){let p=spawn(a,r);return{name,...p,hp:1000,maxhp:1000,bldHp:Array(5).fill(100),hitCd:0,min:130,gas:25,energy:0,mass:0,batteryCharge:0,slots:Array(5).fill(0),tech:new Set(),upgraded:new Set(),bot:!!bot,score:400+Math.random()*100|0,rot:Math.random()*6}}
-function reset(){me=newPlanet(document.getElementById('name').value||"Commander 1",Math.random()*6.283,1400+Math.random()*600,false); // vanilla: no starting buildings, 5 empty slots
-bots=pickBotNames().map((nm,i)=>newPlanet(nm,[2.2,3.8,5.4][i],[1750,1400,2000][i],true));bots.forEach((b,i)=>{b.fuel=1800;b.min=130+i*35;b.gas=25+i*10});me.fuel=1800;
+function reset(){let sp0=pickSpawn([],0,Math.random()*6.283);me=newPlanet(document.getElementById('name').value||"Commander 1",sp0.angle,sp0.radius,false);
+bots=[];pickBotNames().forEach((nm,i)=>{let sp=pickSpawn([me,...bots],i+1,Math.random()*6.283);bots.push(newPlanet(nm,sp.angle,sp.radius,true))});bots.forEach((b,i)=>{b.fuel=1800;b.min=130+i*35;b.gas=25+i*10});me.fuel=1800;
 asteroids=[];for(let i=0;i<90;i++){let a=Math.random()*6.28,r=700+Math.random()*2600,s=spawn(a,r);asteroids.push({...s,r:10+Math.random()*22,seed:Math.random()*6.28,variant:(Math.random()*6)|0,rotV:(Math.random()-.5)*.08,hitCd:0})}
 shards=[];for(let i=0;i<60;i++){let a=Math.random()*6.28,r=800+Math.random()*2400,s=spawn(a,r);let k=Math.random()<.6?'min':'gas';shards.push({...s,kind:k,amt:k==='min'?8:6,life:240})}
-cam.x=me.x;cam.y=me.y;thrust={x:0,y:0};let _thr=document.getElementById('thr');if(_thr)_thr.style.display='none';fuelEndAt=performance.now()+30*60*1000;lastFuelShown=Infinity;researchEndAt=0;researchId=0;researchProg=0;lastResearchShown=Infinity;paidResearch.clear()}
+cam.x=me.x;cam.y=me.y;thrust={x:0,y:0};dead=null;effects=[];shakeAmp=0;lifeStartAt=performance.now();lastDamageSrc='';upgradeFrom=0;upgradeEndAt=0;upgradeProg=0;upgradeMsg='';let _d=document.getElementById('death');if(_d)_d.style.display='none';let _thr=document.getElementById('thr');if(_thr)_thr.style.display='none';fuelEndAt=performance.now()+30*60*1000;lastFuelShown=Infinity;researchEndAt=0;researchId=0;researchProg=0;lastResearchShown=Infinity;paidResearch.clear()}
 reset();
 function resetWorldForMode(name,state='remote'){
  // Clean mode transition: no stale multiplayer snapshot, fake bots, events,
@@ -506,9 +525,14 @@ function vision(p){return 720+(p.tech.has(6)?250:0)+(counts(p,15)?220:0)} // obs
 let _msgTimer=0;const msgEl=document.getElementById('msg');
 function msg(t){if(msgEl.textContent===t)return;msgEl.textContent=t;clearTimeout(_msgTimer);_msgTimer=setTimeout(()=>msgEl.textContent='',2500)}
 function accel(x,y,ax=0,ay=0){let d2=x*x+y*y,d=Math.sqrt(d2)||1,k=-MU/(d2*d);return[k*x+ax,k*y+ay]}
-function verlet(o,h,ax=0,ay=0){o.px=o.x;o.py=o.y;let[a1x,a1y]=accel(o.x,o.y,ax,ay);
-o.x+=o.vx*h+.5*a1x*h*h;o.y+=o.vy*h+.5*a1y*h*h;let[a2x,a2y]=accel(o.x,o.y,ax,ay);
-o.vx+=.5*(a1x+a2x)*h;o.vy+=.5*(a1y+a2y)*h;return Math.hypot(o.x,o.y)}
+function verlet(o,h,ax=0,ay=0){o.px=o.x;o.py=o.y;
+ let r=Math.hypot(o.x,o.y)||1,v=Math.hypot(o.vx,o.vy)||1;
+ let hMax=Math.max(1/480,Math.min(h,8/v,.06*Math.sqrt(r*r*r/MU)));
+ let n=Math.max(1,Math.min(16,Math.ceil(h/hMax))),sh=h/n;
+ for(let i=0;i<n;i++){let[a1x,a1y]=accel(o.x,o.y,ax,ay);
+  o.x+=o.vx*sh+.5*a1x*sh*sh;o.y+=o.vy*sh+.5*a1y*sh*sh;let[a2x,a2y]=accel(o.x,o.y,ax,ay);
+  o.vx+=.5*(a1x+a2x)*sh;o.vy+=.5*(a1y+a2y)*sh}
+ return Math.hypot(o.x,o.y)}
 function grav(o,dt){return verlet(o,dt)}
 function segHit(x1,y1,x2,y2,cx,cy,r){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((cx-x1)*dx+(cy-y1)*dy)/l2));
 return Math.hypot(cx-(x1+t*dx),cy-(y1+t*dy))<r}
@@ -518,16 +542,31 @@ function damageAsteroid(a,dmg){if(a.dead)return true;a.r-=dmg;if(a.r<14){a.dead=
 function recoil(p,ang,dv){p.vx-=Math.cos(ang)*dv;p.vy-=Math.sin(ang)*dv}
 let pendingEvents=[],seenEvents=new Map(),spawnApplied=false,needRespawnSpawn=false,needJoin=false,isHost=true,mySpawnIndex=null,syncInFlight=false,syncPending=false,syncSeq=0,appliedSeq=0,lastSyncOkAt=0,lastSyncStartAt=0;
 function damagePlanet(p,dmg,src,hx,hy){if(!p||p.hp<=0)return 0;let shield=(p.tech&&p.tech.has&&p.tech.has(12))?.5:1;dmg*=shield; // vanilla: buildings have no health of their own (Building = type/slot/power only), all damage hits the planet
- p.hp=Math.max(0,p.hp-dmg);p.flash=performance.now();return dmg}
+ p.hp=Math.max(0,p.hp-dmg);p.flash=performance.now();if(p===me&&dmg>0)lastDamageSrc=src||lastDamageSrc;if(hx!==undefined&&dmg>=8)addBurst(hx,hy,p.vx||0,p.vy||0,Math.min(16,4+dmg/6|0),['#ffd83d','#ff8c42','#e8eef4'],55,.5,3);return dmg}
 function sendDamage(target,dmg,src,hx,hy){damagePlanet(target,dmg,src,hx,hy);if(target.id&&room)pendingEvents.push({id:CLIENT_ID+Date.now()+Math.random(),type:'damage',target:target.id,dmg,src,hx,hy})}
+function planetMass(p){let R=planetRadius(p);return R*R/2500}
 function collidePlanets(a,b,dt){let dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy),rr=planetRadius(a)+planetRadius(b);if(dd>=rr)return false;
- let nx=dd?dx/dd:1,ny=dd?dy/dd:0,push=(rr-dd)/2+.5;a.x-=nx*push;a.y-=ny*push;b.x+=nx*push;b.y+=ny*push;
+ let nx=dd>0.001?dx/dd:1,ny=dd>0.001?dy/dd:0;
+ let ma=planetMass(a),mb=planetMass(b),invA=1/ma,invB=1/mb,invSum=invA+invB;
+ let pen=rr-dd,corr=Math.max(0,pen-.5)/invSum;
+ a.x-=nx*corr*invA;a.y-=ny*corr*invA;b.x+=nx*corr*invB;b.y+=ny*corr*invB;
+ if(a.tx!==undefined){a.tx-=nx*corr*invA;a.ty-=ny*corr*invA}
+ if(b.tx!==undefined){b.tx+=nx*corr*invB;b.ty+=ny*corr*invB}
  let rvx=b.vx-a.vx,rvy=b.vy-a.vy,vn=rvx*nx+rvy*ny;
- if(vn<0){let j=-(1+.85)*vn/2;a.vx-=j*nx;a.vy-=j*ny;b.vx+=j*nx;b.vy+=j*ny;
-  let dmg=Math.min(120,Math.abs(vn)*6+12);
-  if((a.hitCd||0)<=0){if(a===me||!room)damagePlanet(a,dmg,'planet collision',a.x+nx*planetRadius(a),a.y+ny*planetRadius(a));else if(b===me&&a.id)sendDamage(a,dmg,'planet collision',a.x+nx*planetRadius(a),a.y+ny*planetRadius(a));a.hitCd=1}
-  if((b.hitCd||0)<=0){if(b===me||!room)damagePlanet(b,dmg,'planet collision',b.x-nx*planetRadius(b),b.y-ny*planetRadius(b));else if(a===me&&b.id)sendDamage(b,dmg,'planet collision',b.x-nx*planetRadius(b),b.y-ny*planetRadius(b));b.hitCd=1}
-  if(a===me||b===me)msg('Planet collision! -'+Math.round(dmg)+' hp')}
+ if(vn<0){
+  let e=vn<-6?.38:0;
+  let j=-(1+e)*vn/invSum;
+  a.vx-=j*invA*nx;a.vy-=j*invA*ny;b.vx+=j*invB*nx;b.vy+=j*invB*ny;
+  let txv=-ny,tyv=nx,vt=rvx*txv+rvy*tyv,jt=Math.max(-j*.18,Math.min(j*.18,-vt*.12/invSum));
+  a.vx-=jt*invA*txv;a.vy-=jt*invA*tyv;b.vx+=jt*invB*txv;b.vy+=jt*invB*tyv;
+  let impact=-vn,muRed=1/invSum;
+  let dmg=impact>4?Math.min(90,muRed*impact*impact*.11+impact*.35):0;
+  let hx=a.x+nx*planetRadius(a),hy=a.y+ny*planetRadius(a);
+  if(impact>5){addBurst(hx,hy,(a.vx+b.vx)/2,(a.vy+b.vy)/2,Math.min(34,8+impact|0),['#ffd83d','#ff8c42','#c9a26a','#e8eef4'],40+impact*2.2,.7,3.6);
+   if(a===me||b===me)addShake(2+impact*.22)}
+  if(dmg>0&&(a.hitCd||0)<=0){if(a===me||!room)damagePlanet(a,dmg,'planet collision',hx,hy);else if(b===me&&a.id)sendDamage(a,dmg,'planet collision',hx,hy);a.hitCd=1.5}
+  if(dmg>0&&(b.hitCd||0)<=0){if(b===me||!room)damagePlanet(b,dmg,'planet collision',hx,hy);else if(a===me&&b.id)sendDamage(b,dmg,'planet collision',hx,hy);b.hitCd=1.5}
+  if((a===me||b===me)&&dmg>0)msg('Planet collision! -'+Math.round(dmg)+' hp')}
  return true}
 function interp(o,a){o.rx=(o.px??o.x)+((o.x)-(o.px??o.x))*a;o.ry=(o.py??o.y)+((o.y)-(o.py??o.y))*a}
 function buildNow(id,slot){let b=BLD.find(x=>x[0]===id);if(b[6]===-1&&!(me.upgraded&&[...me.upgraded].some(k=>UPGRADE[k]===id)))return msg(b[1]+' is upgrade-only — use Research > Upgrades');if(me.slots[slot])return msg('Slot occupied — demolish first');if(id===12&&!(me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7)))return msg('Laser Turret requires Turrets + Optics + Lasers research');if(b[6]>0&&!me.tech.has(b[6]))return msg('Research required');if(me.min<b[3]||me.gas<b[4])return msg('Not enough resources');
@@ -537,7 +576,7 @@ const TREE={1:[0,120],2:[0,300],3:[210,10],10:[210,100],4:[210,190],16:[210,280]
 const TECH_SPR={1:'b5',2:'b4',3:'b10',4:'b13',5:'b14',6:'b15',7:'b12',8:'b16',9:'b19',10:'b17',11:'b20',12:'b15',13:'droneMine',14:'droneFight',15:'b4',16:'b18'};
 function name2(n){let w=n.split(' ');return w.length>2?w.slice(0,-1).join(' ')+'<br>'+w[w.length-1]:n} // two-line titles, never three
 function bldName(n,big){let lines=name2(n).split('<br>'),long=Math.max(...lines.map(x=>x.length))>11;return `<b class="out bldName${big?' big':''}${long?' long':''}">${name2(n)}</b>`}
-function paintCardSprites(root){root.querySelectorAll('canvas[data-spr]').forEach(c=>{let sp=SPR[c.dataset.spr];if(!sp)return;let g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(ATLAS,sp.x,sp.y,128,128,0,0,c.width,c.height);let id=+c.dataset.spr.slice(1);if(id===14){g.fillStyle='#3cb54a';g.fillRect(c.width*.37,c.height*.52,c.width*.26,c.height*.30)}if(id===7||id===8||id===9){let r=SPR['rotor'+(id-4)];g.drawImage(ATLAS,r.x,r.y,128,128,c.width*.16,c.height*.02,c.width*.68,c.height*.68)}
+function paintCardSprites(root){root.querySelectorAll('canvas[data-spr]').forEach(c=>{let sp=SPR[c.dataset.spr];if(!sp)return;let g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(ATLAS,sp.x,sp.y,256,256,0,0,c.width,c.height);let id=+c.dataset.spr.slice(1);if(id===14){g.fillStyle='#3cb54a';g.fillRect(c.width*.37,c.height*.52,c.width*.26,c.height*.30)}if(id===7||id===8||id===9){let r=SPR['rotor'+(id-4)];g.drawImage(ATLAS,r.x,r.y,256,256,c.width*.16,c.height*.02,c.width*.68,c.height*.68)}
 if(id===15){g.strokeStyle='#7d8b96';g.lineWidth=c.width*.11;g.lineCap='butt';g.beginPath();g.moveTo(c.width*.5,c.height*.52);g.lineTo(c.width*.62,c.height*.08);g.stroke();
  g.strokeStyle='#aebfca';g.lineWidth=c.width*.05;g.beginPath();g.moveTo(c.width*.5,c.height*.52);g.lineTo(c.width*.62,c.height*.08);g.stroke();
  g.fillStyle='#59d7f2';g.beginPath();g.arc(c.width*.62,c.height*.08,c.width*.045,0,6.29);g.fill()}})}
@@ -569,7 +608,7 @@ ${ups.map(o=>o.id===upgSlot?`<div style="width:80px;height:80px;flex:none;${pale
 <div style="display:flex;justify-content:center;align-items:center;gap:14px">
 <div id=upgFrom>${bigCard(from,!from)}</div>
 <div style="position:relative;width:78px">
-<svg width="78" height="33" viewBox="0 0 104 44" aria-hidden="true" style="display:block"><defs><clipPath id="upgClip"><rect id="upgClipRect" x="0" y="0" width="${busy?upgradeProg*104:0}" height="44"/></clipPath></defs><polygon points="4,16 72,16 72,5 100,22 72,39 72,28 4,28" fill="#e9e06e"/>${busy?'<polygon points="4,16 72,16 72,5 100,22 72,39 72,28 4,28" fill="#2f9be8" clip-path="url(#upgClip)"/>':''}</svg>
+<svg width="78" height="33" viewBox="0 0 104 44" aria-hidden="true" style="display:block"><defs><clipPath id="upgClip"><rect id="upgClipRect" x="4" y="0" width="${busy?upgradeProg*96:0}" height="44"/></clipPath></defs><polygon points="4,16 72,16 72,5 100,22 72,39 72,28 4,28" fill="#e9e06e"/>${busy?'<polygon points="4,16 72,16 72,5 100,22 72,39 72,28 4,28" fill="#2f9be8" clip-path="url(#upgClip)"/>':''}</svg>
 <button id=doUpgrade ${ready?'':'disabled'} style="display:block;width:78px;margin:6px auto 0;padding:5px 0;font-size:13px;border:5px solid rgba(0,0,0,.19);background:${ready?'#2f9be8':'#9aa0a6'};color:#fff">Upgrade</button>
 <div id="upgTime" class="out" style="height:18px;margin-top:4px;font-size:14px;line-height:18px;${busy?'':'visibility:hidden'}">${busy?Math.ceil(Math.max(0,upgradeEndAt-performance.now())/1000)+'s':'40s'}</div>
 </div>
@@ -696,7 +735,7 @@ if(id){ctx.translate(0,groundSink(id,p)/(ss/38));let tNow=performance.now(),powe
   if(powered||energyCap(p)>0){let effD=energyUse(p)>0?Math.min(1,energyCap(p)/energyUse(p)+((p.batteryCharge||0)>0?1:0)):1;
    let ph=(tNow/(id===3?520:680)*Math.max(.25,effD)+i*.37)%1; // ultra drills faster; deficit slows the cycle
    let plunge=ph<.55?Math.pow(ph/.55,2):1-Math.pow((ph-.55)/.45,2); // fast strike down, slower lift
-   let dy=-7+plunge*11,vib=plunge>.85?Math.sin(tNow/28+i)*.7:0;
+   let dy=-7+plunge*11,vib=plunge>.85?Math.sin(tNow/55+i)*.35:0;
    drawSpr('drill'+id,vib,dy,76);
    if(plunge>.8){ctx.fillStyle='rgba(201,162,106,.8)'; // dust kicked up at the tip on impact
     for(let k=0;k<4;k++){let dp=(ph-.8)/.2,dx=(k-1.5)*7*(0.4+dp);ctx.globalAlpha=.75*(1-dp);
@@ -728,11 +767,12 @@ if(id){ctx.translate(0,groundSink(id,p)/(ss/38));let tNow=performance.now(),powe
   ctx.strokeStyle=`rgba(255,255,255,${.5*Math.sin(ph*Math.PI)})`;ctx.lineWidth=4;ctx.stroke()}
 }
 ctx.restore()}
-drawSpr(p.hp<400?'planetDmg':'planet',0,0,planetRadius(p)*128/57); // sprite disc r57/128 -> visual radius = planetRadius
+{let ps=planetRadius(p)*128/57;ctx.save();ctx.rotate(p.rrot??p.rot??0);ctx.drawImage(p.hp<400?PLANET_DMG_HI:PLANET_HI,-ps/2,-ps/2,ps,ps);ctx.restore()}
 for(let i=0;i<nn;i++){let a=-Math.PI/2+i*6.283/nn+(p.rrot??p.rot??0),x=Math.cos(a)*rr,y=Math.sin(a)*rr;ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.scale(ss/38,ss/38);
 let id=p.slots?p.slots[i]:0;
-if(isMe&&panelMode==='build'&&!id){ctx.fillStyle=selSlot===i?'rgba(255,228,94,.35)':'rgba(255,255,255,.08)';ctx.fillRect(-19,-19,38,38);
- ctx.setLineDash([5,5]);ctx.strokeStyle=selSlot===i?'#ffe45e':'rgba(255,255,255,.85)';ctx.lineWidth=(selSlot===i?3.5:2)/cam.z;ctx.strokeRect(-19,-19,38,38);ctx.setLineDash([])} // dashed frame: empty slots only, never over a built building
+if(isMe&&panelMode==='build'&&!id){let inward=(rr-(planetRadius(p)+11))/(ss/38);ctx.translate(0,inward);
+ ctx.fillStyle=selSlot===i?'rgba(255,228,94,.35)':'rgba(255,255,255,.08)';ctx.fillRect(-19,-19,38,38);
+ let du=1/(cam.z*(ss/38));ctx.setLineDash([7*du,5*du]);ctx.strokeStyle=selSlot===i?'#ffe45e':'rgba(255,255,255,.9)';ctx.lineWidth=(selSlot===i?3:2.2)*du;ctx.strokeRect(-19,-19,38,38);ctx.setLineDash([])}
 if(isMe&&dragBld&&hoverSlot===i&&!id){ctx.beginPath();ctx.arc(0,-6,30,0,6.29);ctx.strokeStyle='#35c759';ctx.lineWidth=3/cam.z/(ss/38);ctx.stroke()}
 if(id){ctx.translate(0,groundSink(id,p)/(ss/38));
  if(isMe&&(selOcc===i||hoverSlot===i)){ctx.beginPath();ctx.arc(0,-6,30,0,6.29);ctx.strokeStyle=(dragBld&&hoverSlot===i)?'#35c759':selOcc===i?'#ffe45e':'rgba(255,255,255,.9)';ctx.lineWidth=(selOcc===i?4:3)/cam.z/(ss/38);ctx.stroke()}
@@ -740,7 +780,7 @@ if(id){ctx.translate(0,groundSink(id,p)/(ss/38));
 }
 ctx.restore()}
 ctx.restore();if(!isMe){let ns=14,bw2=Math.max(110,planetRadius(p)*1.7),ny=(p.ry??p.y)-rr-38;ctx.font='700 '+ns+'px Ubuntu';while(ns>10&&ctx.measureText(p.name).width>118){ns--;ctx.font='700 '+ns+'px Ubuntu'}text(p.name,p.rx??p.x,ny,ns);ctx.fillStyle='#333';ctx.fillRect((p.rx??p.x)-bw2/2,ny+8,bw2,9);ctx.fillStyle='#35c759';ctx.fillRect((p.rx??p.x)-bw2/2,ny+8,bw2*Math.max(0,p.hp/p.maxhp),9)}}
-const allPlanets=[];let last=performance.now(),shootCd=0,netCd=0,room='',mode='menu',laserBeam=null,laserCd=0,acc=0,frameDt=1/60,simTime=0,simErr=0;const H_STEP=1/60;
+const allPlanets=[];let last=performance.now(),lastRenderT=0,shootCd=0,netCd=0,room='',mode='menu',laserBeam=null,laserCd=0,acc=0,frameDt=1/60,simTime=0,simErr=0;const H_STEP=1/60;
 function cleanRoom(v){return (v||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,12)}
 function cleanUrlNoRoom(){let u=new URL(location.href);u.searchParams.delete('room');u.searchParams.delete('v');return u.toString()}
 function roomLink(){let u=new URL(location.href);if(room&&room!=='ARENA')u.searchParams.set('room',room);else u.searchParams.delete('room');return u.toString()}
@@ -768,7 +808,7 @@ function setRoom(code){
   REQUESTED_NAME=pick.name;me.name=pick.name;
   syncNet(true)}) // never overwrite name input mid-claim typing
  .catch(()=>{if(gen===roomClaimGen)claimingIdentity=false})}
-function ensureBots(){if(!bots.length)bots=pickBotNames().map((nm,i)=>newPlanet(nm,[2.2,3.8,5.4][i],[1750,1400,2000][i],true))}
+function ensureBots(){if(!bots.length){bots=[];pickBotNames().forEach((nm,i)=>{let sp=pickSpawn([me,...bots],i+1,Math.random()*6.283);bots.push(newPlanet(nm,sp.angle,sp.radius,true))})}}
 function applyName(){let n=document.getElementById('name').value.trim()||'Commander 1';REQUESTED_NAME=n;me.name=n;try{sessionStorage.setItem('planetarTabName',n)}catch(e){}}
 function startMode(m,code){
  let ho=document.getElementById('haltOverlay');if(ho)ho.style.display='none';
@@ -777,7 +817,7 @@ function startMode(m,code){
  REQUESTED_NAME=typedName;
  if(room)terminateConnection(true); // switching mode ends the old connection now
  claimingIdentity=false;netHalted=false;
- mode=m;document.getElementById('lobby').style.display='none';
+ mode=m;dead=null;lifeStartAt=performance.now();document.getElementById('lobby').style.display='none';let _ds=document.getElementById('death');if(_ds)_ds.style.display='none';
  if(m==='solo'){
   roomClaimGen++;room='';
   resetWorldForMode(typedName,'local');needJoin=false;showRoom();msg('Singleplayer')}
@@ -790,13 +830,18 @@ document.getElementById('createBtn').onclick=()=>startMode('room','');
 document.getElementById('joinBtn').onclick=()=>{let c=cleanRoom(document.getElementById('room').value);if(c)startMode('room',c);else document.getElementById('net').textContent='Enter a room code, or Create'};
 document.getElementById('room').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('joinBtn').click();e.stopPropagation()});
 document.getElementById('name').addEventListener('keydown',e=>{if(e.key==='Enter')startMode('arena');e.stopPropagation()});
-function openMenu(){
+function openMenu(){dead=null;let _dm=document.getElementById('death');if(_dm)_dm.style.display='none';
  if(pendingUpdateBuild){reloadForUpdate(pendingUpdateBuild);return} // stale client must not keep playing old physics/UI against a newer server
  if(room){terminateConnection(true);room='';mode='menu';roomClaimGen++;claimingIdentity=false;
   resetWorldForMode(REQUESTED_NAME||document.getElementById('name').value.trim()||'Commander 1','menu');
   needJoin=false;showRoom()}
  document.getElementById('lobby').style.display='flex'}
 document.getElementById('menuBtn').onclick=openMenu;
+document.getElementById('respawnBtn').onclick=()=>{document.getElementById('death').style.display='none';
+ if(pendingUpdateBuild){reloadForUpdate(pendingUpdateBuild);return}
+ let n=me.name;dead=null;reset();me.name=n;
+ if(room){bots=[];spawnApplied=false;needRespawnSpawn=true;syncNet(true)}msg('Respawned')};
+document.getElementById('deathMenuBtn').onclick=()=>{document.getElementById('death').style.display='none';dead=null;openMenu()};
 document.getElementById('roomCopy').onclick=async()=>{let link=roomLink();try{await navigator.clipboard.writeText(link);msg(room==='ARENA'?'Arena link copied':room?'Room link copied: '+room:'Link copied')}catch(e){msg(link)}};
 addEventListener('keydown',e=>{let ae=document.activeElement;if(ae&&(/INPUT|TEXTAREA|SELECT/.test(ae.tagName)||ae.isContentEditable))return;if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key.toLowerCase()==='m')openMenu()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
@@ -925,7 +970,7 @@ async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
    let lx=hadTarget?b.x:q.x,ly=hadTarget?b.y:q.y;
    if(Math.hypot(q.x-lx,q.y-ly)>220){lx=q.x;ly=q.y} // long gap: snap once, no long glide
    Object.assign(b,q);b.maxhp=1000;b.bot=true;b.tech=new Set(q.tech||[]);
-   b.fuel=q.fuel??1800;b.x=lx;b.y=ly;b.px=lx;b.py=ly;b.rx=lx;b.ry=ly;
+   b.fuel=q.fuel??1800;b.x=lx;b.y=ly;if(!hadTarget){b.px=lx;b.py=ly}b.rx=lx;b.ry=ly;
    b.tx=q.x;b.ty=q.y;b.hitCd=b.hitCd||0;return b})}
  let nowMs=Date.now();
  (j.events||[]).forEach(ev=>{
@@ -940,7 +985,7 @@ async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
    let lx=o?o.x:p.x,ly=o?o.y:p.y;
    if(Math.hypot(p.x-lx,p.y-ly)>220){lx=p.x;ly=p.y}
    return{...p,maxhp:1000,tech:new Set(p.tech||[]),hitCd:o?o.hitCd||0:0,
-    px:lx,py:ly,x:lx,y:ly,tx:p.x,ty:p.y}});
+    px:o?o.px:lx,py:o?o.py:ly,x:lx,y:ly,tx:p.x,ty:p.y}});
  document.getElementById('net').textContent='online '+(room==='ARENA'?'public arena':room)+
   ' · '+(remotes.length+1)+' real players'+(bots.length?' + '+bots.length+' bots':'')+
   (wsReady?' · ws':'');
@@ -1043,7 +1088,11 @@ __prof.bins[__prof.gap<19?0:__prof.gap<28?1:__prof.gap<38?2:3]++}
 let frame=Math.max(0,Math.min(drawIt?.25:2,(now-last)/1000));frameDt=frame||1/60;last=now;acc+=frame;let n=0,maxSteps=drawIt?15:120;
 try{let _t0=performance.now();while(acc>=H_STEP&&n<maxSteps){phys(H_STEP,now);simTime+=H_STEP;acc-=H_STEP;n++}__prof.phys=__prof.phys*.85+(performance.now()-_t0)*.15;
 if(acc>H_STEP)acc=H_STEP; // dt catch-up clamp: drop backlog beyond one step, never spiral
-if(drawIt){let _t1=performance.now();draw(now,Math.min(1,acc/H_STEP));__prof.draw=__prof.draw*.85+(performance.now()-_t1)*.15}}catch(e){if(simErr++<3)console.error('planetar step',e);acc=0}}
+if(drawIt){let _t1=performance.now();let alpha=Math.min(1,acc/H_STEP);
+ let renderT=simTime-H_STEP+alpha*H_STEP;
+ if(renderT<lastRenderT)alpha=Math.min(1,Math.max(0,(lastRenderT-(simTime-H_STEP))/H_STEP));
+ else lastRenderT=renderT;
+ draw(now,alpha);__prof.draw=__prof.draw*.85+(performance.now()-_t1)*.15}}catch(e){if(simErr++<3)console.error('planetar step',e);acc=0}}
 function step(now){requestAnimationFrame(step);advance(now,true)} // schedule first: a throw can never freeze the world
 let bgTicks=0;
 function bgTick(){if(document.visibilityState==='hidden'){bgTicks++;advance(performance.now(),false)}
@@ -1080,12 +1129,25 @@ let belt=Math.abs(Math.hypot(me.x,me.y)-BELT_R)<BELT_W/2;
 me.gas+=counts(me,4)*(belt?2.1:1.05)*eff*dt; // condenser payload 1.05 base/2.1 belt
 if((counts(me,5)||counts(me,6))&&me.gas>0){me.gas=Math.max(0,me.gas-dt*.05*eff);me.hp=Math.min(me.maxhp,me.hp+dt*6*eff);me.mass=(me.mass||0)+dt*eff*(counts(me,5)+counts(me,6)*2)/30;syncSlots(me)} // ~1 slot/30s VM
 if(counts(me,18)&&me.tech.has(16)){let dd=Math.hypot(me.x,me.y),gain=counts(me,18)*eff*dt*(dd<900?2.2:Math.abs(dd-BELT_R)<BELT_W/2?1.4:.35);fuelEndAt+=gain*1000;lastFuelShown=Infinity}
-if(upgradeFrom){upgradeProg=Math.min(1,upgradeProg+dt*Math.max(0,eff)/40);if(eff<1)upgradeEndAt+=dt*1000*(1-Math.max(0,eff));let ur=document.getElementById('upgClipRect');if(ur)ur.setAttribute('width',upgradeProg*104);let utm=document.getElementById('upgTime');if(utm)utm.textContent=Math.ceil(Math.max(0,upgradeEndAt-now)/1000)+'s'}
+if(upgradeFrom){if(eff<1)upgradeEndAt+=dt*1000*(1-Math.max(0,eff));upgradeProg=Math.max(0,Math.min(1,1-(upgradeEndAt-now)/40000));let ur=document.getElementById('upgClipRect');if(ur)ur.setAttribute('width',upgradeProg*96);let utm=document.getElementById('upgTime');if(utm)utm.textContent=Math.ceil(Math.max(0,upgradeEndAt-now)/1000)+'s'}
 if(researchId){researchProg=Math.min(1,researchProg+dt*Math.max(0,eff)/45);if(eff<1)researchEndAt+=dt*1000*(1-Math.max(0,eff))} // eff=0 pauses, never Infinity
 me.score=400+me.min+me.gas*2+me.tech.size*60+countBuilt(me)*25;
-let tax=0,tay=0;if((thrust.x||thrust.y)&&me.min>0&&counts(me,17)){let ta=3.2*Math.min(2,Math.sqrt(counts(me,17)));tax=thrust.x*ta;tay=thrust.y*ta;me.min=Math.max(0,me.min-dt*3.5*Math.hypot(thrust.x,thrust.y))} // thrust accel 3.2: visibly reshapes trajectory and can brake/return from ejection; escape delta-v ~7s full prograde at spawn, not instant
-let d=verlet(me,dt,tax,tay);if(d<SUN_R+planetRadius(me)){me.hp=0;msg('Crashed into the sun')}else if(d>6000){me.hp-=dt*100;msg('Leaving the star system!')} // vanilla decompile: dist>30000 loses 100 hp/s; compressed map threshold 6000, same rate
-if(me.hp<=0||now>fuelEndAt){if(pendingUpdateBuild){reloadForUpdate(pendingUpdateBuild)}else{msg(now>fuelEndAt?'Out of fuel — respawn':'Planet destroyed — respawn');let n=me.name;reset();me.name=n;if(room){bots=[];spawnApplied=false;needRespawnSpawn=true;syncNet(true)}}}
+let tax=0,tay=0;if((thrust.x||thrust.y)&&me.min>0&&counts(me,17)){let ta=3.2*Math.min(2,Math.sqrt(counts(me,17)))*Math.max(.55,Math.min(1.9,Math.sqrt(1700/Math.max(300,Math.hypot(me.x,me.y)))));tax=thrust.x*ta;tay=thrust.y*ta;me.min=Math.max(0,me.min-dt*3.5*Math.hypot(thrust.x,thrust.y))} // thrust accel 3.2: visibly reshapes trajectory and can brake/return from ejection; escape delta-v ~7s full prograde at spawn, not instant
+let d=verlet(me,dt,tax,tay);
+if(!dead&&d<SUN_R+planetRadius(me)){me.hp=0;lastDamageSrc='sun'}else if(!dead&&d>6000){me.hp-=dt*100;lastDamageSrc='far';msg('Leaving the star system!')}
+if(!dead&&(me.hp<=0||now>fuelEndAt)&&(mode==='solo'||room)){
+ let cause=now>fuelEndAt&&me.hp>0?'Out of fuel':lastDamageSrc==='sun'?'Crashed into the sun':lastDamageSrc==='far'?'Lost beyond the star system':lastDamageSrc?('Destroyed — '+lastDamageSrc):'Planet destroyed';
+ let sunDeath=lastDamageSrc==='sun';
+ dead={cause,score:Math.floor(me.score||0),survived:Math.max(0,(now-lifeStartAt)/1000),at:now,showAt:now+(sunDeath?1600:1100),shown:false,sun:sunDeath};
+ thrust={x:0,y:0};let _thr3=document.getElementById('thr');if(_thr3)_thr3.style.display='none';
+ addBurst(me.x,me.y,me.vx,me.vy,sunDeath?90:64,sunDeath?['#fff3b0','#ffd83d','#ff8c42','#e5484d']:['#ffd83d','#ff8c42','#3cb54a','#6fc3e7','#e8eef4'],sunDeath?150:105,sunDeath?1.5:1.15,5);
+ addShake(sunDeath?12:8);msg(cause)}
+if(dead&&!dead.shown&&now>=dead.showAt){dead.shown=true;
+ document.getElementById('deathTitle').textContent=dead.sun?'Consumed by the sun':'Planet destroyed';
+ document.getElementById('deathCause').textContent=dead.cause;
+ let mm=Math.floor(dead.survived/60),ss2=Math.floor(dead.survived%60);
+ document.getElementById('deathStats').textContent='Score '+dead.score+' · survived '+mm+':'+String(ss2).padStart(2,'0');
+ document.getElementById('death').style.display='flex'}
 bots.forEach((b,bi)=>{
 if(room){ // server-simulated bots: extrapolate target, smooth local position, never snap
  b.rot=(b.rot||0)+dt*.122;verlet(b,dt);
@@ -1099,22 +1161,23 @@ if(counts(b,1)){let seq=[1,2,10,3,5,4,16,8];seq=seq.slice(bi).concat(seq.slice(0
 if(t[4].every(x=>b.tech.has(x))&&b.min>=t[2]&&b.gas>=t[3]){b.min-=t[2];b.gas-=t[3];b.tech.add(tid);break}}}
 let bb=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;b.gas+=counts(b,4)*(bb?2.1:1.05)*be*dt;b.fuel-=dt;grav(b,dt);let bd=Math.hypot(b.x,b.y);if(bd<SUN_R+planetRadius(b))b.hp=0;else if(bd>6000)b.hp-=dt*100;
 if((counts(b,5)||counts(b,6))&&b.gas>0){b.gas=Math.max(0,b.gas-dt*.05*be);b.hp=Math.min(b.maxhp,b.hp+dt*6*be);b.mass=(b.mass||0)+dt*be*(counts(b,5)+counts(b,6)*2)/30;syncSlots(b)}
-if(b.hp<=0||b.fuel<=0){let nb=newPlanet(b.name,Math.atan2(me.y,me.x)+2.1+Math.random()*2,1600,true);nb.fuel=1800;Object.assign(b,nb)}
-b.score=400+b.min+b.gas*2+b.tech.size*60+countBuilt(b)*25;if(bd<260){let a=Math.atan2(b.y,b.x);b.vx+=-Math.sin(a)*dt*2;b.vy+=Math.cos(a)*dt*2}});
+if(b.hp<=0||b.fuel<=0){let sp=pickSpawn([me,...bots.filter(q=>q!==b)],(Math.random()*12)|0,Math.random()*6.283);let nb=newPlanet(b.name,sp.angle,sp.radius,true);nb.fuel=1800;Object.assign(b,nb)}
+b.score=400+b.min+b.gas*2+b.tech.size*60+countBuilt(b)*25;if(bd<SUN_R+240){let a=Math.atan2(b.y,b.x);b.vx+=-Math.sin(a)*dt*2;b.vy+=Math.cos(a)*dt*2}});
 remotes.forEach(p=>{verlet(p,dt);if(p.tx!==undefined){p.tx+=p.vx*dt;p.ty+=p.vy*dt;let k=Math.min(1,dt*2.5);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k}});
- allPlanets.length=0;allPlanets.push(me);for(let b of bots)allPlanets.push(b);for(let r of remotes)allPlanets.push(r);
+ allPlanets.length=0;if(!dead)allPlanets.push(me);for(let b of bots)allPlanets.push(b);for(let r of remotes)allPlanets.push(r);
  for(let p of allPlanets)p.hitCd=Math.max(0,(p.hitCd||0)-dt);for(let i=0;i<allPlanets.length;i++)for(let j=i+1;j<allPlanets.length;j++)collidePlanets(allPlanets[i],allPlanets[j],dt);
 asteroids.forEach(a=>{verlet(a,dt);a.seed+=a.rotV*dt;a.hitCd-=dt;
 let dx=a.x-me.x,dy=a.y-me.y,dd=Math.hypot(dx,dy);
 let mR=planetRadius(me);if(dd<a.r+mR&&dd>0){let nx=dx/dd,ny=dy/dd;a.x=me.x+nx*(a.r+mR+1);a.y=me.y+ny*(a.r+mR+1);
-let rvx=a.vx-me.vx,rvy=a.vy-me.vy,vn=rvx*nx+rvy*ny;if(vn<0){a.vx-=1.6*vn*nx;a.vy-=1.6*vn*ny}
-if(a.hitCd<=0){a.hitCd=1;let dmg=20+a.r*.7;damagePlanet(me,dmg,'asteroid',a.x,a.y);let broke=damageAsteroid(a,10+Math.abs(vn)*1.6);msg(broke?'Asteroid shattered on impact! -'+Math.round(dmg)+' hp · shards dropped':'Asteroid collision! -'+Math.round(dmg)+' hp · asteroid cracked')}}bots.forEach(b=>{let dx=a.x-b.x,dy=a.y-b.y,dd=Math.hypot(dx,dy),bR=planetRadius(b);if(dd<a.r+bR&&dd>0){let nx=dx/dd,ny=dy/dd;a.x=b.x+nx*(a.r+bR+1);a.y=b.y+ny*(a.r+bR+1);let vn=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(vn<0){a.vx-=1.6*vn*nx;a.vy-=1.6*vn*ny}if(a.hitCd<=0){a.hitCd=1;damagePlanet(b,20+a.r*.7,'asteroid',a.x,a.y);damageAsteroid(a,10+Math.abs(vn)*1.6)}}})});
+let rvx=a.vx-me.vx,rvy=a.vy-me.vy,vn=rvx*nx+rvy*ny;
+if(vn<0){let ma2=(a.r/25)*(a.r/25)*.35,mp=planetMass(me),jj=-(1+.45)*vn/(1/ma2+1/mp);a.vx+=jj/ma2*nx;a.vy+=jj/ma2*ny;me.vx-=jj/mp*nx;me.vy-=jj/mp*ny}
+if(a.hitCd<=0){a.hitCd=1;let imp=Math.abs(Math.min(0,vn)),dmg=imp>3?Math.min(70,6+a.r*.35+imp*imp*.05):0;if(dmg>0){damagePlanet(me,dmg,'asteroid',a.x,a.y);addShake(1.5+imp*.15)}let broke=damageAsteroid(a,8+imp*1.4);if(dmg>0)msg(broke?'Asteroid shattered on impact! -'+Math.round(dmg)+' hp · shards dropped':'Asteroid collision! -'+Math.round(dmg)+' hp · asteroid cracked')}}bots.forEach(b=>{let dx=a.x-b.x,dy=a.y-b.y,dd=Math.hypot(dx,dy),bR=planetRadius(b);if(dd<a.r+bR&&dd>0){let nx=dx/dd,ny=dy/dd;a.x=b.x+nx*(a.r+bR+1);a.y=b.y+ny*(a.r+bR+1);let vn=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(vn<0){let ma2=(a.r/25)*(a.r/25)*.35,mp=planetMass(b),jj=-(1+.45)*vn/(1/ma2+1/mp);a.vx+=jj/ma2*nx;a.vy+=jj/ma2*ny;b.vx-=jj/mp*nx;b.vy-=jj/mp*ny}if(a.hitCd<=0){a.hitCd=1;let imp=Math.abs(Math.min(0,vn));if(imp>3)damagePlanet(b,Math.min(70,6+a.r*.35+imp*imp*.05),'asteroid',a.x,a.y);damageAsteroid(a,8+imp*1.4)}}})});
 for(let i=0;i<asteroids.length;i++)for(let j=i+1;j<asteroids.length;j++){let a=asteroids[i],b=asteroids[j],dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r;
 if(Math.abs(dx)>rr||Math.abs(dy)>rr)continue;let dd=Math.hypot(dx,dy);if(dd>0&&dd<rr){let nx=dx/dd,ny=dy/dd,push=(rr-dd)/2;
 a.x-=nx*push;a.y-=ny*push;b.x+=nx*push;b.y+=ny*push;let vn=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
 if(vn<0){a.vx+=vn*nx;a.vy+=vn*ny;b.vx-=vn*nx;b.vy-=vn*ny;if(vn<-14){damageAsteroid(a,5);damageAsteroid(b,5)}}}}
 asteroids=asteroids.filter(a=>!a.dead);
-shards=shards.filter(s=>{grav(s,dt);s.life=(s.life??180)-dt;for(let pi=0;pi<1+bots.length;pi++){let p=pi===0?me:bots[pi-1];let dx=p.x-s.x,dy=p.y-s.y,d=Math.hypot(dx,dy)||1;if(counts(p,13)&&p.tech.has(4)&&d<460){let pull=dt*140*(1-d/460);s.vx+=dx/d*pull;s.vy+=dy/d*pull}else if(d<170){let pull=dt*46*(1-d/170);s.vx+=dx/d*pull;s.vy+=dy/d*pull}if(d<planetRadius(p)+48){if(s.kind==='min')p.min+=s.amt||8;else p.gas+=s.amt||6;if(p===me)msg('+'+(s.amt||8)+' '+(s.kind==='min'?'minerals':'gas'));return false}}return s.life>0&&Math.hypot(s.x,s.y)>180});
+shards=shards.filter(s=>{grav(s,dt);s.life=(s.life??180)-dt;for(let pi=0;pi<1+bots.length;pi++){let p=pi===0?me:bots[pi-1];let dx=p.x-s.x,dy=p.y-s.y,d=Math.hypot(dx,dy)||1;if(counts(p,13)&&p.tech.has(4)&&d<460){let pull=dt*140*(1-d/460);s.vx+=dx/d*pull;s.vy+=dy/d*pull}else if(d<170){let pull=dt*46*(1-d/170);s.vx+=dx/d*pull;s.vy+=dy/d*pull}if(d<planetRadius(p)+48){if(s.kind==='min')p.min+=s.amt||8;else p.gas+=s.amt||6;if(p===me)msg('+'+(s.amt||8)+' '+(s.kind==='min'?'minerals':'gas'));return false}}return s.life>0&&Math.hypot(s.x,s.y)>SUN_R});
 laserCd-=dt;laserBeam=null;
 if(counts(me,12)&&me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7)&&laserCd<=0){let cand=nearestTarget(620,true);
 if(cand&&eff>0){laserCd=.5/Math.max(eff,.05);laserBeam={x:cand.o.x,y:cand.o.y};if(cand.planet)sendDamage(cand.o,18,'laser',cand.o.x,cand.o.y);else damageAsteroid(cand.o,9)}}
@@ -1165,6 +1228,8 @@ satellites=satellites.filter(q=>{
  return q.life>0});
 if(upgradeFrom&&now>=upgradeEndAt){let from=BLDMAP[upgradeFrom],to=BLDMAP[UPGRADE[upgradeFrom]],n=0;me.slots=me.slots.map(id=>id===from[0]?(n++,to[0]):id);me.upgraded=me.upgraded||new Set();me.upgraded.add(from[0]);upgradeMsg=from[1]+' upgraded to '+to[1]+' ('+n+' building'+(n===1?'':'s')+')';if(!(panelMode==='research'&&panelTab==='upgrades'))msg(upgradeMsg);upgradeFrom=0;upgradeEndAt=0;upgradeProg=0;upgSlot=null;upgChosen=0;syncSlots(me);renderPanel()}
 if(researchId&&now>=researchEndAt){me.tech.add(researchId);msg(TECH.find(t=>t[0]===researchId)[1]+' complete');let rb=document.getElementById('resBtn');rb.classList.remove('shake');void rb.offsetWidth;rb.classList.add('shake');setTimeout(()=>rb.classList.remove('shake'),1800);researchId=0;researchEndAt=0;researchProg=1;lastResearchShown=Infinity;renderPanel()}
+for(let e of effects){e.t+=dt;if(!e.ring){e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=(1-dt*.7);e.vy*=(1-dt*.7)}}
+effects=effects.filter(e=>e.t<e.life);if(shakeT>0){shakeT-=dt;if(shakeT<=0)shakeAmp=0}
 netCd-=dt;if(netCd<=0){netCd=.25;syncNet()}}
 const hudEls={min:document.getElementById('min'),gas:document.getElementById('gas'),
 energy:document.getElementById('energy'),fuelBar:document.querySelector('#fuel i'),
@@ -1186,41 +1251,64 @@ if(now-fpsT>=500){fpsVal=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now;
   'ast='+asteroids.length+' shards='+shards.length+' longTasks='+__prof.longCount+' max='+__prof.longMax.toFixed(0)+'ms';
  __prof.bins=[0,0,0,0]}
 cam.z+=(cam.tz-cam.z)*(1-Math.exp(-frameDt*10));
-{let q=1/(cam.z*DPR);cam.x=Math.round(me.rx/q)*q;cam.y=Math.round(me.ry/q)*q} // centred camera quantized to device pixels: fractional transform phase made the atlas earth rim/patches shimmer every frame
-ctx.save();ctx.translate(W/2,H/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
+cam.x=me.rx;cam.y=me.ry;
+ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+let shx=0,shy=0;if(shakeAmp>0&&shakeT>0){let k=shakeAmp*(shakeT/.45)/cam.z;shx=Math.sin(now*.09)*k;shy=Math.cos(now*.113)*k*.8}
+ctx.save();ctx.translate(W/2,H/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x-shx,-cam.y-shy);
 {let bx0=Math.max(-3200,cam.x-W/2/cam.z),by0=Math.max(-3200,cam.y-H/2/cam.z),
  bx1=Math.min(3200,cam.x+W/2/cam.z),by1=Math.min(3200,cam.y+H/2/cam.z);
  if(bx1>bx0&&by1>by0)ctx.drawImage(beltCv,(bx0+3200)*1024/6400,(by0+3200)*1024/6400,(bx1-bx0)*1024/6400,(by1-by0)*1024/6400,bx0,by0,bx1-bx0,by1-by0)}
+{let ssun=SUN_R*2.3;ctx.drawImage(SUN_HI,-ssun/2,-ssun/2,ssun,ssun)}
 // fog vision circle
 let vr=vision(me);ctx.fillStyle='rgba(0,0,0,.52)';let vx0=me.rx-vr,vy0=me.ry-vr,ex0=cam.x-W/2/cam.z-80,ey0=cam.y-H/2/cam.z-80,ex1=cam.x+W/2/cam.z+80,ey1=cam.y+H/2/cam.z+80;
 ctx.beginPath();ctx.rect(ex0,ey0,ex1-ex0,ey1-ey0);ctx.arc(me.rx,me.ry,vr,0,Math.PI*2,true);ctx.fill('evenodd');ctx.drawImage(fogCv,vx0,vy0,vr*2,vr*2);
 ctx.beginPath();ctx.arc(me.rx,me.ry,vision(me),0,6.29);ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=2/cam.z;ctx.stroke();
-drawSpr('sun',0,0,SUN_R*2.14);
 // trajectory: decompile form (0x14050a240): forward-integrate current velocity
 // under inverse-square gravity in fixed small steps, stop at sun distance or far
 // escape, alpha fades with step. NO period horizon, NO swept-angle closure, NO
 // line back to the planet: a bound orbit closes naturally, an eccentric dive
 // ends in the sun, a prograde perihelion burn leaves the system. Ballistic only
 // (no thrust term): while thrusting, velocity changes and this recomputes.
-{let _tt=performance.now();let trajStale=(trajFrame++%4===0)||thrust.x||thrust.y||Math.hypot(me.vx-trajObj.vx,me.vy-trajObj.vy)>.05||trajN===0;
-if(trajStale){trajObj.x=me.rx;trajObj.y=me.ry;trajObj.vx=me.vx;trajObj.vy=me.vy;
-let x=me.rx,y=me.ry,vx=me.vx,vy=me.vy;
+{let _tt=performance.now();let trajStale=(trajFrame++%3===0)||thrust.x||thrust.y||Math.hypot(me.vx-trajObj.vx,me.vy-trajObj.vy)>.04||trajN===0;
+if(trajStale&&!dead){trajObj.x=me.rx;trajObj.y=me.ry;trajObj.vx=me.vx;trajObj.vy=me.vy;
+let x=me.rx,y=me.ry,vx=me.vx,vy=me.vy,x0=x,y0=y;
 trajN=0;trajDanger=false;trajClosed=false;
 trajPts[trajN++]=x;trajPts[trajN++]=y;
-let sunHit=SUN_R+planetRadius(me),tAcc=0;
-for(let i=0;i<900;i++){let r=Math.hypot(x,y)||1,v=Math.hypot(vx,vy)||1;
- // adaptive step: <=~16 world units of travel and a small fraction of the
- // local orbital timescale, so perihelion passage is resolved, not tunnelled
- let h=Math.min(.45,Math.max(.015,Math.min(16/v,.06*Math.sqrt(r*r*r/MU))));
+let sunHit=SUN_R+planetRadius(me),tAcc=0,swept=0,prevAng=Math.atan2(y,x),pathLen=0;
+let r0=Math.hypot(x,y)||1,period=2*Math.PI*Math.sqrt(r0*r0*r0/MU);
+let energy=.5*(vx*vx+vy*vy)-MU/r0,bound=energy<0;
+let tMax=bound?Math.min(period*1.03,420):200;
+for(let i=0;i<1600;i++){let r=Math.hypot(x,y)||1,v=Math.hypot(vx,vy)||1;
+ let h=Math.min(.5,Math.max(.012,Math.min(14/v,.05*Math.sqrt(r*r*r/MU))));
  let d2=x*x+y*y,d=Math.sqrt(d2)||1,kk=-MU/(d2*d),a1x=kk*x,a1y=kk*y;
+ let ox2=x,oy2=y;
  x+=vx*h+.5*a1x*h*h;y+=vy*h+.5*a1y*h*h;d2=x*x+y*y;d=Math.sqrt(d2)||1;kk=-MU/(d2*d);
- vx+=.5*(a1x+kk*x)*h;vy+=.5*(a1y+kk*y)*h;tAcc+=h;
+ vx+=.5*(a1x+kk*x)*h;vy+=.5*(a1y+kk*y)*h;tAcc+=h;pathLen+=Math.hypot(x-ox2,y-oy2);
+ let ang=Math.atan2(y,x),da=ang-prevAng;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;swept+=da;prevAng=ang;
  if(trajN<4094){trajPts[trajN++]=x;trajPts[trajN++]=y}
- if(d<sunHit){trajDanger=true;break} // dead end into the sun, irreversible
- if(d>6500)break; // ejected: leaves the system, path just ends fading
- if(tAcc>600)break}}
-{let ox=me.rx-trajObj.x,oy=me.ry-trajObj.y,pts=trajN/2,chunks=8;ctx.setLineDash([26/cam.z,12/cam.z]);ctx.lineWidth=4.5/cam.z;ctx.lineCap='butt';
-for(let c=0;c<chunks;c++){let i0=Math.floor(pts*c/chunks),i1=Math.floor(pts*(c+1)/chunks);if(i1<=i0)continue;ctx.beginPath();ctx.moveTo(trajPts[i0*2]+ox,trajPts[i0*2+1]+oy);for(let i=i0+1;i<i1;i++)ctx.lineTo(trajPts[i*2]+ox,trajPts[i*2+1]+oy);ctx.strokeStyle=trajDanger?`rgba(255,107,107,${.95-c*.09})`:`rgba(74,82,96,${.95-c*.09})`;ctx.stroke()}ctx.setLineDash([])}
+ if(d<sunHit){trajDanger=true;break}
+ if(d>6500)break;
+ if(bound&&Math.abs(swept)>=Math.PI*2*.985){trajClosed=true;break}
+ if(tAcc>=tMax)break;
+ if(bound&&tAcc>period*.55&&Math.hypot(x-x0,y-y0)<55){trajClosed=true;break}
+ if(pathLen>14000)break}}
+if(!dead){let ox=me.rx-trajObj.x,oy=me.ry-trajObj.y,pts=trajN/2,vrT=vision(me);
+ let dash=26/cam.z,gap=12/cam.z,acc2=0,total=0;
+ for(let i=1;i<pts;i++)total+=Math.hypot(trajPts[i*2]-trajPts[(i-1)*2],trajPts[i*2+1]-trajPts[(i-1)*2+1]);
+ ctx.lineWidth=4.5/cam.z;ctx.lineCap='butt';
+ for(let i=1;i<pts;i++){let ax=trajPts[(i-1)*2]+ox,ay=trajPts[(i-1)*2+1]+oy,bx=trajPts[i*2]+ox,by=trajPts[i*2+1]+oy;
+  let seg=Math.hypot(bx-ax,by-ay);if(seg<=0)continue;
+  let pos=acc2,remain=seg;
+  while(remain>0){let cyc=pos%(dash+gap),inDash=cyc<dash,step=Math.min(remain,inDash?dash-cyc:gap-(cyc-dash));
+   if(inDash&&step>0){let f0=(pos-acc2)/seg,f1=(pos-acc2+step)/seg,prog=total?pos/total:0;
+    let mx=ax+(bx-ax)*(f0+f1)/2,my=ay+(by-ay)*(f0+f1)/2;
+    let distMe=Math.hypot(mx-me.rx,my-me.ry);
+    let fogF=distMe<=vrT?1:Math.max(0,1-(distMe-vrT)/200); // least-leak inference: trajectory fades out at vision edge, not shown through fog
+    if(fogF>0.02){let alpha=(.92*(1-prog)+.10*prog)*fogF;
+    ctx.beginPath();ctx.moveTo(ax+(bx-ax)*f0,ay+(by-ay)*f0);ctx.lineTo(ax+(bx-ax)*f1,ay+(by-ay)*f1);
+    ctx.strokeStyle=trajDanger?`rgba(255,107,107,${alpha})`:`rgba(96,108,124,${alpha})`;ctx.stroke()}}
+   pos+=step;remain-=step}
+  acc2+=seg}}
 __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
 {let vr2=vision(me);for(let a of asteroids){let dx=a.rx-me.rx,dy=a.ry-me.ry;
  if(dx*dx+dy*dy>vr2*vr2)continue;drawSpr('ast'+(a.variant??0),a.rx,a.ry,a.r*2.5,a.seed)}}
@@ -1229,8 +1317,10 @@ for(let s of shards){if(Math.hypot(s.rx-me.rx,s.ry-me.ry)>vision(me))continue;
 bullets.forEach(b=>{ctx.beginPath();ctx.arc(b.rx,b.ry,4,0,6.29);ctx.fillStyle='#ffd83d';ctx.fill();ctx.lineWidth=1.5/cam.z;ctx.strokeStyle='#8a6a1a';ctx.stroke()});
 rockets.forEach(r=>drawSpr('rocketProj',r.rx,r.ry,44,r.head));
 if(laserBeam){ctx.beginPath();ctx.moveTo(me.rx,me.ry-40);ctx.lineTo(laserBeam.x,laserBeam.y);ctx.strokeStyle='rgba(255,60,60,.9)';ctx.lineWidth=5/cam.z;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1.8/cam.z;ctx.stroke()}
-if(mode==='solo'||(room&&hasNetSnap)){bots.forEach(b=>drawPlanet(b,false));remotes.forEach(p=>drawPlanet(p,false));drawPlanet(me,true)}
+if(mode==='solo'||(room&&hasNetSnap)){bots.forEach(b=>drawPlanet(b,false));remotes.forEach(p=>drawPlanet(p,false));if(!dead)drawPlanet(me,true)}
 for(let q of satellites)if(Math.hypot(q.rx-me.x,q.ry-me.y)<=vision(me))drawSpr('sat',q.rx,q.ry,46,q.ang+Math.PI/2);
+for(let e of effects){let f=e.t/e.life;if(e.ring){ctx.beginPath();ctx.arc(e.x,e.y,e.size*(0.4+f*2.6),0,6.29);ctx.strokeStyle=e.col;ctx.globalAlpha=.75*(1-f);ctx.lineWidth=Math.max(1.5,4*(1-f))/cam.z;ctx.stroke();ctx.globalAlpha=1}
+ else{ctx.beginPath();ctx.arc(e.x,e.y,Math.max(.8,e.size*(1-f*.6)),0,6.29);ctx.fillStyle=e.col;ctx.globalAlpha=1-f;ctx.fill();ctx.globalAlpha=1}}
 ctx.restore();
 // HUD monotonic timers anchored to end timestamps
 hudCd-=frameDt;if(hudCd>0)return;hudCd=.25;
