@@ -1,7 +1,7 @@
-const BUILD='2026-12-26-proto8-traj';
+const BUILD='2026-12-26-proto8-escape';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
-const MOMENTUM_INERTIA=4/3; // parity client: g magnitude unchanged, planet dv/dt=(gravity+thruster)/I=0.75x
+const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
 function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}
 function thrustAccel(x,y,count,mass){let r=Math.max(SUN_R+50,Math.hypot(x,y));
@@ -524,7 +524,7 @@ export class Room{
     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool*power)}
     else b.spool=Math.max(0,(b.spool||0)-.9*h)}
    let d=Math.hypot(b.x,b.y)||1,k=-gravG(d)/d,px0=b.x,py0=b.y;
-   b.vx+=(k*b.x+moveX)/MOMENTUM_INERTIA*h;b.vy+=(k*b.y+moveY)/MOMENTUM_INERTIA*h;b.x+=b.vx*h;b.y+=b.vy*h;
+   b.vx+=(k*b.x/MOMENTUM_INERTIA+moveX)*h;b.vy+=(k*b.y/MOMENTUM_INERTIA+moveY)*h; // gravity/I, thruster fullb.x+=b.vx*h;b.y+=b.vy*h;
    if(sunTouch(b,px0,py0))b.hp=0;else if(Math.hypot(b.x,b.y)>6000)b.hp-=100*h; // sun surface touch lethal post-move swept; far 100hp/s
    if(b.hp<=0||b.fuel<=0){let sp=spawnFor((Math.random()*12)|0,[...this.players.values(),...this.bots.filter(q=>q!==b)],Math.random()*6.283);Object.assign(b,freshBot(b.name,sp.angle,sp.radius))}
    b.score=scoreOf(b);
