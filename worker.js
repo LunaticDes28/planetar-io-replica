@@ -105,7 +105,7 @@ export class Room{
  // player (active or in the 120s restore window) is incremented
  // (Commander 1 -> Commander 2) instead of duplicated on the leaderboard.
  uniqueName(requested,selfId,now){
-  let base=String(requested||'Commander').trim().slice(0,32)||'Commander';
+  let base=String(requested||'Commander').replace(/[<>&"'\\]/g,'').trim().slice(0,32)||'Commander';
   let taken=new Set([...this.players.values()]
    .filter(v=>v.id!==selfId&&now-v.t<=RESTORE_MS).map(v=>v.name));
   if(!taken.has(base))return base;
@@ -124,7 +124,11 @@ export class Room{
  let spawn=null,restore=null,myEvents=[],replaced=false,stale=false,selfId=null;
  const active=()=>[...this.players.values()].filter(v=>now-v.t<=ACTIVE_MS);
  const hostId=()=>{let a=active().sort((x,y)=>x.spawnIndex-y.spawnIndex);return a.length?a[0].id:null};
+ if(this.respawns.size>64)for(let k of this.respawns.keys())if(!this.players.has(k))this.respawns.delete(k);
  if(req.method==='POST'){let p=await req.json();let id=String(p.id).slice(0,40);selfId=id;
+  if(p.leave){let ex=this.players.get(id);
+   if(ex&&ex.session===String(p.session||''))ex.t=Math.min(ex.t,now-ACTIVE_MS-1);
+  }else{
   let existing=this.players.get(id);
   let seq=+p.seq||0;
   // A newer page load (reload / second tab, same persistent playerId) replaces
@@ -157,7 +161,12 @@ export class Room{
      spawn=spawnFor(idx,others,rc*1.7);
      p.x=spawn.x;p.y=spawn.y;p.vx=spawn.vx;p.vy=spawn.vy;
     }
-    for(let ev of (p.events||[]).slice(0,20)){if(ev&&ev.target&&ev.target!==id)this.events.push({...ev,t:now})}
+    for(let ev of (p.events||[]).slice(0,20)){
+      if(ev&&ev.type==='damage'&&ev.target&&ev.target!==id)
+       this.events.push({id:String(ev.id||'').slice(0,64),type:'damage',
+        target:String(ev.target).slice(0,40),dmg:clamp(ev.dmg,0,120,0),
+        src:String(ev.src||'').slice(0,24),hx:clamp(ev.hx,-4000,4000,0),
+        hy:clamp(ev.hy,-4000,4000,0),from:id,t:now})}
     delete p.events;delete p.respawn;delete p.join;delete p.bots;delete p.nameDirty;
     p.id=id;p.t=now;p.spawnIndex=idx;p.session=String(p.session||'').slice(0,40);p.seq=seq;
     p.name=this.uniqueName(p.name,id,now);
@@ -174,7 +183,7 @@ export class Room{
     this.players.set(id,p);
    }
    myEvents=this.events.filter(e=>e.target===id);
-  }
+  }}
  }
  let players=active().map(v=>extrapolated(v,now));
  let self=selfId&&this.players.has(selfId)?extrapolated(this.players.get(selfId),now):null;
