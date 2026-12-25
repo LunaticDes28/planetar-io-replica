@@ -1,11 +1,14 @@
-const BUILD='2026-12-26-research-zones-proto4';
-const PROTO_VER=4,MIN_PROTO_VER=4; // proto4: SUN_R 525 + gravity profile g=174515/r^1.55 incompatible with proto3; old clients 426 reloadRequired, arena never killed
-const MAX_REAL=12,GRAV_A=174515,GRAV_P=1.55,SUN_R=525,ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380; // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
+const BUILD='2026-12-26-balance-gravity-bots-proto5';
+const PROTO_VER=5,MIN_PROTO_VER=5; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
+const MAX_REAL=12,SUN_R=525,MAX_SLOTS=12,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
+function gravG(r){r=Math.max(1,r);return 430/Math.pow(r,.7)+7*Math.exp(-Math.max(0,r-575)/420)}
+function circVel(r){return Math.sqrt(gravG(r)*r)}
+function thrustAccel(x,y,count){let r=Math.max(575,Math.hypot(x,y));return 7.2*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))} // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 // Spawn crowding design: controlled annulus, multiple radius lanes scaled by
 // population (not one narrow orbit), golden-angle candidate search maximising
 // minimum distance to existing planets/bots, sun/belt clearance, matched
-// circular velocity sqrt(g*r), g=GRAV_A/r^GRAV_P tangential; lanes >=1250-60=1190 periapsis >> SUN_R+margin.
+// circular velocity sqrt(g*r), g=gravG(r) tangential; lanes >=1250-60=1190 periapsis >> SUN_R+margin.
 function spawnLanes(count){return count<=4?[1500,1750,2000]:count<=8?[1350,1600,1850,2100]:[1250,1500,1750,2000,2250]}
 function spawnFor(index,others,seed=0){
  others=others||[];let lanes=spawnLanes(others.length+1),best=null;
@@ -17,7 +20,7 @@ function spawnFor(index,others,seed=0){
   if(!others.length)minD=9999;
   let beltPen=Math.max(0,350-Math.abs(r-BELT_R))*.5;
   let score=minD-beltPen;
-  let cand={index,angle:a,radius:r,x,y,vx:-Math.sin(a)*Math.sqrt(GRAV_A*Math.pow(r,1-GRAV_P)),vy:Math.cos(a)*Math.sqrt(GRAV_A*Math.pow(r,1-GRAV_P)),minSeparation:minD,score};
+  let cand={index,angle:a,radius:r,x,y,vx:-Math.sin(a)*circVel(r),vy:Math.cos(a)*circVel(r),minSeparation:minD,score};
   if(!best||score>best.score)best=cand;
   if(k>=lanes.length&&minD>=750&&beltPen===0)return cand; // tried every lane, well separated
  }
@@ -27,7 +30,8 @@ const clamp=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.max(a,Math.min(b,v))
 const countId=(slots,id)=>(slots||[]).filter(x=>x===id).length;
 const builtCount=slots=>(slots||[]).filter(Boolean).length;
 function scoreOf(p){return 400+(p.min||0)+(p.gas||0)*2+((p.tech||[]).length)*60+builtCount(p.slots)*25}
-function radiusOf(p){let cap=countId(p&&p.slots,6)?12:9;return 10*Math.min(cap,5+Math.max(0,(p&&p.mass)||0))}
+function slotLevel(mass){mass=Math.max(0,mass||0);let lvl=0;while(lvl<SLOT_MASS.length-1&&mass>=SLOT_MASS[lvl+1])lvl++;let cur=SLOT_MASS[lvl],next=SLOT_MASS[lvl+1];return{slots:5+lvl,frac:next===undefined?1:Math.max(0,Math.min(1,(mass-cur)/(next-cur)))}}
+function radiusOf(p){let l=slotLevel(p&&p.mass);return 10*Math.min(MAX_SLOTS,l.slots+(l.slots>=MAX_SLOTS?0:l.frac))}
 function energyEffOf(slots){
  // USER OVERRIDE: Wind Turbine +50/s (vanilla decompile +75/s).
  const cap=countId(slots,7)*50+countId(slots,8)*100+countId(slots,9)*125+countId(slots,16)*20;
@@ -39,7 +43,7 @@ function energyEffOf(slots){
 function publicPlayer(v){
  return{id:v.id,name:v.name,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
   hp:v.hp,slots:v.slots,bldHp:v.bldHp,min:v.min,gas:v.gas,tech:v.tech,upg:v.upg||[],mass:v.mass,
-  fuel:v.fuel,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,score:scoreOf(v)};
+  fuel:v.fuel,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0},score:scoreOf(v)};
 }
 function extrapolated(v,now){
  let age=Math.min(IDLE_MS/1000,Math.max(0,(now-v.t)/1000));
@@ -47,7 +51,7 @@ function extrapolated(v,now){
  if(age<.05){pub.age=age;return pub}
  let x=v.x,y=v.y,vx=v.vx,vy=v.vy,steps=Math.min(7200,Math.ceil(age/.25)),h=age/steps;
  let hp=v.hp||0,dead=hp<=0,aliveAge=0,sunHit=SUN_R+radiusOf(v);
- for(let i=0;i<steps;i++){let d=Math.hypot(x,y)||1,k=-GRAV_A/Math.pow(d,GRAV_P+1);
+ for(let i=0;i<steps;i++){let d=Math.hypot(x,y)||1,k=-gravG(d)/d;
   vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h;aliveAge=(i+1)*h;
   if(d<sunHit){hp=0;dead=true;break} // idle planet drifting into sun dies, no pass-through
   if(d>6000){hp=Math.max(0,hp-100*h);if(hp<=0){dead=true;break}}}
@@ -61,7 +65,7 @@ function extrapolated(v,now){
  if(!dead&&(countId(v.slots,5)||countId(v.slots,6))&&out.gas>0){
   out.hp=Math.min(1000,out.hp+ea*6*eff); // converter heal, never resurrects dead
   out.mass=(v.mass||0)+ea*eff*(countId(v.slots,5)+countId(v.slots,6)*2)/30;
-  let cap=countId(v.slots,6)?12:9,target=Math.min(cap,5+Math.floor(out.mass||0));
+  let target=slotLevel(out.mass).slots;
   out.slots=[...(v.slots||[])];out.bldHp=[...(v.bldHp||[])];
   while(out.slots.length<target){out.slots.push(0);out.bldHp.push(100)}}
  out.score=scoreOf(out);
@@ -70,7 +74,7 @@ function extrapolated(v,now){
  if(out.upgLeft!==undefined)out.upgLeft=Math.max(0,out.upgLeft-age);
  return out;
 }
-function cleanSlots(v){return Array.isArray(v)?v.slice(0,12).map(x=>{x=+x|0;return x>=0&&x<=20?x:0}):Array(5).fill(0)}
+function cleanSlots(v){return Array.isArray(v)?v.slice(0,MAX_SLOTS).map(x=>{x=+x|0;return x>=0&&x<=20?x:0}):Array(5).fill(0)}
 function cleanTech(v){return Array.isArray(v)?[...new Set(v.map(x=>+x|0).filter(x=>x>=1&&x<=16))].slice(0,16):[]}
 function isDefaultName(n){return /^Commander(\s+\d+)?$/i.test(cleanName(n))}
 function cleanName(v){return String(v||'Commander').replace(/[<>&"'\\]/g,'').trim().slice(0,32)||'Commander'}
@@ -81,7 +85,7 @@ function stateFromPayload(p){
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
   mass:clamp(p.mass,0,20,0),fuel:clamp(p.fuel,0,3600,1800),
   research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10].includes(p.upgFrom|0)?p.upgFrom|0:0,upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
-  slots,bldHp:Array.isArray(p.bldHp)?p.bldHp.slice(0,12).map(v=>clamp(v,0,100,100)):slots.map(()=>100)};
+  slots:slots.slice(0,MAX_SLOTS),bldHp:(Array.isArray(p.bldHp)?p.bldHp.slice(0,MAX_SLOTS).map(v=>clamp(v,0,100,100)):slots.map(()=>100)),respawnProg:{spent:clamp(p.respawnProg&&p.respawnProg.spent,0,9,0)|0,milestones:clamp(p.respawnProg&&p.respawnProg.milestones,0,511,0)|0,pendingMass:clamp(p.respawnProg&&p.respawnProg.pendingMass,0,7,0)}};
 }
 function b64url(bytes){let s='';for(let b of bytes)s+=String.fromCharCode(b);
  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -98,12 +102,16 @@ function constEq(a,b){a=String(a||'');b=String(b||'');let d=a.length^b.length;
 const BOT_NAMES=["Orbitalis","Kite","Drifter","Vesper","Comet","Nebula","Zenith","Aurora","Pulsar","Quasar","Eclipse","Solstice","Perihelion","Aphelion","Umbra","Corona","Meteor","Aster","Lyra","Vega","Orion","Cygnus","Kepler","Halley"];
 function pickBotDefs(){let p=[...BOT_NAMES];for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,3).map((nm,i)=>[nm,[2.2,3.8,5.4][i],[1750,1400,2000][i]])}
 const BLD_COST={1:[50,0,0],2:[50,0,0],4:[75,0,2],5:[75,0,1],7:[25,0,0],10:[125,0,3],17:[250,0,10]};
+const UPGRADE={2:3,5:6,7:8,8:9,10:11},UPGRADE_COST={2:[450,375],5:[1350,250],7:[450,0],8:[675,0],10:[1575,125]}; // 9x mineral/2.5x gas
 const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50,[2]],16:[50,50,[2]],8:[100,50,[5]],10:[125,50,[1]]};
+
+function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
+function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
 function freshBot(name,a,r){
  let x=Math.cos(a)*r,y=Math.sin(a)*r;
- return{name,x,y,vx:-Math.sin(a)*Math.sqrt(GRAV_A*Math.pow(r,1-GRAV_P)),vy:Math.cos(a)*Math.sqrt(GRAV_A*Math.pow(r,1-GRAV_P)),
+ return{name,x,y,vx:-Math.sin(a)*circVel(r),vy:Math.cos(a)*circVel(r),
   hp:1000,slots:Array(5).fill(0),bldHp:Array(5).fill(100),min:130,gas:25,
-  tech:[],mass:0,rot:Math.random()*6,fuel:1800,score:580};
+  tech:[],upg:[],mass:0,rot:Math.random()*6,fuel:1800,score:580,stance:'truce',fireCd:0,burst:0};
 }
 function freshBots(){let names=pickBotDefs().map(d=>d[0]),placed=[];
  return names.map((nm,i)=>{let sp=spawnFor(i,placed,i*2.1+1.3);let b=freshBot(nm,sp.angle,sp.radius);placed.push(b);return b})}
@@ -308,29 +316,56 @@ export class Room{
   if(dt<0.01)return;
   this.botsT=now;this.dirtyBots=true;
   let steps=Math.min(480,Math.ceil(dt/.25)),h=dt/steps;
+  let humans=[...this.players.values()].filter(v=>!v.leftAt&&v.hp>0).map(v=>extrapolated(v,now));
   for(let s=0;s<steps;s++)for(let b of this.bots){
    let eff=energyEffOf(b.slots);
    b.rot=(b.rot||0)+h*.122;
    b.min+=(1+(countId(b.slots,2)*2.8+countId(b.slots,3)*7.5)*eff)*h;
    let empty=b.slots.indexOf(0);
-   if(empty>=0){let order=[7,2,1,7,5,4,2,7,10,17];
+   if(empty>=0){let order=[7,2,1,7,10,5,4,2,7,10,17];
     let want=order[Math.min(builtCount(b.slots),order.length-1)],wb=BLD_COST[want];
-    if(wb&&(!wb[2]||b.tech.includes(wb[2]))&&b.min>=wb[0]&&b.gas>=wb[1]){
+    if(wb&&(!wb[2]||b.tech.includes(wb[2]))&&b.min>=wb[0]+60&&b.gas>=wb[1]){
      b.min-=wb[0];b.gas-=wb[1];b.slots[empty]=want}}
-   if(countId(b.slots,1)){for(let tid of[1,2,10,3,5,4,16,8]){
+   if(countId(b.slots,1)){for(let tid of[1,3,2,10,5,4,16,8]){
     if(b.tech.includes(tid))continue;let t=TECH_COST[tid];if(!t)continue;
-    if(t[2].every(x=>b.tech.includes(x))&&b.min>=t[0]&&b.gas>=t[1]){
+    if(t[2].every(x=>b.tech.includes(x))&&b.min>=t[0]+80&&b.gas>=t[1]){
      b.min-=t[0];b.gas-=t[1];b.tech.push(tid);break}}}
    let belt=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;
    b.gas+=countId(b.slots,4)*(belt?2.1:1.05)*eff*h;
    if((countId(b.slots,5)||countId(b.slots,6))&&b.gas>0){
     b.gas=Math.max(0,b.gas-h*.05*eff);b.hp=Math.min(1000,b.hp+h*6*eff);
     b.mass=(b.mass||0)+h*eff*(countId(b.slots,5)+countId(b.slots,6)*2)/30;
-    let cap=countId(b.slots,6)?12:9,target=Math.min(cap,5+Math.floor(b.mass||0));
+    let target=slotLevel(b.mass).slots;
     while(b.slots.length<target){b.slots.push(0);b.bldHp.push(100)}}
+   // Bot upgrades: same 9x/2.5x costs, reserve kept, 40s job converts all placed.
+   b.upg=b.upg||[];
+   if(b.upgFrom){b.upgLeft=(b.upgLeft||0)-h*Math.max(.15,eff);if(b.upgLeft<=0){let from=b.upgFrom;b.slots=b.slots.map(id=>id===from?UPGRADE[from]:id);if(!b.upg.includes(from))b.upg.push(from);b.upgFrom=0}}
+   else for(let from of[7,2,10,5,8]){if(!countId(b.slots,from)||b.upg.includes(from))continue;let c=UPGRADE_COST[from];if(b.min>=c[0]+220&&b.gas>=c[1]+30){b.min-=c[0];b.gas-=c[1];b.upgFrom=from;b.upgLeft=40;break}}
    b.fuel-=h;
-   let d=Math.hypot(b.x,b.y)||1,k=-GRAV_A/Math.pow(d,GRAV_P+1);
-   b.vx+=k*b.x*h;b.vy+=k*b.y*h;b.x+=b.vx*h;b.y+=b.vy*h;
+   // Battle AI: fight/truce/flee by strength, health, range, energy, sun LOS.
+   let tur=countId(b.slots,10)+countId(b.slots,11)*2+countId(b.slots,12)*2;
+   b.fireCd=(b.fireCd||0)-h;
+   let cand=null,bd=1e18;
+   for(let p of[...humans,...this.bots.filter(q=>q!==b)]){if(!p||p.hp<=0)continue;let dd=Math.hypot(p.x-b.x,p.y-b.y);if(dd<760&&dd<bd&&!sunOccludes(b.x,b.y,p.x,p.y)){bd=dd;cand=p}}
+   let moveX=0,moveY=0;
+   if(cand){let mine=planetStrength(b),theirs=planetStrength(cand),aggr=.85+((b.name.charCodeAt(0)+b.name.length*7)%40)/100;
+    let fight=tur>0&&eff>.3&&bd<620&&(mine*aggr>=theirs*.82||bd<300)&&(b.hp>360||mine>theirs*1.25);
+    if(b.hp<300&&mine<theirs*1.1)fight=false;
+    b.stance=fight?'fight':(bd<520?'flee':'truce');b.targetName=cand.name;
+    let dx=cand.x-b.x,dy=cand.y-b.y,dd=Math.hypot(dx,dy)||1,ux=dx/dd,uy=dy/dd;
+    if(fight&&b.fireCd<=0){let burst=b.burst||0;b.fireCd=(burst>=3?1.4:.62)/(tur*Math.max(.35,eff));b.burst=burst>=3?0:burst+1;
+     let tof=dd/340,tx=cand.x+(cand.vx||0)*tof,ty=cand.y+(cand.vy||0)*tof; // aim lead
+     b.shotAt=now;b.shotTx=tx;b.shotTy=ty;
+     let hitP=Math.max(.25,Math.min(.92,.88-dd/1800-Math.hypot(cand.vx-b.vx,cand.vy-b.vy)/900));
+     if(Math.random()<hitP){let dmg=countId(b.slots,11)?18:22;
+      if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src:'bullet',hx:tx,hy:ty,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
+      else cand.hp=Math.max(0,cand.hp-dmg)}}
+    if(countId(b.slots,17)&&b.min>0){let want=null;
+     if(b.stance==='flee')want=[-ux,-uy];else if(fight){let radial=dd>500?1:dd<360?-1:0;want=[ux*radial-uy*.55,uy*radial+ux*.55]}else if(dd<650)want=[-ux*.6-uy*.4,-uy*.6+ux*.4];
+     if(want){let wl=Math.hypot(want[0],want[1])||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17))*.72;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.min=Math.max(0,b.min-h*2.5)}}}
+   else b.stance='truce';
+   let d=Math.hypot(b.x,b.y)||1,k=-gravG(d)/d;
+   b.vx+=(k*b.x+moveX)*h;b.vy+=(k*b.y+moveY)*h;b.x+=b.vx*h;b.y+=b.vy*h;
    if(d<SUN_R+radiusOf(b))b.hp=0;else if(d>6000)b.hp-=100*h; // sun lethal; far 100hp/s (vanilla decompile dist>30000, compressed 6000)
    if(b.hp<=0||b.fuel<=0){let sp=spawnFor((Math.random()*12)|0,[...this.players.values(),...this.bots.filter(q=>q!==b)],Math.random()*6.283);Object.assign(b,freshBot(b.name,sp.angle,sp.radius))}
    b.score=scoreOf(b);
@@ -633,6 +668,7 @@ export class Room{
     if(p.respawn)this.log('respawn',{id,seq,activeN:this.active(now).length});
    }
    let oldName=existing.name;
+   if(existing.respawnProg&&st.respawnProg){st.respawnProg.spent=Math.max(existing.respawnProg.spent||0,st.respawnProg.spent||0);st.respawnProg.milestones=(existing.respawnProg.milestones||0)|(st.respawnProg.milestones||0)} // anti-farming: spent/milestones monotonic server-side
    Object.assign(existing,st,{id,t:now,session,seq,spawnIndex:idx,leftAt:0,closedSession:''});
    existing.name=this.uniqueName(p.name||existing.name,id,now);
    if(!isNew&&p.join&&oldName&&existing.name!==oldName)
