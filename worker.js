@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-perf-traj-chunks-proto3';
+const BUILD='2026-12-26-vector-disc-proto3';
 const PROTO_VER=3,MIN_PROTO_VER=3; // proto3: SUN_R 140->350, collision impulse/damage, thrust distance scaling are incompatible with proto2 clients; old clients get 426 reloadRequired (soft pill/safe-moment for same-proto builds, arena never killed)
 const MAX_REAL=12,MU=5184000,SUN_R=350,ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380; // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
