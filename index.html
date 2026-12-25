@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-bg-heartbeat">
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-rejoin-restore">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
 <style>
 :root{--safe-top:86px;--safe-left:16px;--safe-right:204px;--safe-bottom:118px}
@@ -87,7 +87,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:6px;border:3px solid #454c5
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-25-bg-heartbeat';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-25-rejoin-restore';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',rs);rs();
 const MU=1152000,SUN_R=70,PLANET_R=35,BELT_R=1650,BELT_W=260; // sun=2x planet, spawn orbit 850-1250=24-36x planet, belt outside
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/3800,1024/3800);
@@ -278,7 +278,8 @@ const BLD=[
 [1,"Research Lab","Tech",50,0,-30,0,"◍"],[2,"Extractor","Resources",50,0,-30,0,"⛏"],[3,"Ultra Extractor","Resources",50,150,-90,-1,"⛏"],[4,"Gas Condenser","Resources",75,0,-40,2,"♨"],[5,"Mass Converter","Resources",75,0,-50,1,"♻"],[6,"Quantum Mass Converter","Resources",150,100,-100,-1,"⚛"],[7,"Wind Turbine","Energy",25,0,50,0,"✦"],[8,"Super Wind Turbine","Energy",50,0,100,-1,"✦"],[9,"Ultra Wind Turbine","Energy",75,0,125,-1,"✦"],[10,"Kinetic Turret","Combat",125,0,-10,3,"⌖"],[11,"Machine Gun","Combat",175,50,-20,-1,"⌖"],[12,"Laser Turret","Combat",200,75,-20,7,"☀"],[13,"Magnet","Tech",100,50,-20,4,"🧲"],[14,"Battery","Energy",100,50,0,5,"▭"],[15,"Observatory","Tech",100,50,-40,6,"◎"],[16,"Solar Panel","Energy",250,0,20,8,"▦"],[17,"Thruster","Tech",250,0,-20,10,"▲"],[18,"Collector","Resources",250,0,-100,16,"◉"],[19,"Satellite Launcher","Combat",200,200,0,9,"✧"],[20,"Rocket Launcher","Combat",200,200,0,11,"➤"]];
 const UPGRADE={2:3,5:6,7:8,8:9,10:11}; // vanilla: upgrade replaces placed building in its slot; ultra tiers never in Build
 let dragBld=null;let me, bots=[], asteroids=[], shards=[], bullets=[], remotes=[], cam={x:0,y:0,z:1.05,tz:1.05}, keys={}, mouse={x:0,y:0,down:false}, selBuild=null, selSlot=null, cat="Resources", panelMode=null, panelTab='research', upgSlot=null, thrust={x:0,y:0}, start=performance.now();
-let rockets=[],rocketCd=0;const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let trajN=0,trajDanger=false,trajClosed=false;const CLIENT_ID=(()=>{let id=sessionStorage.getItem('planetarClientId');if(!id){id='p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);sessionStorage.setItem('planetarClientId',id)}return id})();const MAX_REAL=12;let fuelEndAt=0, researchEndAt=0, researchId=0, lastFuelShown=Infinity, lastResearchShown=Infinity;
+let rockets=[],rocketCd=0;const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let trajN=0,trajDanger=false,trajClosed=false;let CLIENT_ID='';const SESSION_ID='s'+Math.random().toString(36).slice(2,10)+Date.now().toString(36); // per page load; server replaces old session on rejoin
+function playerIdFor(key){try{let k='planetarPlayerId:'+key,id=localStorage.getItem(k);if(!id){id='p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem(k,id)}return id}catch(e){return 'p'+SESSION_ID.slice(1)}} // persistent per room/arena: reload rejoins same player, no duplicateconst MAX_REAL=12;let fuelEndAt=0, researchEndAt=0, researchId=0, lastFuelShown=Infinity, lastResearchShown=Infinity;
 function spawn(a,r){let x=Math.cos(a)*r,y=Math.sin(a)*r;return{x,y,px:x,py:y,rx:x,ry:y,vx:-Math.sin(a)*Math.sqrt(MU/r),vy:Math.cos(a)*Math.sqrt(MU/r)}}
 function newPlanet(name,a,r,bot){let p=spawn(a,r);return{name,...p,hp:1000,maxhp:1000,bldHp:Array(5).fill(100),hitCd:0,min:130,gas:25,energy:0,mass:0,batteryCharge:0,slots:Array(5).fill(0),tech:new Set(),bot:!!bot,score:400+Math.random()*100|0,rot:Math.random()*6}}
 function reset(){me=newPlanet(document.getElementById('name').value||"Commander 1",Math.random()*6.283,850+Math.random()*400,false); // vanilla: no starting buildings, 5 empty slots
@@ -312,7 +313,7 @@ function dropPlan(r){let n=Math.max(3,Math.min(10,Math.round(r/9)));return Array
 function spawnDrops(a,frac=1){let plan=dropPlan(a.r),n=Math.max(1,Math.round(plan.length*frac));for(let i=0;i<n;i++){let d=plan[i],ang=Math.random()*6.28,sp=12+Math.random()*28;shards.push({x:a.x,y:a.y,px:a.x,py:a.y,rx:a.x,ry:a.y,vx:a.vx+Math.cos(ang)*sp,vy:a.vy+Math.sin(ang)*sp,kind:d.kind,amt:d.amt,life:120})}}
 function damageAsteroid(a,dmg){if(a.dead)return true;a.r-=dmg;if(a.r<14){a.dead=true;spawnDrops(a,1);return true}if(Math.random()<.45)spawnDrops(a,.25);return false}
 function recoil(p,ang,dv){p.vx-=Math.cos(ang)*dv;p.vy-=Math.sin(ang)*dv}
-let pendingEvents=[],seenEvents=new Set(),spawnApplied=false,needRespawnSpawn=false;
+let pendingEvents=[],seenEvents=new Set(),spawnApplied=false,needRespawnSpawn=false,needJoin=false,isHost=true,mySpawnIndex=null,syncInFlight=false;
 function damagePlanet(p,dmg,src,hx,hy){if(!p||p.hp<=0)return 0;let shield=(p.tech&&p.tech.has&&p.tech.has(12))?.5:1;dmg*=shield;let dealt=dmg;
  if(p.slots&&hx!==undefined){let ang=Math.atan2(hy-p.y,hx-p.x)-(p.rot||0);let nn=p.slots.length,slot=((Math.round((ang+Math.PI/2)/(6.283/nn))%nn)+nn)%nn;let id=p.slots[slot];
   if(id){p.bldHp=p.bldHp||Array(p.slots.length).fill(100);let absorbed=Math.min(p.bldHp[slot],dmg);p.bldHp[slot]-=absorbed;dmg-=absorbed;
@@ -453,7 +454,7 @@ function cleanRoom(v){return (v||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').sl
 function roomLink(){let u=new URL(location.href);if(room&&room!=='ARENA')u.searchParams.set('room',room);else u.searchParams.delete('room');return u.toString()}
 function showRoom(){document.getElementById('roomCode').textContent=room==='ARENA'?'Public arena':room?'Room: '+room:mode==='solo'?'Singleplayer':'Menu';
  document.getElementById('room').value=room&&room!=='ARENA'?room:'';history.replaceState(null,'',roomLink())}
-function setRoom(code){room=cleanRoom(code)||Math.random().toString(36).slice(2,7).toUpperCase();remotes=[];spawnApplied=false;needRespawnSpawn=false;showRoom();
+function setRoom(code){room=cleanRoom(code)||Math.random().toString(36).slice(2,7).toUpperCase();CLIENT_ID=playerIdFor(room);remotes=[];spawnApplied=false;needRespawnSpawn=false;needJoin=true;isHost=false;mySpawnIndex=null;showRoom();
  msg(room==='ARENA'?'Public arena':'Room '+room);syncNet(true)}
 function ensureBots(){if(!bots.length)bots=[newPlanet('Orbitalis',2.2,1050,true),newPlanet('Kite',3.8,850,true),newPlanet('Drifter',5.4,1250,true)]}
 function applyName(){let n=document.getElementById('name').value.trim()||'Commander 1';me.name=n;try{localStorage.setItem('planetarName',n)}catch(e){}}
@@ -474,10 +475,17 @@ addEventListener('keydown',e=>{if(e.key==='m'&&!/INPUT|TEXTAREA/.test(document.a
 try{let savedName=localStorage.getItem('planetarName');if(savedName)document.getElementById('name').value=savedName}catch(e){}
 {let q=cleanRoom(new URLSearchParams(location.search).get('room'));
  if(q&&q!=='ARENA')startMode('room',q);else showRoom()}
-async function syncNet(force){if(!room||!API.startsWith('http'))return;try{let r=await fetch(API+(room==='ARENA'?'/arena':'/room/'+room),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:CLIENT_ID,name:me.name,x:me.x,y:me.y,vx:me.vx,vy:me.vy,hp:me.hp,slots:me.slots,bldHp:me.bldHp,score:me.score,events:pendingEvents.slice(0,20),respawn:needRespawnSpawn})});let j=await r.json();pendingEvents.splice(0,Math.min(20,pendingEvents.length));let old={};remotes.forEach(p=>old[p.id]=p);if(j.full){msg((room==='ARENA'?'Arena':'Room')+' full ('+MAX_REAL+' players)');room='';mode='solo';remotes=[];ensureBots();showRoom();return}
- if(j.spawn&&(!spawnApplied||needRespawnSpawn)){let sp=j.spawn;me.x=me.px=me.rx=sp.x;me.y=me.py=me.ry=sp.y;me.vx=sp.vx;me.vy=sp.vy;cam.x=me.x;cam.y=me.y;spawnApplied=true;needRespawnSpawn=false;msg('Spawn slot '+(sp.index+1)+' · separated orbit')}
- (j.events||[]).forEach(ev=>{if(seenEvents.has(ev.id))return;seenEvents.add(ev.id);if(ev.type==='damage')damagePlanet(me,ev.dmg,ev.src,ev.hx,ev.hy)});remotes=(j.players||[]).filter(p=>p.id!==CLIENT_ID).map(p=>{let o=old[p.id];
-return{...p,maxhp:1000,tech:new Set(),hitCd:o?o.hitCd||0:0,px:o?(o.rx??o.x):p.x,py:o?(o.ry??o.y):p.y,x:o?o.x:p.x,y:o?o.y:p.y,tx:p.x,ty:p.y}});document.getElementById('net').textContent='online '+(room==='ARENA'?'public arena':room)+' · '+(remotes.length+1)+' real players'+(bots.length?' + '+bots.length+' bots':'')}catch(e){document.getElementById('net').textContent='offline (solo+bots)'}}
+async function syncNet(force){if(!room||!API.startsWith('http')||syncInFlight)return;syncInFlight=true;try{let payload={id:CLIENT_ID,session:SESSION_ID,join:needJoin,name:me.name,x:me.x,y:me.y,vx:me.vx,vy:me.vy,hp:me.hp,slots:me.slots,bldHp:me.bldHp,score:me.score,min:me.min,gas:me.gas,tech:[...me.tech],mass:me.mass||0,fuel:Math.max(0,(fuelEndAt-performance.now())/1000),research:researchId,researchLeft:researchId?Math.max(0,(researchEndAt-performance.now())/1000):0,events:pendingEvents.slice(0,20),respawn:needRespawnSpawn};if(isHost)payload.bots=bots.map(b=>({name:b.name,x:b.x,y:b.y,vx:b.vx,vy:b.vy,hp:b.hp,slots:b.slots,bldHp:b.bldHp,score:b.score,min:b.min,gas:b.gas,tech:[...b.tech],mass:b.mass||0,rot:b.rot||0}));
+let r=await fetch(API+(room==='ARENA'?'/arena':'/room/'+room),{method:'POST',headers:{'content-type':'application/json'},keepalive:true,body:JSON.stringify(payload)});let j=await r.json();pendingEvents.splice(0,Math.min(20,pendingEvents.length));let old={};remotes.forEach(p=>old[p.id]=p);
+if(j.replaced){needJoin=false;msg('This planet was opened in another tab — this tab disconnected');room='';mode='solo';remotes=[];ensureBots();showRoom();return}
+if(j.full){msg((room==='ARENA'?'Arena':'Room')+' full ('+MAX_REAL+' players)');room='';mode='solo';remotes=[];ensureBots();showRoom();return}
+needJoin=false;isHost=(j.hostId===CLIENT_ID);
+if(j.restore&&!spawnApplied){let q=j.restore;me.x=me.px=me.rx=q.x;me.y=me.py=me.ry=q.y;me.vx=q.vx;me.vy=q.vy;cam.x=me.x;cam.y=me.y;me.hp=q.hp;me.slots=q.slots;me.bldHp=q.bldHp;me.score=q.score;if(q.min!==undefined)me.min=q.min;if(q.gas!==undefined)me.gas=q.gas;if(q.tech)me.tech=new Set(q.tech);me.mass=q.mass||0;syncSlots(me);if(q.fuel!==undefined&&q.fuel!==null){fuelEndAt=performance.now()+q.fuel*1000;lastFuelShown=Infinity}if(q.research){researchId=q.research;researchEndAt=performance.now()+(q.researchLeft||0)*1000;lastResearchShown=Infinity}mySpawnIndex=q.index;spawnApplied=true;msg('Rejoined slot '+(q.index+1)+' — planet restored');renderPanel()}
+else if(j.spawn&&(!spawnApplied||needRespawnSpawn)){let sp=j.spawn;me.x=me.px=me.rx=sp.x;me.y=me.py=me.ry=sp.y;me.vx=sp.vx;me.vy=sp.vy;cam.x=me.x;cam.y=me.y;mySpawnIndex=sp.index;spawnApplied=true;needRespawnSpawn=false;msg('Spawn slot '+(sp.index+1)+' · separated orbit')}
+if(j.bots&&!isHost){bots=j.bots.map(q=>{let b=bots.find(x=>x.name===q.name)||newPlanet(q.name,0,1000,true);let px=b.rx??q.x,py=b.ry??q.y;Object.assign(b,q);b.maxhp=1000;b.bot=true;b.tech=new Set(q.tech||[]);b.fuel=1800;b.px=px;b.py=py;b.rx=b.rx??q.x;b.ry=b.ry??q.y;b.hitCd=b.hitCd||0;return b})}
+(j.events||[]).forEach(ev=>{if(seenEvents.has(ev.id))return;seenEvents.add(ev.id);if(ev.type==='damage')damagePlanet(me,ev.dmg,ev.src,ev.hx,ev.hy)});
+let seenIds=new Set();remotes=(j.players||[]).filter(p=>p.id!==CLIENT_ID&&!seenIds.has(p.id)&&seenIds.add(p.id)).map(p=>{let o=old[p.id];
+return{...p,maxhp:1000,tech:new Set(p.tech||[]),hitCd:o?o.hitCd||0:0,px:o?(o.rx??o.x):p.x,py:o?(o.ry??o.y):p.y,x:o?o.x:p.x,y:o?o.y:p.y,tx:p.x,ty:p.y}});document.getElementById('net').textContent='online '+(room==='ARENA'?'public arena':room)+' · '+(remotes.length+1)+' real players'+(bots.length?' + '+bots.length+' bots':'')}catch(e){document.getElementById('net').textContent='offline (solo+bots)'}finally{syncInFlight=false}}
 let __profOn=new URLSearchParams(location.search).has('debug');addEventListener('keydown',e=>{if(e.key==='`'||e.key==='F9'){__profOn=!__profOn;document.getElementById('prof').style.display=__profOn?'block':'none';document.getElementById('fps').style.display=__profOn?'block':'none'}});if(__profOn){document.getElementById('prof').style.display='block'}else{document.getElementById('fps').style.display='none'}
 const __prof={lastRaf:0,gap:16.7,bins:[0,0,0,0],phys:0,draw:0,traj:0,longCount:0,longMax:0};
 if(typeof PerformanceObserver!=='undefined'){try{new PerformanceObserver(l=>{for(let e of l.getEntries()){__prof.longCount++;if(e.duration>__prof.longMax)__prof.longMax=e.duration}}).observe({type:'longtask',buffered:false})}catch(e){}}
@@ -516,7 +524,7 @@ if(researchId&&eff<1)researchEndAt+=dt*1000*(1-Math.max(0,eff)); // eff=0 pauses
 me.score=400+me.min+me.gas*2+me.tech.size*60+countBuilt(me)*25;
 let tax=0,tay=0;if((thrust.x||thrust.y)&&me.min>0){tax=thrust.x*4.5;tay=thrust.y*4.5;me.min=Math.max(0,me.min-dt*2)}
 let d=verlet(me,dt,tax,tay);if(d<SUN_R+PLANET_R){me.hp-=dt*120;msg('Too close to sun!')}if(me.hp<=0||now>fuelEndAt){msg(now>fuelEndAt?'Out of fuel — respawn':'Planet destroyed — respawn');let n=me.name;reset();me.name=n;if(room){spawnApplied=false;needRespawnSpawn=true;syncNet(true)}}
-bots.forEach(b=>{let be=energyEff(b,dt);b.rot=(b.rot||0)+dt*.122;b.min+=(1+(counts(b,2)*2.8+counts(b,3)*7.5)*be)*dt;
+bots.forEach(b=>{if(room&&!isHost){b.rot=(b.rot||0)+dt*.122;grav(b,dt);return}let be=energyEff(b,dt);b.rot=(b.rot||0)+dt*.122;b.min+=(1+(counts(b,2)*2.8+counts(b,3)*7.5)*be)*dt;
 let empty=b.slots.indexOf(0);if(empty>=0){let order=[7,2,1,7,5,4,2,7,10,17];let want=order[Math.min(countBuilt(b),order.length-1)],wb=BLDMAP[want];
 if(wb&&(!wb[6]||b.tech.has(wb[6]))&&b.min>=wb[3]&&b.gas>=wb[4]){b.min-=wb[3];b.gas-=wb[4];b.slots[empty]=want}}
 if(counts(b,1)){let seq=[1,2,10,3,5,4,16,8];for(let tid of seq){if(b.tech.has(tid))continue;let t=TECH.find(x=>x[0]===tid);
@@ -633,7 +641,7 @@ hudEls.hpBar.style.width=Math.max(0,me.hp/me.maxhp*100)+'%';hudEls.hpTxt.textCon
 if(researchId){let rl=Math.max(0,Math.ceil((researchEndAt-now)/1000));if(rl>lastResearchShown)rl=lastResearchShown;lastResearchShown=rl;
 let el=document.querySelector('.researchTimer');if(el)el.textContent='Researching '+rl+'s'}
 boardCd-=frameDt;if(boardCd<=0){boardCd=1;
-let real=[me,...remotes],rows=[...real.map(p=>({...p,tag:p===me?' (you)':' (player)'})),...bots.map(p=>({...p,tag:' (bot)'}))].sort((a,b)=>(b.score||0)-(a.score||0));
+let seenRow=new Set(),real=[me,...remotes].filter(p=>{let k=p===me?CLIENT_ID:p.id;return!k||(!seenRow.has(k)&&seenRow.add(k))}),rows=[...real.map(p=>({...p,tag:p===me?' (you)':' (player)'})),...bots.map(p=>({...p,tag:' (bot)'}))].sort((a,b)=>(b.score||0)-(a.score||0));
 let html=rows.map(p=>`<div><span class=pname title="${p.name}">${p.name}</span><b class=score>${Math.floor(p.score||0)}</b></div>`).join('');
 if(html!==hudEls.lastBoard){hudEls.lastBoard=html;hudEls.boardRows.innerHTML=html}
 hudEls.roomTitle.textContent=(real.length+bots.length)+' Planet'+(real.length+bots.length===1?'':'s')}
