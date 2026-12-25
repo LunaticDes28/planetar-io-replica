@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-converter-compact-swap">
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-upgrade-icons-drill">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
 <style>#thrPad{border-radius:50%!important}
 :root{--safe-top:86px;--safe-left:16px;--safe-right:230px;--safe-bottom:118px}
@@ -88,7 +88,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:8px;border:3px solid #454c5
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=netBanner></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-25-converter-compact-swap';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-25-upgrade-icons-drill';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',rs);rs();
 const MU=5184000,SUN_R=140,PLANET_R=50,BELT_R=2600,BELT_W=380; // big map: spawn orbit 1400-2000, belt 2600, sun R140 - sun+belt not both in frame at spawn (vanilla feel); MU scaled x4.5 so orbital period unchanged // spawn planet R50 (105px screen at z1.05, vanilla ~110px); building ~47 wide =45% of diameter (vanilla), earth was too small, not builds too big
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/6400,1024/6400);
@@ -154,15 +154,19 @@ sprite('b1',g=>{ // lab: hollow lattice dome, transparent interior, straight cho
  // vertical grid: evenly spaced (14 apart), symmetrical about x=0, dome arc to floor
  [-28,-14,0,14,28].forEach(x=>{let y=38-Math.sqrt(42*42-x*x);g.beginPath();g.moveTo(x,y);g.lineTo(x,38);g.stroke()});
  [[-30,14,30,14],[-38,26,38,26]].forEach(l=>{g.beginPath();g.moveTo(l[0],l[1]);g.lineTo(l[2],l[3]);g.stroke()})});
-function extractor(g,u){let f=u?'#7d8b96':'#a86a38',d='#c3ccd4',w=u?24:17; // ultra: metal stand, darker tone than drill, wider drill
+function extractorStand(g,u){let f=u?'#7d8b96':'#a86a38'; // ultra: metal stand
  poly(g,f,[[-40,50],[-25,-38],[-14,-38],[-25,50]]);
  poly(g,f,[[40,50],[25,-38],[14,-38],[25,50]]);
  rect(g,f,-28,-52,56,14);
- rect(g,'#4f5963',-5,-40,10,22,3); // thick darker holding strand, stand to drill
+ rect(g,'#4f5963',-5,-40,10,22,3)} // thick darker holding strand, stand to drill
+function extractorDrill(g,u){let d='#c3ccd4',w=u?24:17;
  poly(g,d,[[-w,-20],[w,-20],[0,54]],3); // straight clean triangle drill, no curvature
  g.lineWidth=3;g.strokeStyle=shade(d);
  [[-.76,-2],[-.53,16],[-.29,32]].forEach(l=>{g.beginPath();g.moveTo(l[0]*w,l[1]);g.lineTo(-l[0]*w,l[1]);g.stroke()})}
+function extractor(g,u){extractorStand(g,u);extractorDrill(g,u)}
 sprite('b2',g=>extractor(g,false));sprite('b3',g=>extractor(g,true));
+sprite('b2s',g=>extractorStand(g,false));sprite('b3s',g=>extractorStand(g,true));
+sprite('drill2',g=>extractorDrill(g,false));sprite('drill3',g=>extractorDrill(g,true));
 sprite('b4',g=>{poly(g,'#9aa7b1',[[-38,50],[-15,-28],[15,-28],[38,50]]);poly(g,'#62e05a',[[-15,-28],[15,-28],[11,-47],[-11,-47]])});
 function converter(g,q){let m=q?'#7d8b96':'#9aa7b1',edge=shade('#7d8b96'); // consistency: whole grey stroke = turret ball/barrel edge, same darkness/width
  // base first, ring ABOVE base: ring band + its boundary strokes cross in front of the base top
@@ -514,7 +518,7 @@ function collidePlanets(a,b,dt){let dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy),r
   if(a===me||b===me)msg('Planet collision! -'+Math.round(dmg)+' hp')}
  return true}
 function interp(o,a){o.rx=(o.px??o.x)+((o.x)-(o.px??o.x))*a;o.ry=(o.py??o.y)+((o.y)-(o.py??o.y))*a}
-function buildNow(id,slot){let b=BLD.find(x=>x[0]===id);if(b[6]===-1&&!(me.upgraded&&[...me.upgraded].some(k=>UPGRADE[k]===id)))return msg(b[1]+' is upgrade-only — use Research > Upgrades');if(me.slots[slot])return msg('Slot occupied — demolish first');if(id===12&&!(me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7)))return msg('Laser Turret requires Turrets + Optics + Lasers research');if(b[6]&&!me.tech.has(b[6]))return msg('Research required');if(me.min<b[3]||me.gas<b[4])return msg('Not enough resources');
+function buildNow(id,slot){let b=BLD.find(x=>x[0]===id);if(b[6]===-1&&!(me.upgraded&&[...me.upgraded].some(k=>UPGRADE[k]===id)))return msg(b[1]+' is upgrade-only — use Research > Upgrades');if(me.slots[slot])return msg('Slot occupied — demolish first');if(id===12&&!(me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7)))return msg('Laser Turret requires Turrets + Optics + Lasers research');if(b[6]>0&&!me.tech.has(b[6]))return msg('Research required');if(me.min<b[3]||me.gas<b[4])return msg('Not enough resources');
 me.min-=b[3];me.gas-=b[4];me.slots[slot]=id;me.bldHp[slot]=100;syncSlots(me);selBuild=null;selSlot=null;msg(b[1]+' built in slot '+(slot+1)+' · '+me.slots.length+' slots');renderPanel()}
 function demolish(slot){let id=me.slots[slot];if(!id)return;selOcc=null;hoverSlot=null;document.getElementById('destroyBox').style.display='none';document.getElementById('slotTip').style.display='none';let b=BLD.find(x=>x[0]===id);let rm=Math.floor(b[3]/4),rg=Math.floor(b[4]/4);me.min+=rm;me.gas+=rg;me.slots[slot]=0;syncSlots(me);selSlot=Math.min(slot,me.slots.length-1);msg('Demolished '+b[1]+' +'+rm+' minerals'+(rg?' +'+rg+' gas':''));renderPanel()}
 const TREE={1:[0,120],2:[0,300],3:[210,10],10:[210,100],4:[210,190],16:[210,280],5:[210,460],6:[420,190],8:[420,370],15:[420,460],7:[630,10],11:[630,100],9:[630,280],12:[840,10],13:[840,190],14:[840,100]}; // vanilla research layout live_430: name/icon/costs only, no descriptions; late techs right column so everything visible
@@ -528,27 +532,26 @@ function fitFonts(root){(root||document).querySelectorAll('.fit').forEach(el=>{
  while(size>8&&guard++<24&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)){
   size-=.5;el.style.fontSize=size+'px'}})}
 function renderPanel(){let p=document.getElementById('panel');if(!panelMode){p.style.display='none';return}p.style.display='block';
-if(panelMode==='build'){let buildList=c=>{let seen=new Set(),out=[];for(let b of BLD){if(b[2]!==c)continue;let id=b[0];while(me.upgraded&&me.upgraded.has(id)&&UPGRADE[id])id=UPGRADE[id];let e=BLDMAP[id];if(seen.has(id))continue;if(e[6]===-1&&id===b[0])continue;if(e[6]>0&&!me.tech.has(e[6]))continue;seen.add(id);out.push(e)}return out};p.className='box build';p.style.background='transparent';p.innerHTML='<div class=buildWrap>'+["Combat","Energy","Resources","Tech"].map(c=>`<div class="buildRow${cat===c?' open':''}"><button data-cat="${c}" class="fit ${cat===c?'on':''}" style="background:${buildList(c).length?CATCOL[c]:'#767c84'}">${c}</button>${cat===c?'<div class=cards>'+(buildList(c).length?buildList(c).map(b=>`<div class="card ${selBuild===b[0]?'sel':''}" data-b="${b[0]}" style="background:${CATCOL[c]}" title="${b[0]===14?'Battery: stores surplus energy (2000mAs each; deficit -10/s lasts 200s), covers energy deficit at full efficiency until empty; cost 100 minerals + 50 gas, uses a slot, no generation':b[0]===5?'Mass Converter: consumes gas + energy, grows mass/slots and heals; progress bar shows next slot':b[1]}"><span class="cost out fit" style="${me.min<b[3]||me.gas<b[4]?'color:#ff9a9a':''}"><span class=cyan>●</span>${b[3]}${b[4]?` <span class=green>●</span>${b[4]}`:''}</span><canvas class=cardSpr width=128 height=128 data-spr="b${b[0]}"></canvas><b class="out">${b[1]}</b><span class="energy out fit"><span class=yel>⚡</span>${b[5]>0?'+':''}${b[5]}/s</span></div>`).join(''):'<span class="out" style="align-self:center">No unlocked buildings — research required</span>')+'</div>':''}</div>`).join('')+'</div>';
+if(panelMode==='build'){let buildList=c=>{let seen=new Set(),out=[];for(let b of BLD){if(b[2]!==c)continue;let id=b[0];while(me.upgraded&&me.upgraded.has(id)&&UPGRADE[id])id=UPGRADE[id];let e=BLDMAP[id];if(seen.has(id))continue;if(e[6]===-1&&id===b[0])continue;if(e[6]>0&&!me.tech.has(e[6]))continue;seen.add(id);out.push(e)}return out};p.className='box build';p.style.background='transparent';p.style.overflow='visible';p.innerHTML='<div class=buildWrap>'+["Combat","Energy","Resources","Tech"].map(c=>`<div class="buildRow${cat===c?' open':''}"><button data-cat="${c}" class="fit ${cat===c?'on':''}" style="background:${buildList(c).length?CATCOL[c]:'#767c84'}">${c}</button>${cat===c?'<div class=cards>'+(buildList(c).length?buildList(c).map(b=>`<div class="card ${selBuild===b[0]?'sel':''}" data-b="${b[0]}" style="background:${CATCOL[c]}" title="${b[0]===14?'Battery: stores surplus energy (2000mAs each; deficit -10/s lasts 200s), covers energy deficit at full efficiency until empty; cost 100 minerals + 50 gas, uses a slot, no generation':b[0]===5?'Mass Converter: consumes gas + energy, grows mass/slots and heals; progress bar shows next slot':b[1]}"><span class="cost out fit"><span class=cyan>●</span><span style="${me.min<b[3]?'color:#ff9a9a':''}">${b[3]}</span>${b[4]?` <span class=green>●</span><span style="${me.gas<b[4]?'color:#ff9a9a':''}">${b[4]}</span>`:''}</span><canvas class=cardSpr width=128 height=128 data-spr="b${b[0]}"></canvas><b class="out">${b[1]}</b><span class="energy out fit"><span class=yel>⚡</span>${b[5]>0?'+':''}${b[5]}/s</span></div>`).join(''):'<span class="out" style="align-self:center">No unlocked buildings — research required</span>')+'</div>':''}</div>`).join('')+'</div>';
 p.querySelectorAll('[data-cat]').forEach(e=>e.onclick=()=>{cat=e.dataset.cat;renderPanel()});
 p.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{let id=+e.dataset.b;if(selSlot!==null&&!me.slots[selSlot])buildNow(id,selSlot);else{selBuild=id;renderPanel()}});
 fitFonts(p);paintCardSprites(p);
-}else if(panelTab==='upgrades'){p.className='box research';p.style.background='#fff961';
+}else if(panelTab==='upgrades'){p.className='box research';p.style.background='#fff961';p.style.overflow='hidden';
 let ups=[...new Set(me.slots.filter(id=>UPGRADE[id]&&!(me.upgraded&&me.upgraded.has(id))))].map(id=>({id,i:me.slots.indexOf(id)}));
 if(upgSlot&&!ups.some(o=>o.id===upgSlot)){upgSlot=null;upgChosen=0}
 let sel=ups.find(o=>o.id===upgSlot),from=sel?BLDMAP[sel.id]:null,to=sel?BLDMAP[UPGRADE[sel.id]]:null;
 let chosen=!!(sel&&upgChosen===to[0]),busy=!!upgradeFrom,ready=chosen&&!busy;
-let tip=b=>b[1]+' · '+b[2]+' · '+b[3]+' minerals'+(b[4]?' + '+b[4]+' gas':'')+' · '+(b[5]>0?'+':'')+b[5]+'/s';
+let tip=b=>b[1]+' · ●'+b[3]+(b[4]?' ●'+b[4]:'')+' · ⚡'+(b[5]>0?'+':'')+b[5]+'/s';let costIcons=b=>`<span class="out" style="position:absolute;left:3px;top:2px;font-size:11px;pointer-events:none"><span class=cyan>●</span><span style="${me.min<b[3]?'color:#ff9a9a':''}">${b[3]}</span>${b[4]?` <span class=green>●</span><span style="${me.gas<b[4]?'color:#ff9a9a':''}">${b[4]}</span>`:''}</span>`;
 let pale='background:#e9e06e;border-radius:8px';
 let bigCard=(b,empty)=>empty?`<div style="width:98px;height:98px;${pale}"></div>`:
  `<div title="${tip(b)}" style="width:98px;height:98px;position:relative;border-radius:8px;background:${CATCOL[b[2]]};border:5px solid rgba(0,0,0,.19)"><canvas width=256 height=256 style="width:100%;height:100%" data-spr="b${b[0]}"></canvas><b class="out bldName big">${b[1]}</b></div>`;
 p.innerHTML=`<div class=tabs><button class="tab off" id=tabRes>Research</button><button class="tab on" id=tabUpg>Upgrades</button></div>
-<div style="display:flex">
-<div style="width:98px;border-right:4px solid rgba(0,0,0,.12);padding:10px 11px;display:flex;flex-direction:column;gap:9px;align-items:center">
+<div style="display:flex;height:calc(100% - 52px);min-height:0">
+<div style="width:98px;flex:none;border-right:4px solid rgba(0,0,0,.12);padding:10px 11px;display:flex;flex-direction:column;gap:9px;align-items:center;overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain">
 ${ups.map(o=>o.id===upgSlot?`<div style="width:74px;height:74px;flex:none;${pale}"></div>`:
  `<div class=card draggable=true data-upg="${o.id}" title="${tip(BLDMAP[o.id])}" style="width:74px;height:74px;min-height:74px;flex:none;position:relative;cursor:grab;background:${CATCOL[BLDMAP[o.id][2]]}"><canvas class=cardSpr style="width:42px;height:42px" width=128 height=128 data-spr="b${o.id}"></canvas><b class="out bldName">${BLDMAP[o.id][1]}</b></div>`).join('')}
 </div>
-<div style="flex:1;text-align:center;padding:8px 10px 10px">
-<div class=out style="font-size:15px;margin:0 0 8px">Choose a building to upgrade</div>
+<div style="flex:1;text-align:center;padding:8px 10px 10px;overflow:hidden;min-height:0">
 <div style="display:flex;justify-content:center;align-items:center;gap:14px">
 <div id=upgFrom>${bigCard(from,!from)}</div>
 <div style="position:relative;width:78px">
@@ -560,8 +563,7 @@ ${busy?`<span class=upgDot style="position:absolute;top:11px;left:calc(${upgrade
 </div>
 ${sel?`<div class=out style="margin-top:10px;font-size:14px">Choose upgrade</div>
 <div style="margin:8px auto 0;width:74px;height:74px">${chosen?`<div style="width:74px;height:74px;${pale}"></div>`:
- `<div id=chooseUpg draggable=true title="${tip(to)}" style="width:74px;height:74px;position:relative;cursor:grab;border-radius:8px;background:${CATCOL[to[2]]};border:5px solid rgba(0,0,0,.19)"><canvas class=cardSpr style="width:42px;height:42px" width=128 height=128 data-spr="b${to[0]}"></canvas><b class="out bldName">${to[1]}</b></div>`}</div>
-<div class=out style="margin-top:8px;font-size:12px">You can only choose one upgrade path for each building</div>`:''}
+ `<div id=chooseUpg draggable=true title="${tip(to)}" style="width:74px;height:74px;position:relative;cursor:grab;border-radius:8px;background:${CATCOL[to[2]]};border:5px solid rgba(0,0,0,.19)">${costIcons(to)}<canvas class=cardSpr style="width:42px;height:42px" width=128 height=128 data-spr="b${to[0]}"></canvas><b class="out bldName">${to[1]}</b></div>`}</div>`:''}
 </div></div>`;
 document.getElementById('tabRes').onclick=()=>{panelTab='research';renderPanel()};
 p.querySelectorAll('[data-upg]').forEach(e=>{e.onclick=()=>{if(busy)return;upgSlot=+e.dataset.upg;upgChosen=0;renderPanel()};
@@ -575,16 +577,16 @@ let ut=document.getElementById('upgTo');ut.ondragover=ev=>ev.preventDefault();
 ut.ondrop=ev=>{ev.preventDefault();let d=ev.dataTransfer.getData('text/plain');if(sel&&d==='to:'+to[0]&&!busy){upgChosen=to[0];renderPanel()}};
 let du=document.getElementById('doUpgrade');if(du)du.onclick=()=>{if(!ready)return;upgradeFrom=from[0];upgradeProg=0;upgradeEndAt=performance.now()+40000;msg('Upgrading '+from[1]+' → '+to[1]+' (40s)');renderPanel()};
 paintCardSprites(p);
-}else{p.className='box research';p.style.background='#5a9fdb';
+}else{p.className='box research';p.style.background='#5a9fdb';p.style.overflow='auto';
 let paths='';TECH.forEach(t=>t[4].forEach(pre=>{let a=TREE[pre],b=TREE[t[0]];if(!a||!b)return;let x1=a[0]+175,y1=a[1]+29,x2=b[0],y2=b[1]+29,mx=x1+17;
 paths+=`<path d="M${x1},${y1} H${mx} V${y2} H${x2}" fill="none" stroke="#3d4652" stroke-width="4" stroke-linejoin="round" stroke-dasharray="10 8"/>`}));
 p.innerHTML=`<div class=tabs><button class="tab on" id=tabRes>Research</button><button class="tab off" id=tabUpg>Upgrades</button>${researchId?`<button id=cancelRes style="margin-left:auto;background:#e5484d;padding:7px 14px;font-size:14px">Cancel ${TECH.find(t=>t[0]===researchId)[1]}</button>`:''}</div>
 <div id=treeScale style="overflow:hidden"><div class=treeWrap><svg viewBox="0 0 1015 545">${paths}</svg>`+
 TECH.map(t=>{let done=me.tech.has(t[0]),avail=!done&&t[4].every(x=>me.tech.has(x)),L=TREE[t[0]],active=researchId===t[0];
 let cls=done?'done':active?'researching':avail?'avail':'lock';
-let unafford=avail&&(me.min<t[2]||me.gas<t[3]);
+let unafford=!done&&(me.min<t[2]||me.gas<t[3]);
 return `<div class="tcard ${cls}" data-t="${t[0]}" title="${t[1]}${done?' — complete':active?' — researching':avail?'':' — requires '+t[4].map(x=>TECH.find(y=>y[0]===x)[1]).join(' + ')}" style="left:${L[0]}px;top:${L[1]}px">
-<div class=thead><b class="out">${t[1]}</b><span class="cost out" style="${unafford?'color:#ff9a9a':''}"><span class=cyan>●</span>${t[2]}${t[3]?` <span class=green>●</span>${t[3]}`:''}</span></div>
+<div class=thead><b class="out">${t[1]}</b><span class="cost out"><span class=cyan>●</span><span style="${!done&&me.min<t[2]?'color:#ff9a9a':''}">${t[2]}</span>${t[3]?` <span class=green>●</span><span style="${!done&&me.gas<t[3]?'color:#ff9a9a':''}">${t[3]}</span>`:''}</span></div>
 <canvas class=ico width=60 height=60 data-spr="${TECH_SPR[t[0]]||'b1'}"></canvas>${active?'<div class=prog><i class=progFill style="width:'+Math.round(researchProg*100)+'%"></i></div>':''}</div>`}).join('')+'</div></div>';
 let tu=document.getElementById('tabUpg');if(tu)tu.onclick=()=>{panelTab='upgrades';renderPanel()};let cr=document.getElementById('cancelRes');if(cr)cr.onclick=()=>{let t=TECH.find(x=>x[0]===researchId);me.min+=Math.floor(t[2]/2);me.gas+=Math.floor(t[3]/2);researchId=0;researchEndAt=0;researchProg=0;lastResearchShown=Infinity;renderPanel()};
 p.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{let t=TECH.find(x=>x[0]==e.dataset.t);if(me.tech.has(t[0])||researchId)return;if(!t[4].every(x=>me.tech.has(x)))return msg('Locked — requires '+t[4].map(x=>TECH.find(y=>y[0]===x)[1]).join(' + '));if(me.min<t[2]||me.gas<t[3])return msg('Not enough resources');
@@ -675,8 +677,19 @@ if(counts(p,18)){let cap=energyCap(p),use=energyUse(p),eff=use>0?Math.min(1,(cap
 for(let i=0;i<nn;i++){let a=-Math.PI/2+i*6.283/nn+(p.rot||0),x=Math.cos(a)*rr,y=Math.sin(a)*rr;ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.scale(ss/38,ss/38);
 let id=p.slots?p.slots[i]:0;
 if(id){ctx.translate(0,groundSink(id,p)/(ss/38));let tNow=performance.now(),powered=energyCap(p)>=energyUse(p)||(p.batteryCharge||0)>0;
- let bob=(id===2||id===3)&&powered?Math.sin(tNow/260+i*1.7)*1.8:0;
- drawSpr('b'+id,0,bob,76);
+ if(id===2||id===3){drawSpr('b'+id+'s',0,0,76);
+  if(powered||energyCap(p)>0){let effD=energyUse(p)>0?Math.min(1,energyCap(p)/energyUse(p)+((p.batteryCharge||0)>0?1:0)):1;
+   let ph=(tNow/(id===3?520:680)*Math.max(.25,effD)+i*.37)%1; // ultra drills faster; deficit slows the cycle
+   let plunge=ph<.55?Math.pow(ph/.55,2):1-Math.pow((ph-.55)/.45,2); // fast strike down, slower lift
+   let dy=-7+plunge*11,vib=plunge>.85?Math.sin(tNow/28+i)*.7:0;
+   drawSpr('drill'+id,vib,dy,76);
+   if(plunge>.8){ctx.fillStyle='rgba(201,162,106,.8)'; // dust kicked up at the tip on impact
+    for(let k=0;k<4;k++){let dp=(ph-.8)/.2,dx=(k-1.5)*7*(0.4+dp);ctx.globalAlpha=.75*(1-dp);
+     ctx.beginPath();ctx.arc(dx,34-dp*9,2.6+dp*3.4,0,6.29);ctx.fill()}ctx.globalAlpha=1}
+   ctx.fillStyle='#59d7f2';for(let k=0;k<2;k++){let sp=(tNow/900+k/2+i*.23)%1; // mineral sparkles rising off the drill
+    ctx.globalAlpha=.85*(1-sp);ctx.beginPath();ctx.arc((k?6:-6)+Math.sin(sp*9+k)*2,26-sp*34,2.2,0,6.29);ctx.fill()}ctx.globalAlpha=1;
+  }else drawSpr('drill'+id,0,0,76);
+ }else drawSpr('b'+id,0,0,76);
  if(id===14){let bf=Math.max(0,Math.min(1,(p.batteryCharge||0)/Math.max(1,counts(p,14)*2000)));
   ctx.fillStyle='#3cb54a';ctx.fillRect(-10,25-45*bf,20,45*bf);
   ctx.strokeStyle='rgba(30,90,45,.55)';ctx.lineWidth=1.4;
@@ -1203,7 +1216,7 @@ document.getElementById('resBtn').style.background=counts(me,1)?'#2f9be8':'#666'
 let cap=energyCap(me),use=energyUse(me),net=cap-use,battN=counts(me,14),battMax=battN*2000;
 let capEl=document.getElementById('capacity');if(me.tech.has(5)||counts(me,14)){let bm=counts(me,14)*2000;capEl.style.display='inline';capEl.innerHTML=' <span class=yel>▭</span> Capacity '+Math.floor(me.batteryCharge||0)+'/'+bm+' mAs'+(net<0&&me.batteryCharge>0?' ('+Math.floor(me.batteryCharge/-net)+'s)':net>0&&bm?' (full '+Math.ceil((bm-(me.batteryCharge||0))/net)+'s)':'')}else capEl.style.display='none';
 hudEls.min.textContent=Math.floor(me.min);hudEls.gas.textContent=Math.floor(me.gas);
-let en=hudEls.energy;en.textContent=(net>0?'+':'')+net+'/s';en.className=net<0&&!(battN&&me.batteryCharge>0)?'neg':'';en.title='Production '+cap+'/s · use '+use+'/s · net '+(net>0?'+':'')+net+'/s'+(battN?' · battery '+Math.floor(me.batteryCharge||0)+'/'+battMax+'mAs':' · no battery')+(net<0?(battN&&me.batteryCharge>0?' — battery covering deficit':' — efficiency '+Math.round(cap/use*100)+'% buildings slowed'):'');let conv=document.getElementById('converter');if(counts(me,5)||counts(me,6)){conv.style.display='block';let frac=(me.mass||0)%1;conv.querySelector('i').style.width=(frac*100)+'%';conv.querySelector('span').textContent='Mass Converter · mass '+(me.mass||0).toFixed(2)+' · next slot '+(me.slots.length>=(counts(me,6)?12:9)?'max':Math.round(frac*100)+'%')+' · slots '+me.slots.length+' · heal '+(me.gas>0?'+6 hp/s':'no gas')}else conv.style.display='none';
+let en=hudEls.energy;en.textContent=(net>0?'+':'')+net+'/s'+(net<0?' · '+(battN&&me.batteryCharge>0?100:Math.round(cap/use*100))+'%':'');en.className=net<0&&!(battN&&me.batteryCharge>0)?'neg':'';en.title='Production '+cap+'/s · use '+use+'/s · net '+(net>0?'+':'')+net+'/s'+(battN?' · battery '+Math.floor(me.batteryCharge||0)+'/'+battMax+'mAs':' · no battery')+(net<0?(battN&&me.batteryCharge>0?' — battery covering deficit':' — efficiency '+Math.round(cap/use*100)+'% buildings slowed'):'');let conv=document.getElementById('converter');if(counts(me,5)||counts(me,6)){conv.style.display='block';let frac=(me.mass||0)%1;conv.querySelector('i').style.width=(frac*100)+'%';conv.querySelector('span').textContent='Mass Converter · mass '+(me.mass||0).toFixed(2)+' · next slot '+(me.slots.length>=(counts(me,6)?12:9)?'max':Math.round(frac*100)+'%')+' · slots '+me.slots.length+' · heal '+(me.gas>0?'+6 hp/s':'no gas')}else conv.style.display='none';
 hudEls.fuelBar.style.width=(fuelLeft/1800*100)+'%';
 hudEls.fuelTxt.textContent='Fuel - '+Math.floor(fuelLeft/60)+':'+String(fuelLeft%60).padStart(2,'0');
 hudEls.hpBar.style.width=Math.max(0,me.hp/me.maxhp*100)+'%';hudEls.hpTxt.textContent=me.name;hudEls.hpBar.style.background=me.hp<300?'#e5484d':me.hp<600?'#f5a623':'#35c759';
