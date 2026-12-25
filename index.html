@@ -151,74 +151,98 @@ function rrect(g,fill,x,y,w,h,r,lw=4){P(g,fill,c=>{c.moveTo(x+r,y);c.lineTo(x+w-
  c.lineTo(x+w,y+h-r);c.arcTo(x+w,y+h,x+w-r,y+h,r);c.lineTo(x+r,y+h);c.arcTo(x,y+h,x,y+h-r,r);
  c.lineTo(x,y+r);c.arcTo(x,y,x+r,y,r)},lw)}
 function baseBar(g,fill='#7d8b96',w=84){rrect(g,fill,-w/2,36,w,14,6,4)}
-sprite('b1',g=>{ // lab: smooth dome, mirrored iron-net meridians
- P(g,'#b8ccd4',c=>{c.arc(0,36,40,Math.PI,0)});
- g.lineWidth=4;g.strokeStyle=shade('#b8ccd4',.78);
- [-22,0,22].forEach(x=>{g.beginPath();g.moveTo(x,36);
-  g.quadraticCurveTo(x*1.18,2,x*.3,36-Math.sqrt(Math.max(0,1600-(x*.3)**2))+3);g.stroke()});
- g.beginPath();g.arc(0,36,40,Math.PI*1.18,Math.PI*1.82);g.stroke();
- g.beginPath();g.moveTo(-38,14);g.quadraticCurveTo(0,26,38,14);g.stroke();
- baseBar(g)});
+sprite('b1',g=>{ // lab: m28 hollow empty room — metal frame ribs/arches only, transparent interior, no solid fill
+ let fr='#aebfca',dk=shade(fr); // stroke = shade(fill,0.81)
+ // floor slab of the empty room
+ rrect(g,'#7d8b96',-44,36,88,13,6,4);
+ // outer arch frame (thick rib, stroke only)
+ g.lineCap='round';g.strokeStyle=fr;g.lineWidth=7;
+ g.beginPath();g.arc(0,36,41,Math.PI,0);g.stroke();
+ g.strokeStyle=dk;g.lineWidth=2;
+ g.beginPath();g.arc(0,36,45,Math.PI,0);g.stroke();
+ g.beginPath();g.arc(0,36,37,Math.PI,0);g.stroke();
+ // mirrored meridian ribs converging at crown
+ g.strokeStyle=fr;g.lineWidth=5;
+ [-27,-14,14,27].forEach(x=>{g.beginPath();g.moveTo(x,36);
+  g.quadraticCurveTo(x*1.32,-2,x*.22,-3);g.stroke()});
+ g.beginPath();g.moveTo(0,36);g.lineTo(0,-5);g.stroke(); // centre rib
+ // horizontal frame rings
+ g.lineWidth=4;
+ g.beginPath();g.moveTo(-32,12);g.quadraticCurveTo(0,23,32,12);g.stroke();
+ g.beginPath();g.moveTo(-19,0);g.quadraticCurveTo(0,8,19,0);g.stroke();
+ circ(g,'#59b7e8',0,-7,6,3)}); // crown node
 function extractor(g,u){let f=u?'#7a68a8':'#a86a38',d=u?'#9fd4e8':'#c3ccd4';
- // mirrored A-frame legs
- P(g,f,c=>{c.moveTo(-44,46);c.lineTo(-26,-36);c.lineTo(-12,-36);c.lineTo(-20,46)});
- P(g,f,c=>{c.moveTo(44,46);c.lineTo(26,-36);c.lineTo(12,-36);c.lineTo(20,46)});
- rrect(g,f,-30,-50,60,16,7,4); // top beam
- // central symmetrical drill: smooth cone
- P(g,d,c=>{c.moveTo(-24,-34);c.quadraticCurveTo(-20,8,0,50);c.quadraticCurveTo(20,8,24,-34)});
- g.lineWidth=4;g.strokeStyle=shade(d,.78);
- [[-20,-12,20,-12],[-14,10,14,10]].forEach(l=>{g.beginPath();g.moveTo(l[0],l[1]);
-  g.quadraticCurveTo(0,l[1]+7,l[2],l[3]);g.stroke()})}
+ // refined vanilla drill: slim mirrored A-frame legs, tapered
+ P(g,f,c=>{c.moveTo(-40,48);c.lineTo(-24,-38);c.lineTo(-13,-38);c.lineTo(-24,48)});
+ P(g,f,c=>{c.moveTo(40,48);c.lineTo(24,-38);c.lineTo(13,-38);c.lineTo(24,48)});
+ // side cross-braces to collar
+ g.lineWidth=5;g.strokeStyle=shade(f);g.lineCap='round';
+ g.beginPath();g.moveTo(-31,18);g.lineTo(-17,-6);g.stroke();
+ g.beginPath();g.moveTo(31,18);g.lineTo(17,-6);g.stroke();
+ rrect(g,f,-27,-52,54,15,6,4); // top beam
+ rrect(g,u?'#63548c':'#8a562e',-19,-38,38,11,5,3); // drill collar
+ // central symmetrical tapered drill, stepped bands, clean tip
+ P(g,d,c=>{c.moveTo(-17,-27);c.quadraticCurveTo(-15,4,-8,26);
+  c.quadraticCurveTo(-4,40,0,52);c.quadraticCurveTo(4,40,8,26);
+  c.quadraticCurveTo(15,4,17,-27)});
+ g.lineWidth=3.5;g.strokeStyle=shade(d);
+ [[-15,-12,15,-12],[-12,6,12,6],[-8,23,8,23]].forEach(l=>{g.beginPath();
+  g.moveTo(l[0],l[1]);g.quadraticCurveTo(0,l[1]+6,l[2],l[3]);g.stroke()});
+ g.beginPath();g.moveTo(0,-27);g.lineTo(0,44);g.stroke()} // centre seam
 sprite('b2',g=>extractor(g,false));sprite('b3',g=>extractor(g,true));
-sprite('b4',g=>{ // condenser: symmetrical vessel + droplet
- P(g,'#62e05a',c=>{c.moveTo(0,-56);c.quadraticCurveTo(16,-34,16,-24);
-  c.quadraticCurveTo(16,-12,0,-12);c.quadraticCurveTo(-16,-12,-16,-24);
-  c.quadraticCurveTo(-16,-34,0,-56)},4);
- P(g,'#35c759',c=>{c.moveTo(-18,-12);c.lineTo(18,-12);
-  c.quadraticCurveTo(30,14,26,38);c.quadraticCurveTo(24,48,12,48);
-  c.lineTo(-12,48);c.quadraticCurveTo(-24,48,-26,38);
-  c.quadraticCurveTo(-30,14,-18,-12)},4);
- g.lineWidth=4;g.strokeStyle=shade('#35c759',.78);
- g.beginPath();g.moveTo(-24,16);g.quadraticCurveTo(0,26,24,16);g.stroke()});
-function converter(g,q){ // smooth rings + symmetrical diamond
- circ(g,q?'#6c3fb8':'#8e6cc8',0,0,46,4);
- circ(g,q?'#9b59d0':'#b18fe0',0,0,32,4);
- P(g,'#ffe45e',c=>{c.moveTo(0,-20);c.quadraticCurveTo(15,0,0,20);
-  c.quadraticCurveTo(-15,0,0,-20)},4)}
+sprite('b4',g=>{ // condenser observed VM: simple grey trapezoid wedge, green gas tip outward
+ poly(g,'#9aa7b1',[[-38,48],[-15,-28],[15,-28],[38,48]],4);
+ poly(g,'#62e05a',[[-15,-28],[15,-28],[11,-46],[-11,-46]],3);
+ g.lineWidth=3.5;g.strokeStyle=shade('#9aa7b1');
+ g.beginPath();g.moveTo(-27,14);g.lineTo(27,14);g.stroke();
+ g.beginPath();g.moveTo(-20,-8);g.lineTo(20,-8);g.stroke()});
+function converter(g,q){ // mass converter observed VM: thick grey ring on struts, cyan branching lightning inside
+ let m=q?'#7d8b96':'#9aa7b1';
+ poly(g,m,[[-24,18],[-12,18],[-16,50],[-30,50]],3);
+ poly(g,m,[[12,18],[24,18],[30,50],[16,50]],3);
+ g.lineWidth=13;g.strokeStyle=m;g.beginPath();g.arc(0,-8,36,0,6.29);g.stroke();
+ g.lineWidth=3;g.strokeStyle=shade(m);
+ g.beginPath();g.arc(0,-8,43,0,6.29);g.stroke();
+ g.beginPath();g.arc(0,-8,29,0,6.29);g.stroke();
+ g.lineWidth=4;g.strokeStyle='#59d7f2';g.lineCap='round';g.lineJoin='round';
+ [[0,-8,-16,-24],[-16,-24,-8,-18],[0,-8,18,-20],[18,-20,10,-12],
+  [0,-8,-20,2],[-20,2,-10,2],[0,-8,16,8],[0,-8,-4,16],[-4,16,4,10]]
+  .forEach(l=>{g.beginPath();g.moveTo(l[0],l[1]);g.lineTo(l[2],l[3]);g.stroke()});
+ circ(g,'#59d7f2',0,-8,5,2)}
 sprite('b5',g=>converter(g,false));sprite('b6',g=>converter(g,true));
-function turbineBase(g,t){P(g,t===9?'#8e6cc8':'#7d8b96',
+function turbineBase(g,t){P(g,'#8b98a3',
  c=>{c.moveTo(-7,-16);c.lineTo(7,-16);c.lineTo(13,46);c.lineTo(-13,46)},4);
  baseBar(g,'#59636f',48)}
 sprite('b7',g=>turbineBase(g,7));sprite('b8',g=>turbineBase(g,8));sprite('b9',g=>turbineBase(g,9));
 function turret(g,k){ // smooth dome base, symmetrical barrels
  P(g,'#7d8b96',c=>{c.moveTo(-40,46);c.lineTo(-40,16);
   c.quadraticCurveTo(-40,-14,0,-14);c.quadraticCurveTo(40,-14,40,16);c.lineTo(40,46)},4);
- if(k===10){rrect(g,'#4a5560',-8,-52,16,44,7,4);circ(g,'#e5484d',0,20,11,4)}
+ if(k===10){rrect(g,'#4a5560',-8,-52,16,44,7,4);circ(g,'#c7d2da',0,20,11,4)}
  if(k===11){rrect(g,'#4a5560',-24,-54,15,46,7,4);rrect(g,'#4a5560',9,-54,15,46,7,4);
-  rrect(g,'#e67e22',-28,14,56,16,7,4)}
- if(k===12){P(g,'#59b7e8',c=>{c.moveTo(0,-58);c.quadraticCurveTo(20,-28,14,8);
+  rrect(g,'#59636f',-28,14,56,16,7,4)}
+ if(k===12){P(g,'#aebfca',c=>{c.moveTo(0,-58);c.quadraticCurveTo(20,-28,14,8);
    c.quadraticCurveTo(10,22,0,22);c.quadraticCurveTo(-10,22,-14,8);
    c.quadraticCurveTo(-20,-28,0,-58)},4);
-  P(g,'#ff5252',c=>{c.moveTo(0,-40);c.quadraticCurveTo(9,-20,0,-2);
+  P(g,'#7d8b96',c=>{c.moveTo(0,-40);c.quadraticCurveTo(9,-20,0,-2);
    c.quadraticCurveTo(-9,-20,0,-40)},4)}}
 sprite('b10',g=>turret(g,10));sprite('b11',g=>turret(g,11));sprite('b12',g=>turret(g,12));
 sprite('b13',g=>{ // magnet: smooth U, mirrored poles
- P(g,'#e5484d',c=>{c.moveTo(-36,-44);c.lineTo(-11,-44);c.lineTo(-11,4);
+ P(g,'#9aa7b1',c=>{c.moveTo(-36,-44);c.lineTo(-11,-44);c.lineTo(-11,4);
   c.quadraticCurveTo(-11,18,0,18);c.quadraticCurveTo(11,18,11,4);
   c.lineTo(11,-44);c.lineTo(36,-44);c.lineTo(36,20);
   c.quadraticCurveTo(36,48,0,48);c.quadraticCurveTo(-36,48,-36,20)},4);
- rrect(g,'#dfe6ee',-36,-44,25,20,5,4);rrect(g,'#3d9be9',11,-44,25,20,5,4)});
-sprite('b14',g=>{rrect(g,'#35c759',-38,-22,76,64,12,4); // battery
- rrect(g,'#2a9d4e',-14,-38,28,16,6,4);
+ rrect(g,'#dfe6ee',-36,-44,25,20,5,4);rrect(g,'#59636f',11,-44,25,20,5,4)});
+sprite('b14',g=>{rrect(g,'#9aa7b1',-38,-22,76,64,12,4); // battery
+ rrect(g,'#7d8b96',-14,-38,28,16,6,4);
  P(g,'#ffe45e',c=>{c.moveTo(9,-14);c.lineTo(-13,12);c.lineTo(-1,12);
   c.lineTo(-8,30);c.lineTo(15,-2);c.lineTo(2,-2)},4)});
 sprite('b15',g=>{ // observatory: smooth dome + centred telescope
- P(g,'#dfe6ee',c=>{c.arc(0,38,40,Math.PI,0)},4);
- rrect(g,'#59b7e8',-11,-56,22,52,10,4);circ(g,'#2f6fb2',0,-42,7,4);
+ P(g,'#aebfca',c=>{c.arc(0,38,40,Math.PI,0)},4);
+ rrect(g,'#7d8b96',-11,-56,22,52,10,4);circ(g,'#c7d2da',0,-42,7,4);
  baseBar(g)});
 sprite('b16',g=>{P(g,'#7d8b96',c=>{c.moveTo(-7,46);c.lineTo(0,8);c.lineTo(7,46)},4);
- rrect(g,'#2f6fb2',-48,-44,96,56,10,4); // solar: symmetrical panel, no tilt
- g.lineWidth=4;g.strokeStyle='#a8c6e8';
+ rrect(g,'#8b98a3',-48,-44,96,56,10,4); // solar: symmetrical panel, no tilt
+ g.lineWidth=4;g.strokeStyle=shade('#8b98a3');
  [-24,0,24].forEach(x=>{g.beginPath();g.moveTo(x,-42);g.lineTo(x,10);g.stroke()});
  g.beginPath();g.moveTo(-46,-16);g.lineTo(46,-16);g.stroke()});
 sprite('b17',g=>{ // thruster: symmetrical body, mirrored fins, smooth nozzle
@@ -229,22 +253,22 @@ sprite('b17',g=>{ // thruster: symmetrical body, mirrored fins, smooth nozzle
   c.quadraticCurveTo(-18,32,-20,16)},4);
  P(g,'#7d8b96',c=>{c.moveTo(20,16);c.quadraticCurveTo(42,34,42,50);c.lineTo(16,50);
   c.quadraticCurveTo(18,32,20,16)},4);
- rrect(g,'#59636f',-16,-48,32,14,6,4);circ(g,'#59d7f2',0,-4,12,4)});
+ rrect(g,'#59636f',-16,-48,32,14,6,4);circ(g,'#c7d2da',0,-4,12,4)});
 sprite('b18',g=>{ // collector: smooth dish arc
- P(g,'#e67e22',c=>{c.moveTo(-46,-14);c.quadraticCurveTo(0,34,46,-14);
+ P(g,'#9aa7b1',c=>{c.moveTo(-46,-14);c.quadraticCurveTo(0,34,46,-14);
   c.quadraticCurveTo(0,8,-46,-14)},4);
- line(g,'#8a5a2a',5,0,4,0,-34);circ(g,'#ffd83d',0,-42,11,4);
- rrect(g,'#c96a1e',-11,28,22,22,6,4)});
+ line(g,'#7d8b96',5,0,4,0,-34);circ(g,'#ffe45e',0,-42,11,4);
+ rrect(g,'#7d8b96',-11,28,22,22,6,4)});
 sprite('b19',g=>{ // satellite launcher: mirrored panels, centred body
- rrect(g,'#2f6fb2',-56,-28,38,26,7,4);rrect(g,'#2f6fb2',18,-28,38,26,7,4);
- rrect(g,'#dfe6ee',-15,-38,30,52,11,4);circ(g,'#e5484d',0,-16,8,4);
+ rrect(g,'#8b98a3',-56,-28,38,26,7,4);rrect(g,'#8b98a3',18,-28,38,26,7,4);
+ rrect(g,'#aebfca',-15,-38,30,52,11,4);circ(g,'#59636f',0,-16,8,4);
  baseBar(g,'#7d8b96',80)});
 sprite('b20',g=>{ // rocket launcher: vertical centred rocket on pad
- P(g,'#e8eef4',c=>{c.moveTo(0,-56);c.quadraticCurveTo(17,-30,14,18);
+ P(g,'#aebfca',c=>{c.moveTo(0,-56);c.quadraticCurveTo(17,-30,14,18);
   c.lineTo(-14,18);c.quadraticCurveTo(-17,-30,0,-56)},4);
- circ(g,'#59b7e8',0,-22,8,4);
- P(g,'#e5484d',c=>{c.moveTo(-14,0);c.quadraticCurveTo(-32,18,-30,36);c.lineTo(-13,28)},4);
- P(g,'#e5484d',c=>{c.moveTo(14,0);c.quadraticCurveTo(32,18,30,36);c.lineTo(13,28)},4);
+ circ(g,'#59636f',0,-22,8,4);
+ P(g,'#7d8b96',c=>{c.moveTo(-14,0);c.quadraticCurveTo(-32,18,-30,36);c.lineTo(-13,28)},4);
+ P(g,'#7d8b96',c=>{c.moveTo(14,0);c.quadraticCurveTo(32,18,30,36);c.lineTo(13,28)},4);
  baseBar(g,'#7d8b96',80)});
 
 const TECH=[
