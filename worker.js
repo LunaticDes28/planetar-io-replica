@@ -1,5 +1,5 @@
-const BUILD='2026-12-25-gemini-audit2-ws';
-const MAX_REAL=12,MU=1152000,ACTIVE_MS=15000,RESTORE_MS=120000,BELT_R=1650,BELT_W=420;
+const BUILD='2026-12-25-audit3-phase1b';
+const MAX_REAL=12,MU=1152000,ACTIVE_MS=15000,RESTORE_MS=120000,BELT_R=1650,BELT_W=260;
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 function spawnFor(index,others,seed=0){
  let best=null;
@@ -67,6 +67,7 @@ function stateFromPayload(p){
 function b64url(bytes){let s='';for(let b of bytes)s+=String.fromCharCode(b);
  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function randomToken(){let b=new Uint8Array(32);crypto.getRandomValues(b);return b64url(b)}
+function sessTag(session){let h=2166136261;for(let c of String(session||'')){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(16).padStart(8,'0')}
 function randomId(){let b=new Uint8Array(9);crypto.getRandomValues(b);return 'p_'+b64url(b).replace(/[^A-Za-z0-9]/g,'').slice(0,12)}
 async function sha256Hex(s){
  let d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(s||'')));
@@ -150,7 +151,9 @@ export class Room{
   }
   for(let row of this.sql.exec("SELECT val FROM room_meta WHERE key='bots'")){
    try{let b=JSON.parse(row.val);if(Array.isArray(b.bots)&&b.bots.length===3){
-    this.bots=b.bots;this.botsT=b.botsT||0}}catch(e){}
+    if(b.build===BUILD&&Array.isArray(b.bots)){this.bots=b.bots;this.botsT=b.botsT||0}
+     else{this.bots=BOT_DEFS.map(d=>freshBot(d[0],d[1],d[2]));this.botsT=Date.now();
+      this.log('bot_reset',{reason:'build_mismatch',from:String(b.build||'').slice(0,40)})}}}catch(e){}
   }
   for(let row of this.sql.exec('SELECT * FROM events WHERE created_at>? ORDER BY created_at',now-EVENT_TTL_MS)){
    try{let e=JSON.parse(row.payload_json);this.events.push(e);
@@ -199,7 +202,7 @@ export class Room{
    if(this.dirtyBots){
     this.sql.exec(`INSERT INTO room_meta(key,val,updated_at) VALUES('bots',?,?)
       ON CONFLICT(key) DO UPDATE SET val=excluded.val,updated_at=excluded.updated_at`,
-      JSON.stringify({bots:this.bots,botsT:this.botsT}),now);
+      JSON.stringify({bots:this.bots,botsT:this.botsT,build:BUILD}),now);
     this.stats.dbWrites++;
    }
    this.sql.exec('DELETE FROM players WHERE last_seen<?',now-RESTORE_MS);
@@ -274,6 +277,7 @@ export class Room{
   if(!this.botsT){this.botsT=now;this.dirtyBots=true;return}
   // Continuous sub-second bot simulation: fractional dt, no whole-second
   // score/position steps for the client to twitch against.
+  if(now-this.botsT>30000){this.botsT=now;this.dirtyBots=true;return} // long idle: botsT=now, no catch-up jump (client tx/ty smoothing)
   let dt=Math.min(120,(now-this.botsT)/1000);
   if(dt<0.01)return;
   this.botsT=now;this.dirtyBots=true;
@@ -398,6 +402,11 @@ export class Room{
      events:this.eventsFor(att.id,now)})))}catch(e){}
   }
  }
+ closeSocketsFor(id,session,code=1000){
+  for(let ws of this.wsSockets()){
+   let att=null;try{att=ws.deserializeAttachment()}catch(e){}
+   if(att&&((id&&att.id===id)||(session&&att.session===session))){
+    try{ws.close(code,'session closed')}catch(e){}}}}
  closeOldSockets(id,session){
   for(let ws of this.wsSockets()){
    let att=null;try{att=ws.deserializeAttachment()}catch(e){}
@@ -413,6 +422,13 @@ export class Room{
  // Returns {status,body,accepted,presence}.
  async handlePayload(p,now){
   let session=String(p.session||'').slice(0,64);
+  let prevSession=String(p.prevSession||'').slice(0,64);
+  // BUILD parity handshake: mismatched client build is rejected explicitly
+  // (leave always allowed so old tabs can still terminate cleanly).
+  if(!p.leave&&p.build&&p.build!==BUILD){
+   this.log('build_mismatch',{clientBuild:String(p.build).slice(0,40),sessTag:sessTag(session)});
+   return{status:409,body:{build:BUILD,updateRequired:true,players:[],bots:[],events:[]}};
+  }
   let seq=Math.max(0,Math.floor(+p.seq||0));
   if(!session){
    this.log('auth_fail',{reason:'missing_session'});
@@ -425,6 +441,16 @@ export class Room{
     stale:true,events:[]})};
   }
   let existing=suppliedId?this.players.get(suppliedId):null;
+  // prevSession atomic terminate: reconnect hello carries the previous
+  // session; close it (all its sockets) in the same request that restores,
+  // so no leave tombstone can reject the restore and no zombie socket lives.
+  if(prevSession&&prevSession!==session&&!p.leave){
+   this.recordClosed('\0'+prevSession,now+RESTORE_MS);
+   if(suppliedId)this.recordClosed(suppliedId+'\0'+prevSession,now+RESTORE_MS);
+   this.closeSocketsFor('',prevSession,4001);
+   this.log('prev_session_terminate',{id:suppliedId,sessTag:sessTag(prevSession)});
+   if(existing&&existing.session===prevSession)existing.closedSession='';
+  }
   let token=String(p.token||'').slice(0,128);
   let issuedToken=null;
 
@@ -433,13 +459,14 @@ export class Room{
   // zombie record (if the join landed first) and blocks it if it lands later.
   if(p.leave&&!suppliedId){
    this.recordClosed('\0'+session,now+RESTORE_MS);
+   this.closeSocketsFor('',session,1000);
    let zombie=[...this.players.values()].find(v=>v.session===session);
    if(zombie){
     if(p.terminate){this.players.delete(zombie.id);this.respawns.delete(zombie.id);
-     this.dirty.add(zombie.id);this.log('terminate',{id:zombie.id,seq,activeN:this.active(now).length})}
+     this.dirty.add(zombie.id);this.log('terminate',{id:zombie.id,seq,sessTag:sessTag(session),activeN:this.active(now).length})}
     else{zombie.leftAt=now;zombie.closedSession=session;
      zombie.t=Math.min(zombie.t,now-ACTIVE_MS-1);this.dirty.add(zombie.id);
-     this.log('leave',{id:zombie.id,seq,activeN:this.active(now).length})}
+     this.log('leave',{id:zombie.id,seq,sessTag:sessTag(session),activeN:this.active(now).length})}
     this.flushSql(true);await this.scheduleAlarm(now);
    }
    return{status:200,presence:'leave',body:this.snapshot(now,null,
@@ -453,18 +480,19 @@ export class Room{
     return{status:403,body:{error:'auth_fail',authFail:true}};
    }
    this.recordClosed(existing.id+'\0'+session,now+RESTORE_MS);
+   this.closeSocketsFor(existing.id,session,1000); // session leave closes ALL its sockets
    if(p.terminate){
     // Explicit termination (menu / mode switch): delete the record now so
     // name, spawn and leaderboard slot are freed immediately, not on expiry.
     let deadId=existing.id;
     this.players.delete(deadId);this.respawns.delete(deadId);
     this.dirty.add(deadId);this.flushSql(true);await this.scheduleAlarm(now);
-    this.log('terminate',{id:deadId,seq,activeN:this.active(now).length});
+    this.log('terminate',{id:deadId,seq,sessTag:sessTag(session),activeN:this.active(now).length});
    }else{
     existing.leftAt=now;existing.closedSession=session;
     existing.t=Math.min(existing.t,now-ACTIVE_MS-1);
     this.dirty.add(existing.id);this.flushSql(true);await this.scheduleAlarm(now);
-    this.log('leave',{id:existing.id,seq,activeN:this.active(now).length});
+    this.log('leave',{id:existing.id,seq,sessTag:sessTag(session),activeN:this.active(now).length});
    }
    return{status:200,presence:'leave',body:this.snapshot(now,null,
     {spawn:null,restore:null,replaced:false,stale:false,events:[]})};
@@ -516,6 +544,18 @@ export class Room{
    if(existing.seq&&seq>existing.seq+1)this.stats.seqGaps+=seq-existing.seq-1;
   }
 
+  // Active custom name reject: a typed custom name already active on another
+  // player is rejected explicitly, never silently suffixed. Default
+  // Commander names still allocate Commander 2/3... (uniqueName).
+  let wantedName=cleanName(p.name||'');
+  let isCustom=wantedName&&!/^Commander( \d+)?$/.test(wantedName);
+  if(isCustom&&p.join){
+   let holder=this.active(now).find(v=>v.id!==(existing?existing.id:'')&&v.name===wantedName);
+   if(holder){
+    this.log('name_taken',{id:existing?existing.id:'',sessTag:sessTag(session)});
+    return{status:409,body:{build:BUILD,nameTaken:true,name:wantedName,players:[],bots:[],events:[]}};
+   }
+  }
   let spawn=null,restore=null,accepted=[];
   if(isNew){
    id=randomId();
@@ -542,7 +582,7 @@ export class Room{
    existing.t=now;existing.session=session;existing.seq=seq;
    existing.leftAt=0;existing.closedSession='';
    restore={...extrapolated(existing,now),index:idx,name:existing.name};
-   this.log('restore',{id,seq,activeN:this.active(now).length});
+   this.log('restore',{id,seq,sessTag:sessTag(session),activeN:this.active(now).length});
   }else{
    let st=stateFromPayload(p);
    if(isNew||p.respawn){
@@ -556,7 +596,7 @@ export class Room{
    existing.name=this.uniqueName(p.name||existing.name,id,now);
    if(!isNew&&p.join&&oldName&&existing.name!==oldName)
     this.log('rename',{id,seq,activeN:this.active(now).length});
-   if(isNew)this.log('join',{id,seq,activeN:this.active(now).length});
+   if(isNew)this.log('join',{id,seq,sessTag:sessTag(session),activeN:this.active(now).length});
    accepted=this.acceptEvents(p,existing,now);
   }
   existing.score=scoreOf(existing);

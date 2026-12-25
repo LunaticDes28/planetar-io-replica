@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-gemini-audit2-ws">
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-audit3-phase1b">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
 <style>#thrPad{border-radius:50%!important}
 :root{--safe-top:86px;--safe-left:16px;--safe-right:204px;--safe-bottom:118px}
@@ -68,7 +68,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:8px;border:3px solid #454c5
 #thr{position:absolute;left:var(--safe-left);bottom:var(--safe-bottom);z-index:3;width:250px;height:250px;background:#c92a2a;border:5px solid rgba(0,0,0,.19);border-radius:10px;display:none;text-align:center;padding-top:8px}
 #thrPad{width:190px;height:190px;margin:8px auto;border:3px solid #fff;border-radius:50%;position:relative;cursor:crosshair;background:radial-gradient(circle,transparent 30%,rgba(255,255,255,.25) 31%,transparent 32%,transparent 60%,rgba(255,255,255,.25) 61%,transparent 62%)}
 #thrArrow{position:absolute;left:50%;top:50%;width:4px;height:0;background:#fff;transform-origin:bottom center}
-#destroyBox{position:absolute;display:none;transform:translateX(-50%);background:#e5484d;border:4px solid rgba(0,0,0,.19);border-radius:8px;padding:12px 34px;font-size:19px;font-weight:700;pointer-events:none;z-index:6}#msg{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:18px;max-width:min(560px,52vw);z-index:7;pointer-events:none;text-align:center;overflow-wrap:break-word}#dem{align-self:flex-start;margin-left:96px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:center;pointer-events:auto}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:54px;height:54px;display:block;margin:5px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
+#haltOverlay{display:none;margin:14px auto;padding:14px 18px;background:#5a1f24;border:3px solid #e5484d;border-radius:10px;color:#fff;font-weight:700;text-align:center;max-width:420px}#destroyBox{position:absolute;display:none;transform:translateX(-50%);background:#e5484d;border:4px solid rgba(0,0,0,.19);border-radius:8px;padding:12px 34px;font-size:19px;font-weight:700;pointer-events:none;z-index:6}#msg{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:18px;max-width:min(560px,52vw);z-index:7;pointer-events:none;text-align:center;overflow-wrap:break-word}#dem{align-self:flex-start;margin-left:96px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:center;pointer-events:auto}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:54px;height:54px;display:block;margin:5px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}.shake{animation:shake .55s ease-in-out 3}#converter{position:absolute;left:50%;transform:translateX(-50%);bottom:92px;z-index:3;width:min(420px,55vw);display:none;text-align:center;font-size:14px}#converter .bar{height:18px}#converter i{background:#9b59d0}
 #roomBar{position:absolute;top:40px;left:12px;display:flex;gap:4px;align-items:center;pointer-events:auto;z-index:4}#roomBar .roomCode{background:rgba(45,52,61,.92);border:3px solid rgba(0,0,0,.19);border-radius:6px;padding:6px 9px;font-size:13px;white-space:nowrap}#roomBar button{padding:6px 9px;font-size:13px;border-width:3px;border-radius:6px}#roomBar input{width:82px;padding:6px 7px;font-size:13px;text-transform:uppercase}#roomCopy{background:#2f9be8}
 @media(max-width:700px){:root{--safe-right:16px;--safe-top:92px}#board{display:none}#sys{font-size:19px}#bars{width:42vw}button{padding:12px}}
@@ -79,7 +79,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:8px;border:3px solid #454c5
 <div id=roomBar class=box><span class="roomCode out" id=roomCode>Menu</span><button id=roomCopy>Copy link</button><button id=menuBtn>Menu</button></div>
 <div id=sys class=out><small>Star system</small>Gamma Serpens</div>
 <div id=board class=box><h3 id=roomTitle class=out>4 Planets</h3><div id=boardRows></div></div>
-<div id=lobby><div class="sheet out"><svg width="210" height="150" viewBox="0 0 210 150" aria-hidden="true"><ellipse cx="105" cy="78" rx="98" ry="52" fill="none" stroke="#4a5260" stroke-width="4" stroke-dasharray="22 11"/><polygon points="18,28 34,20 42,34 30,44 16,40" fill="#a85f28" stroke="#7a441c" stroke-width="3"/><polygon points="176,112 192,104 200,118 188,128 174,124" fill="#a85f28" stroke="#7a441c" stroke-width="3"/><circle cx="105" cy="75" r="46" fill="#3cb54a"/><clipPath id="pc"><circle cx="105" cy="75" r="46"/></clipPath><g clip-path="url(#pc)" fill="#6fc3e7"><ellipse cx="82" cy="52" rx="24" ry="17"/><ellipse cx="128" cy="66" rx="20" ry="15"/><ellipse cx="94" cy="102" rx="22" ry="14"/><ellipse cx="132" cy="104" rx="13" ry="10"/></g><circle cx="105" cy="75" r="45" fill="none" stroke="#1e7a3a" stroke-width="5"/><path d="M68 48 A45 45 0 0 1 126 36" fill="none" stroke="#2f7fb8" stroke-width="5"/></svg><h1>planetar.io</h1><input id=name value="Commander 1" maxlength="24" placeholder="Name"><button id=playBtn>Play</button><div class=modeRow><button id=soloBtn>Singleplayer</button><button id=roomToggle>Room</button></div><div id=roomRow><input id=room placeholder="CODE" maxlength="12"><button id=createBtn>Create</button><button id=joinBtn>Join</button></div><div id=net>Play = public arena, everyone together</div></div></div>
+<div id=lobby><div class="sheet out"><svg width="210" height="150" viewBox="0 0 210 150" aria-hidden="true"><ellipse cx="105" cy="78" rx="98" ry="52" fill="none" stroke="#4a5260" stroke-width="4" stroke-dasharray="22 11"/><polygon points="18,28 34,20 42,34 30,44 16,40" fill="#a85f28" stroke="#7a441c" stroke-width="3"/><polygon points="176,112 192,104 200,118 188,128 174,124" fill="#a85f28" stroke="#7a441c" stroke-width="3"/><circle cx="105" cy="75" r="46" fill="#3cb54a"/><clipPath id="pc"><circle cx="105" cy="75" r="46"/></clipPath><g clip-path="url(#pc)" fill="#6fc3e7"><ellipse cx="82" cy="52" rx="24" ry="17"/><ellipse cx="128" cy="66" rx="20" ry="15"/><ellipse cx="94" cy="102" rx="22" ry="14"/><ellipse cx="132" cy="104" rx="13" ry="10"/></g><circle cx="105" cy="75" r="45" fill="none" stroke="#1e7a3a" stroke-width="5"/><path d="M68 48 A45 45 0 0 1 126 36" fill="none" stroke="#2f7fb8" stroke-width="5"/></svg><h1>planetar.io</h1><div id=haltOverlay></div><input id=name value="Commander 1" maxlength="24" placeholder="Name"><button id=playBtn>Play</button><div class=modeRow><button id=soloBtn>Singleplayer</button><button id=roomToggle>Room</button></div><div id=roomRow><input id=room placeholder="CODE" maxlength="12"><button id=createBtn>Create</button><button id=joinBtn>Join</button></div><div id=net>Play = public arena, everyone together</div></div></div>
 <div id=panel class=box></div><div id=destroyBox class=out>Destroy</div>
 <div id=thr class="box out">Adjust thrusters direction and power<div id=thrPad><div id=thrArrow></div></div><span id=thrInfo>Drag here · burns minerals</span></div>
 <div id=menu class=box><button id=buildBtn>Build</button><button id=resBtn>Research</button><button id=thrBtn>Thrusters</button></div>
@@ -87,7 +87,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:8px;border:3px solid #454c5
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-25-gemini-audit2-ws';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-25-audit3-phase1b';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',rs);rs();
 const MU=1152000,SUN_R=70,PLANET_R=50,BELT_R=1650,BELT_W=260; // spawn planet R50 (105px screen at z1.05, vanilla ~110px); building ~47 wide =45% of diameter (vanilla), earth was too small, not builds too big
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/3800,1024/3800);
@@ -135,9 +135,9 @@ sprite('shardGas',g=>{circ(g,'#62e05a',0,4,30,5,'#1e5631');circ(g,'#62e05a',-24,
 });
 // turbine rotor: thick leaf blades, clean curvature (vanilla), pole + blades only
 function rotor(n,w,col){return g=>{for(let k=0;k<n;k++){g.save();g.rotate(k/n*6.283);
- P(g,col,c=>{c.moveTo(0,0);c.quadraticCurveTo(w,-16,0,-54);c.quadraticCurveTo(-w,-16,0,0)},4); // vanilla: long thin SYMMETRICAL teardrop blade, mirrored sides, pointed tip, narrow hub
+ P(g,col,c=>{c.moveTo(0,0);c.quadraticCurveTo(w,-21,w*.34,-52);c.quadraticCurveTo(-w*.8,-28,0,0)},4); // leaf, clean curvature, vanilla proportion, same colour as stand
  g.restore()}}}
-sprite('rotor3',rotor(3,9,'#8b98a3'));sprite('rotor4',rotor(4,8,'#7d8b96'));sprite('rotor5',rotor(5,7,'#6b7885')); // turbine tiers: 3/4/5 teardrop blades, same colour as stand
+sprite('rotor3',rotor(3,17,'#8b98a3'));sprite('rotor4',rotor(4,15,'#7d8b96'));sprite('rotor5',rotor(5,13,'#6b7885')); // turbine tiers: 3/4/5 leaf blades
 sprite('flame',g=>{poly(g,'#ff8c42',[[-16,-34],[16,-34],[0,44]]);poly(g,'#ffd83d',[[-8,-30],[8,-30],[0,18]],0,'rgba(0,0,0,0)')});
 sprite('rocketProj',g=>{g.rotate(Math.PI/2);poly(g,'#e8eef4',[[0,-52],[13,-24],[13,26],[-13,26],[-13,-24]]);circ(g,'#59b7e8',0,-16,8);poly(g,'#e5484d',[[-13,8],[-28,40],[-12,34]]);poly(g,'#e5484d',[[13,8],[28,40],[12,34]]);poly(g,'#ff8c42',[[-8,34],[8,34],[0,58]],0,'rgba(0,0,0,0)')});
 // buildings b1..b20 (up = outward) — vanilla: flat simple polygons, straight edges, sharp corners, no invented detail
@@ -208,7 +208,7 @@ sprite('b14',g=>{ // battery: thinner tank, pale interior; green fill drawn dyna
  rect(g,'#7d8b96',-11,-52,22,12,4);
  rect(g,'#aebfca',-24,-40,48,90,4);
  rect(g,'#eef3f7',-17,-33,34,76,4)});
-sprite('b15',g=>{poly(g,'#aebfca',[[-42,50],[-36,14],[-18,-2],[18,-2],[36,14],[42,50]]);rect(g,'#7d8b96',-10,-56,20,54)});
+sprite('b15',g=>{poly(g,'#aebfca',[[-42,50],[-36,14],[-18,-2],[18,-2],[36,14],[42,50]])}); // dome only: telescope strand sways dynamically (drawPlanet/paintCardSprites)
 sprite('b16',g=>{ // solar: navy panel, grid strokes, double-foot stand
  poly(g,'#7d8b96',[[-36,4],[-22,4],[-26,40],[-40,40]]);
  poly(g,'#7d8b96',[[22,4],[36,4],[40,40],[26,40]]);
@@ -222,12 +222,27 @@ sprite('b18',g=>{ // collector: yellow ball, one trapezoid strand to stand
  rect(g,'#7d8b96',-30,38,60,12);
  poly(g,'#4f5963',[[-10,38],[10,38],[3,-20],[-3,-20]]); // single trapezoid polygon strand
  circ(g,'#ffe45e',0,-36,18)});
-sprite('b19',g=>{ // satellite: navy side panels like solar, body, launcher base on ground
- rect(g,'#1b3a6b',-58,-30,40,26);rect(g,'#1b3a6b',18,-30,40,26);
+sprite('b19',g=>{ // launcher STATION: flat gate opening in flat top, yellow/black hazard lining, satellite above gate with NO base, no sticking strand
+ poly(g,'#8b98a3',[[-48,50],[-42,-2],[42,-2],[48,50]]); // station body, flat top
+ // gate frame band (proper lining thickness 9) with diagonal yellow/black stripes
+ g.save();g.beginPath();g.rect(-39,-15,78,17);g.clip();
+ g.fillStyle='#f2c41c';g.fillRect(-39,-15,78,17);
+ g.fillStyle='#191919';for(let x=-56;x<48;x+=18){g.beginPath();g.moveTo(x,2);g.lineTo(x+9,2);g.lineTo(x+26,-15);g.lineTo(x+17,-15);g.fill()}
+ g.restore();
+ g.lineWidth=4;g.strokeStyle=shade('#7d8b96');g.strokeRect(-39,-15,78,17);
+ rect(g,'#23282e',-30,-6,60,8,0); // flat gate opening slot
+ // satellite sitting in the gate: navy panels + body, no base/stand under it
+ rect(g,'#1b3a6b',-58,-46,38,22);rect(g,'#1b3a6b',20,-46,38,22);
  g.strokeStyle='#4a7fb5';g.lineWidth=3;g.lineCap='square';
- [-45,-32,31,44].forEach(x=>{g.beginPath();g.moveTo(x,-30);g.lineTo(x,-4);g.stroke()});
- g.beginPath();g.moveTo(-58,-17);g.lineTo(-18,-17);g.moveTo(18,-17);g.lineTo(58,-17);g.stroke();
- rect(g,'#aebfca',-15,-44,30,82);rect(g,'#7d8b96',-26,38,52,12)});
+ [-45,-32,32,45].forEach(x=>{g.beginPath();g.moveTo(x,-46);g.lineTo(x,-24);g.stroke()});
+ g.beginPath();g.moveTo(-58,-35);g.lineTo(-20,-35);g.moveTo(20,-35);g.lineTo(58,-35);g.stroke();
+ rect(g,'#aebfca',-12,-54,24,42)}); // body ends inside gate opening, nothing below
+sprite('sat',g=>{ // orbiting satellite entity: panels + body, no base
+ rect(g,'#1b3a6b',-58,-16,38,32);rect(g,'#1b3a6b',20,-16,38,32);
+ g.strokeStyle='#4a7fb5';g.lineWidth=3;g.lineCap='square';
+ [-39,39].forEach(x=>{g.beginPath();g.moveTo(x,-16);g.lineTo(x,16);g.stroke()});
+ g.beginPath();g.moveTo(-58,0);g.lineTo(-20,0);g.moveTo(20,0);g.lineTo(58,0);g.stroke();
+ rect(g,'#aebfca',-13,-24,26,48);circ(g,'#59d7f2',0,30,7)});
 sprite('b20',g=>{poly(g,'#aebfca',[[-14,-24],[14,-24],[14,24],[-14,24]]);
  poly(g,'#e5484d',[[0,-56],[14,-24],[-14,-24]]); // red triangle head
  poly(g,'#7d8b96',[[-14,2],[-32,38],[-13,34]]);poly(g,'#7d8b96',[[14,2],[32,38],[13,34]]);rect(g,'#7d8b96',-30,38,60,12)});
@@ -238,8 +253,9 @@ const BLD=[
 [1,"Research Lab","Tech",50,0,-30,0,"◍"],[2,"Extractor","Resources",50,0,-30,0,"⛏"],[3,"Ultra Extractor","Resources",50,150,-90,-1,"⛏"],[4,"Gas Condenser","Resources",75,0,-40,2,"♨"],[5,"Mass Converter","Resources",75,0,-50,1,"♻"],[6,"Quantum Mass Converter","Resources",150,100,-100,-1,"⚛"],[7,"Wind Turbine","Energy",25,0,50,0,"✦"],[8,"Super Wind Turbine","Energy",50,0,100,-1,"✦"],[9,"Ultra Wind Turbine","Energy",75,0,125,-1,"✦"],[10,"Kinetic Turret","Combat",125,0,-10,3,"⌖"],[11,"Machine Gun","Combat",175,50,-20,-1,"⌖"],[12,"Laser Turret","Combat",200,75,-20,7,"☀"],[13,"Magnet","Tech",100,50,-20,4,"🧲"],[14,"Battery","Energy",100,50,0,5,"▭"],[15,"Observatory","Tech",100,50,-40,6,"◎"],[16,"Solar Panel","Energy",250,0,20,8,"▦"],[17,"Thruster","Tech",250,0,-20,10,"▲"],[18,"Collector","Resources",250,0,-100,16,"◉"],[19,"Satellite Launcher","Combat",200,200,0,9,"✧"],[20,"Rocket Launcher","Combat",200,200,0,11,"➤"]];
 const UPGRADE={2:3,5:6,7:8,8:9,10:11}; // vanilla: upgrade replaces placed building in its slot; ultra tiers never in Build
 let dragBld=null;let me, bots=[], asteroids=[], shards=[], bullets=[], remotes=[], cam={x:0,y:0,z:1.05,tz:1.05}, keys={}, mouse={x:0,y:0,down:false}, selBuild=null, selSlot=null, cat="Resources", panelMode=null, panelTab='research', upgSlot=null, thrust={x:0,y:0}, start=performance.now();
-let rockets=[],rocketCd=0;const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let trajN=0,trajDanger=false,trajClosed=false;let CLIENT_ID='',CLIENT_TOKEN='',syncGen=0,syncAbort=null,authResetTried=false;
+let rockets=[],rocketCd=0,satellites=[];const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let trajN=0,trajDanger=false,trajClosed=false;let CLIENT_ID='',CLIENT_TOKEN='',syncGen=0,syncAbort=null,authResetTried=false;
 let hasNetSnap=false,claimingIdentity=false,netHalted=false,lastBoardHtml='';
+let netState='menu',prevSession='',hiddenAt=0; // idle/connection state machine: menu|claiming|connecting|online|reconnecting|halted|idle-reset
 let ws=null,wsReady=false,wsGen=0,wsBackoff=250,wsReconnectTimer=0,wsFallback=false,wsEverOpened=false;
 const sentEventsBySeq=new Map(); // ackSeq -> events consumed only on accepted acklet SESSION_ID='s'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)); // per connection; rotated on termination so in-flight old-session joins cannot resurrect
 // IDENTITY-START tab identity: reload same tab restores same player; a new tab
@@ -370,13 +386,13 @@ function releaseIdentity(){
  claimedRoom='';claimedId=''}
 function sendLeave(terminate){
  if(!room)return; // session-only terminate also kills a join still in flight (server id not known yet)
- let payload={id:CLIENT_ID,token:CLIENT_TOKEN,session:SESSION_ID,leave:true,terminate:!!terminate,
+ let payload={id:CLIENT_ID,token:CLIENT_TOKEN,session:SESSION_ID,build:window.__BUILD_ID__,leave:true,terminate:!!terminate,
   type:terminate?'terminate':'leave',seq:++syncSeq};
  if(ws&&wsReady){try{ws.send(JSON.stringify(payload));return}catch(e){}}
  let url=API+(room==='ARENA'?'/arena':'/room/'+room);
  let body=JSON.stringify(payload);
- try{if(navigator.sendBeacon&&navigator.sendBeacon(url,new Blob([body],{type:'application/json'})))return}catch(e){}
- try{fetch(url,{method:'POST',headers:{'content-type':'application/json'},body,keepalive:true}).catch(()=>{})}catch(e){}}
+ try{if(navigator.sendBeacon&&navigator.sendBeacon(url,new Blob([body],{type:'text/plain'})))return}catch(e){}
+ try{fetch(url,{method:'POST',headers:{'content-type':'application/json'},body}).catch(()=>{})}catch(e){}}
 function closeWs(){
  wsGen++;wsReady=false;
  if(wsReconnectTimer){clearTimeout(wsReconnectTimer);wsReconnectTimer=0}
@@ -412,7 +428,7 @@ function resetWorldForMode(name,state='remote'){
  syncGen++;if(syncAbort){try{syncAbort.abort()}catch(e){}syncAbort=null}
  syncInFlight=false;syncPending=false;syncSeq=0;appliedSeq=0;lastSyncOkAt=0;lastSyncStartAt=0;
  pendingEvents=[];seenEvents.clear();sentEventsBySeq.clear();
- remotes=[];bullets=[];rockets=[];laserBeam=null;dragBld=null;trajN=0;
+ remotes=[];bullets=[];rockets=[];satellites=[];laserBeam=null;dragBld=null;trajN=0;
  selBuild=null;selSlot=null;panelMode=null;upgSlot=null;keys={};mouse.down=false;thrust={x:0,y:0};
  spawnApplied=false;needRespawnSpawn=false;needJoin=true;mySpawnIndex=null;authResetTried=false;
  hasNetSnap=(state==='local');lastBoardHtml='';boardCd=0;hudCd=0;
@@ -449,7 +465,7 @@ function groundSink(id,p){let ss=slotSize(p),sc=(ss/38)*(76/128),tang=(BASE_HALF
 function energyCap(p){let d=Math.hypot(p.x,p.y),solar=20+180*Math.max(0,Math.min(1,(1600-d)/1200));return counts(p,7)*50+counts(p,8)*100+counts(p,9)*125+counts(p,16)*solar} // turbine +50/s USER OVERRIDE (vanilla +75); solar 20->200 near sun (curve inferred)
 function energyEff(p,dt){let cap=energyCap(p),use=energyUse(p),batt=counts(p,14),maxCharge=batt*2000;p.batteryCharge=Math.min(maxCharge,p.batteryCharge||0);if(cap>=use){p.batteryCharge=Math.min(maxCharge,p.batteryCharge+(cap-use)*dt);return 1}let deficit=use-cap;if(p.batteryCharge>0){let covered=Math.min(deficit,p.batteryCharge/Math.max(dt,.001));p.batteryCharge-=covered*dt;return (cap+covered)/use}return cap/use} // overshoot: battery covers deficit until empty, then efficiency=cap/use
 function energyUse(p){let a=0;for(let i=0;i<p.slots.length;i++){let b=BLDMAP[p.slots[i]];if(b&&b[5]<0)a-=b[5]}if(p===me&&(thrust.x||thrust.y)&&counts(p,17))a+=20;return a} // thruster -20 idle/-40 firing; kinetic -10 idle (firing -30 not in base use)
-function vision(p){return 720+(p.tech.has(6)?250:0)+counts(p,15)*220}
+function vision(p){return 720+(p.tech.has(6)?250:0)+(counts(p,15)?220:0)} // observatory vision non-stacking (vanilla)
 function msg(t){document.getElementById('msg').textContent=t;setTimeout(()=>msgEl.textContent='',2500)}const msgEl=document.getElementById('msg');
 function accel(x,y,ax=0,ay=0){let d2=x*x+y*y,d=Math.sqrt(d2)||1,k=-MU/(d2*d);return[k*x+ax,k*y+ay]}
 function verlet(o,h,ax=0,ay=0){o.px=o.x;o.py=o.y;let[a1x,a1y]=accel(o.x,o.y,ax,ay);
@@ -484,7 +500,10 @@ me.min-=b[3];me.gas-=b[4];me.slots[slot]=id;me.bldHp[slot]=100;syncSlots(me);sel
 function demolish(slot){let id=me.slots[slot];if(!id)return;let b=BLD.find(x=>x[0]===id);let rm=Math.floor(b[3]/4),rg=Math.floor(b[4]/4);me.min+=rm;me.gas+=rg;me.slots[slot]=0;syncSlots(me);selSlot=Math.min(slot,me.slots.length-1);msg('Demolished '+b[1]+' +'+rm+' minerals'+(rg?' +'+rg+' gas':''));renderPanel()}
 const TREE={1:[30,190,'#5d9e6e','◉','Unlocks the Mass Converter, which grows your planet and adds building slots, and the Ultra Extractor.'],2:[30,450,'#5b8fc4','▲','Unlocks the Gas Condenser, which collects gas faster inside the green gas belt.'],3:[250,30,'#a86a5a','⌖','Unlocks Kinetic Turrets and Machine Guns. Turret recoil also pushes your planet.'],10:[250,160,'#4a7fb5','♨','Unlocks Thrusters. Burn minerals to reshape your orbit and dive toward the sun.'],4:[250,290,'#7d6aa8','🧲','Unlocks the Magnet, which pulls floating minerals and gas toward your planet.'],16:[250,420,'#b57a4a','⛽','Unlocks the Collector. Orbit close to the sun to collect fuel and live longer.'],5:[250,550,'#5d9e6e','▭','Unlocks Batteries, which store surplus energy, and stronger wind turbines.'],6:[470,230,'#5a9494','◎','Unlocks Observatories and Quantum Mass Converters. See farther through the fog.'],13:[910,320,'#8a7a5a','⛏','Mining drones harvest resource shards from asteroids around your planet.'],8:[470,430,'#c4a83a','☀','Unlocks Solar Panels. They generate more energy the closer you orbit to the sun.'],15:[470,560,'#a85a4a','♨','Geothermal plants generate steady energy from your planet\'s core heat.'],7:[690,160,'#b54a4a','✦','Unlocks Laser Turrets. Lasers are free to shoot but use a lot of energy.'],11:[470,60,'#b56a3a','➤','Unlocks Rocket Launchers. Rockets home in, but can hit your own planet.'],12:[910,160,'#6a9ab5','⛨','Energy Shields halve incoming damage to your planet and buildings.'],9:[690,380,'#6a6ab5','✧','Unlocks Satellite Launchers. Satellites orbit your planet and shoot nearby enemies.'],14:[1130,240,'#7a8a8a','✈','Fighter drones form a wing that fires on nearby rival planets.']};
 const TECH_SPR={1:'b5',2:'b4',3:'b10',4:'b13',5:'b14',6:'b15',7:'b12',8:'b16',9:'b19',10:'b17',11:'b20',12:'b15',13:'b2',14:'b11',15:'b4',16:'b18'};
-function paintCardSprites(root){root.querySelectorAll('canvas[data-spr]').forEach(c=>{let sp=SPR[c.dataset.spr];if(!sp)return;let g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(ATLAS,sp.x,sp.y,128,128,0,0,c.width,c.height);let id=+c.dataset.spr.slice(1);if(id===14){g.fillStyle='#3cb54a';g.fillRect(c.width*.37,c.height*.52,c.width*.26,c.height*.30)}if(id===7||id===8||id===9){let r=SPR['rotor'+(id-4)];g.drawImage(ATLAS,r.x,r.y,128,128,c.width*.16,c.height*.02,c.width*.68,c.height*.68)}})}
+function paintCardSprites(root){root.querySelectorAll('canvas[data-spr]').forEach(c=>{let sp=SPR[c.dataset.spr];if(!sp)return;let g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(ATLAS,sp.x,sp.y,128,128,0,0,c.width,c.height);let id=+c.dataset.spr.slice(1);if(id===14){g.fillStyle='#3cb54a';g.fillRect(c.width*.37,c.height*.52,c.width*.26,c.height*.30)}if(id===7||id===8||id===9){let r=SPR['rotor'+(id-4)];g.drawImage(ATLAS,r.x,r.y,128,128,c.width*.16,c.height*.02,c.width*.68,c.height*.68)}
+if(id===15){g.strokeStyle='#7d8b96';g.lineWidth=c.width*.11;g.lineCap='butt';g.beginPath();g.moveTo(c.width*.5,c.height*.52);g.lineTo(c.width*.62,c.height*.08);g.stroke();
+ g.strokeStyle='#aebfca';g.lineWidth=c.width*.05;g.beginPath();g.moveTo(c.width*.5,c.height*.52);g.lineTo(c.width*.62,c.height*.08);g.stroke();
+ g.fillStyle='#59d7f2';g.beginPath();g.arc(c.width*.62,c.height*.08,c.width*.045,0,6.29);g.fill()}})}
 function fitFonts(root){(root||document).querySelectorAll('.fit').forEach(el=>{
  let size=parseFloat(getComputedStyle(el).fontSize)||14,guard=0;
  while(size>8&&guard++<24&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)){
@@ -567,7 +586,7 @@ cv.onpointermove=e=>{let pt=canvasPoint(e);mouse.x=pt.x;mouse.y=pt.y;
   let b=BLDMAP[me.slots[dragBld.slot]];
   db.textContent='Destroy (+'+Math.floor(b[3]/4)+' minerals'+(b[4]?' +'+Math.floor(b[4]/4)+' gas':'')+')';
   db.style.left=Math.max(120,Math.min(W-120,sx))+'px';db.style.top=Math.max(88,Math.min(H-176,sy+pr+46))+'px';db.style.display='block'}};
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='b')document.getElementById('buildBtn').click();if(e.key==='r')document.getElementById('resBtn').click();if(e.key==='t')document.getElementById('thrBtn').click();if(e.key==='Escape'){panelMode=null;selBuild=null;selSlot=null;renderPanel()}});
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable||e.metaKey||e.ctrlKey||e.altKey)return;keys[e.key.toLowerCase()]=true;if(e.key==='b')document.getElementById('buildBtn').click();if(e.key==='r')document.getElementById('resBtn').click();if(e.key==='t')document.getElementById('thrBtn').click();if(e.key==='Escape'){panelMode=null;selBuild=null;selSlot=null;renderPanel()}});
 function text(t,x,y,s=16,col='#fff',align='center'){ctx.font=`700 ${s}px Ubuntu,system-ui,sans-serif`;ctx.textAlign=align;ctx.lineJoin='round';ctx.miterLimit=2;ctx.lineWidth=Math.max(2,s/8);ctx.strokeStyle='#333a40';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
 function polyShape(x,y,r,n,rot,fill){ctx.beginPath();for(let i=0;i<n;i++){let a=rot+i/n*6.283,rr=r*(0.82+0.18*Math.sin(i*7.3));i?ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):ctx.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=3/cam.z;ctx.strokeStyle=fill[0]==='#'?shade(fill):'#454c54';ctx.stroke()}
 function drawPlanet(p,isMe){let d=Math.hypot(p.x-me.x,p.y-me.y);if(!isMe&&d>vision(me))return;
@@ -606,6 +625,10 @@ if(id){ctx.translate(0,groundSink(id,p)/(ss/38));let tNow=performance.now(),powe
   ctx.strokeStyle='rgba(30,90,45,.55)';ctx.lineWidth=1.4;
   for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo(-10,25-11.25*k);ctx.lineTo(10,25-11.25*k);ctx.stroke()}}
  if(id===7||id===8||id===9)drawSpr('rotor'+(id-4),0,-8,64,tNow/900+i);
+ if(id===15){let sway=Math.sin(tNow/1100+i*1.3)*.38,tx=Math.sin(sway)*31,ty=-Math.cos(sway)*31; // telescope strand swaying
+  ctx.lineCap='butt';ctx.strokeStyle='#7d8b96';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(0,2);ctx.lineTo(tx,ty);ctx.stroke();
+  ctx.strokeStyle='#aebfca';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(0,2);ctx.lineTo(tx,ty);ctx.stroke();
+  ctx.fillStyle='#59d7f2';ctx.beginPath();ctx.arc(tx,ty,3.2,0,6.29);ctx.fill()}
  if(powered&&id===1){let pu=.5+.5*Math.sin(tNow/500+i);ctx.beginPath();ctx.arc(0,-6,20+pu*5,0,6.29);
   ctx.strokeStyle=`rgba(89,183,232,${.38-pu*.18})`;ctx.lineWidth=2.5;ctx.stroke()}
  if(powered&&id===4){ctx.fillStyle='rgba(98,224,90,.75)';for(let k=0;k<3;k++){let ph=(tNow/1400+k/3)%1;
@@ -643,7 +666,7 @@ function setRoom(code){
  room=wanted;isHost=false;showRoom();
  msg(room==='ARENA'?'Public arena':'Room '+room);
  let gen=++roomClaimGen,roomKey=room;
- claimingIdentity=true; // bgTick/phys sync must not join anonymously mid-claim
+ claimingIdentity=true;netState='claiming'; // bgTick/phys sync must not join anonymously mid-claim
  claimIdentity(roomKey).then(pick=>{
   if(gen!==roomClaimGen||room!==roomKey)return;
   claimingIdentity=false;
@@ -654,6 +677,7 @@ function setRoom(code){
 function ensureBots(){if(!bots.length)bots=[newPlanet('Orbitalis',2.2,1050,true),newPlanet('Kite',3.8,850,true),newPlanet('Drifter',5.4,1250,true)]}
 function applyName(){let n=document.getElementById('name').value.trim()||'Commander 1';REQUESTED_NAME=n;me.name=n;try{localStorage.setItem('planetarName',n)}catch(e){}}
 function startMode(m,code){
+ let ho=document.getElementById('haltOverlay');if(ho)ho.style.display='none';
  let typedName=document.getElementById('name').value.trim()||'Commander 1';
  try{localStorage.setItem('planetarName',typedName)}catch(e){}
  REQUESTED_NAME=typedName;
@@ -685,7 +709,7 @@ try{let savedName=localStorage.getItem('planetarName');if(savedName)document.get
 {let q=cleanRoom(new URLSearchParams(location.search).get('room'));
  if(q&&q!=='ARENA')startMode('room',q);else showRoom()}
 function buildPayload(seq){
- return{id:CLIENT_ID,token:CLIENT_TOKEN,session:SESSION_ID,seq,join:needJoin,
+ return{id:CLIENT_ID,token:CLIENT_TOKEN,session:SESSION_ID,prevSession,build:window.__BUILD_ID__,seq,join:needJoin,
   type:needJoin?'hello':'sync',
   name:REQUESTED_NAME||me.name,nameDirty:!!REQUESTED_NAME,x:me.x,y:me.y,vx:me.vx,vy:me.vy,hp:me.hp,
   slots:me.slots,bldHp:me.bldHp,min:me.min,gas:me.gas,tech:[...me.tech],
@@ -695,7 +719,8 @@ function buildPayload(seq){
 function haltNet(message){
  // Replaced/full: this tab is explicitly stopped. No silent solo inherit,
  // no reconnect loop; the user must press Play again for a fresh connection.
- netHalted=true;claimingIdentity=false;closeWs();
+ netHalted=true;netState='halted';claimingIdentity=false;closeWs();
+ let ho=document.getElementById('haltOverlay');if(ho){ho.textContent=message;ho.style.display='block'}
  releaseIdentity();CLIENT_ID='';CLIENT_TOKEN='';room='';mode='menu';roomClaimGen++;
  resetWorldForMode(REQUESTED_NAME||me.name,'menu');needJoin=false;showRoom();
  document.getElementById('lobby').style.display='flex';
@@ -703,6 +728,10 @@ function haltNet(message){
 async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
  if(gen!==syncGen||room!==roomAtStart)return; // mode/room changed: stale response
  if(isAck&&seq<appliedSeq)return;
+ if(j.updateRequired||(j.build&&j.build!==window.__BUILD_ID__)){
+  haltNet('New version deployed — refresh the page to update');return}
+ if(j.nameTaken){
+  haltNet('Name "'+(j.name||REQUESTED_NAME)+'" is already active in another tab — close it or choose another name');return}
  if(j.authFail){
   if(!authResetTried&&room&&!netHalted){
    authResetTried=true;forgetClaimedIdentity();needJoin=true;spawnApplied=false;
@@ -714,7 +743,7 @@ async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
  if(j.full){haltNet((roomAtStart==='ARENA'?'Arena':'Room')+' full ('+MAX_REAL+' players)');return}
  if(j.stale)return; // keep pendingEvents for the next accepted sync
  if(isAck){
-  appliedSeq=seq;lastSyncOkAt=performance.now();syncInFlight=false;
+  appliedSeq=seq;lastSyncOkAt=performance.now();syncInFlight=false;prevSession='';netState='online';
   let sent=sentEventsBySeq.get(seq)||[];
   let sentIds=new Set(sent.map(e=>e.id));
   pendingEvents=pendingEvents.filter(e=>!sentIds.has(e.id));
@@ -793,7 +822,7 @@ function connectNet(){
  ws=sock;wsReady=false;
  sock.onopen=()=>{
   if(gen!==wsGen||room!==roomAtStart){try{sock.close()}catch(e){}return}
-  wsReady=true;wsEverOpened=true;wsBackoff=250;
+  wsReady=true;wsEverOpened=true;wsBackoff=250;netState='connecting';
   document.getElementById('net').textContent='Connected — joining…';
   syncNet(true)};
  sock.onmessage=ev=>{
@@ -815,8 +844,9 @@ function connectNet(){
   }
   // Reconnect with jitter backoff; rotate session so the closed session's
   // leave tombstone cannot reject the restore hello.
+  prevSession=SESSION_ID; // atomic terminate on reconnect hello
   SESSION_ID='s'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
-  needJoin=true;spawnApplied=false;
+  needJoin=true;spawnApplied=false;netState='reconnecting';
   let delay=Math.min(2000,wsBackoff)+Math.random()*250;
   wsBackoff=Math.min(2000,wsBackoff*2);
   document.getElementById('net').textContent='Reconnecting…';
@@ -849,7 +879,7 @@ async function syncNet(force){
   let timer=ctrl?setTimeout(()=>ctrl.abort(),3500):0;
   let r;
   try{r=await fetch(API+(roomAtStart==='ARENA'?'/arena':'/room/'+roomAtStart),
-   {method:'POST',headers:{'content-type':'application/json'},keepalive:true,
+   {method:'POST',headers:{'content-type':'application/json'},
     signal:ctrl?ctrl.signal:undefined,body:JSON.stringify(payload)})}
   finally{if(timer)clearTimeout(timer);if(syncAbort===ctrl)syncAbort=null}
   let j=await r.json().catch(()=>({}));
@@ -883,9 +913,17 @@ function bgTick(){if(document.visibilityState==='hidden'){bgTicks++;advance(perf
 try{let bgWorker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'})));
 bgWorker.onmessage=bgTick;bgWorker.onerror=()=>setInterval(bgTick,500)}catch(e){setInterval(bgTick,500)}
 document.addEventListener('visibilitychange',()=>{
- if(document.visibilityState==='hidden'){keys={};mouse.down=false;thrust={x:0,y:0};syncNet(true)}
+ if(document.visibilityState==='hidden'){keys={};mouse.down=false;thrust={x:0,y:0};hiddenAt=performance.now();syncNet(true)}
  else{last=performance.now();acc=0;
-  if(room&&!claimingIdentity&&!netHalted){if(!ws&&!wsFallback)connectNet();syncNet(true)}}});
+  if(room&&!claimingIdentity&&!netHalted){
+   if(hiddenAt&&performance.now()-hiddenAt>30000){
+    // Idle windowed reset: stale window state discarded cleanly, reconnect
+    // hello restores planet atomically via prevSession; no residual board.
+    netState='idle-reset';hasNetSnap=false;lastBoardHtml='';bots=[];remotes=[];
+    prevSession=SESSION_ID;
+    SESSION_ID='s'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
+    needJoin=true;spawnApplied=false;closeWs();connectNet();
+   }else{if(!ws&&!wsFallback)connectNet();syncNet(true)}}}});
 function nearestTarget(range,planets){let best=null,bd=range*range;
  for(let a of asteroids){let dx=a.x-me.x,dy=a.y-me.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best={o:a,planet:false}}}
  if(planets){for(let p of bots){let dx=p.x-me.x,dy=p.y-me.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best={o:p,planet:true}}} for(let p of remotes){let dx=p.x-me.x,dy=p.y-me.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best={o:p,planet:true}}}}
@@ -937,8 +975,10 @@ shootCd-=dt;if(mouse.down&&shootCd<=0){if(!counts(me,10)&&!counts(me,11)){shootC
 let turrets=counts(me,10)+counts(me,11)*2;if(turrets&&me.tech.has(3)&&shootCd<=0&&!mouse.down){let _t=nearestTarget(560,true);let tgt=_t?_t.o:null;if(tgt&&eff>0){shootCd=.5/(turrets*Math.max(eff,.05));let a=Math.atan2(tgt.y-me.y,tgt.x-me.x);let bo=planetRadius(me)+10;bullets.push({x:me.x+Math.cos(a)*bo,y:me.y+Math.sin(a)*bo,px:me.x+Math.cos(a)*bo,py:me.y+Math.sin(a)*bo,vx:me.vx+Math.cos(a)*260,vy:me.vy+Math.sin(a)*260,life:2});recoil(me,a,.4)}}
 bullets=bullets.filter(b=>{verlet(b,dt);b.life-=dt;let hit=asteroids.find(a=>segHit(b.px,b.py,b.x,b.y,a.x,a.y,a.r+4));
 if(hit){damageAsteroid(hit,12);return false}
+if(b.owner&&b.owner!==me){if(segHit(b.px,b.py,b.x,b.y,me.x,me.y,planetRadius(me)+4)){damagePlanet(me,b.dmg||15,'satellite',b.x,b.y);return false}
+ return b.life>0&&Math.hypot(b.x,b.y)>SUN_R}
 let ph=bots.find(p=>segHit(b.px,b.py,b.x,b.y,p.x,p.y,planetRadius(p)+4))||remotes.find(p=>segHit(b.px,b.py,b.x,b.y,p.x,p.y,planetRadius(p)+4));
-if(ph){sendDamage(ph,25,'bullet',b.x,b.y);msg('Hit '+ph.name+' -25 hp');return false}
+if(ph){sendDamage(ph,b.dmg||25,b.src||'bullet',b.x,b.y);msg('Hit '+ph.name+' -'+(b.dmg||25)+' hp');return false}
 return b.life>0&&Math.hypot(b.x,b.y)>SUN_R});
 rocketCd-=dt;
 if(counts(me,20)&&me.tech.has(11)&&rocketCd<=0){let _t=nearestTarget(950,true);let tgt=_t?_t.o:null;
@@ -948,6 +988,34 @@ rockets=rockets.filter(r=>{let want=Math.atan2(r.tgt.y-r.y,r.tgt.x-r.x),diff=((w
 r.head+=Math.max(-1.8*dt,Math.min(1.8*dt,diff));verlet(r,dt,Math.cos(r.head)*55,Math.sin(r.head)*55);r.life-=dt;
 if(segHit(r.px,r.py,r.x,r.y,r.tgt.x,r.tgt.y,(r.tgt.r||planetRadius(r.tgt))+8)){if(r.tgt.hp!==undefined){sendDamage(r.tgt,90,'rocket',r.x,r.y);msg('Rocket hit '+r.tgt.name+' -90 hp')}else{damageAsteroid(r.tgt,45);msg('Rocket hit — shards dropped')}return false}
 return r.life>0&&Math.hypot(r.x,r.y)>SUN_R});
+// Satellite Launcher logic (was inert): decompile progress dt_ms/2000*eff,
+// launch cost 20 minerals / 10 gas; satellite orbits owner and shoots nearby
+// enemies/asteroids. Cap 3 satellites per launcher, 90s life.
+for(let owner of[me,...(room?[]:bots)]){
+ let launchers=counts(owner,19);if(!launchers||!owner.tech.has(9))continue;
+ owner.satT=Math.min(2,(owner.satT||0)+dt*energyEff(owner,dt));
+ let mine=satellites.filter(q=>q.owner===owner).length;
+ if(owner.satT>=2&&mine<launchers*3&&owner.min>=20&&owner.gas>=10){
+  owner.satT=0;owner.min-=20;owner.gas-=10;
+  let a=(owner.rot||0)+mine*2.1,rr=planetRadius(owner)+30;
+  satellites.push({owner,x:owner.x+Math.cos(a)*rr,y:owner.y+Math.sin(a)*rr,
+   px:owner.x+Math.cos(a)*rr,py:owner.y+Math.sin(a)*rr,vx:owner.vx,vy:owner.vy,
+   ang:a,orbitR:planetRadius(owner)+100,cd:.6,life:90});
+  if(owner===me)msg('Satellite launched (-20 minerals, -10 gas)')}}
+satellites=satellites.filter(q=>{
+ if(!q.owner||q.owner.hp<=0||!counts(q.owner,19))return false;
+ q.life-=dt;q.ang+=dt*.55;q.cd-=dt;
+ let tx=q.owner.x+Math.cos(q.ang)*q.orbitR,ty=q.owner.y+Math.sin(q.ang)*q.orbitR;
+ q.px=q.x;q.py=q.y;let k=Math.min(1,dt*2.2);q.x+=(tx-q.x)*k;q.y+=(ty-q.y)*k;
+ q.vx=q.owner.vx;q.vy=q.owner.vy;
+ if(q.cd<=0){
+  let best=null,bd=430*430;
+  for(let p of allPlanets){if(p===q.owner)continue;let d=(p.x-q.x)**2+(p.y-q.y)**2;if(d<bd){bd=d;best=p}}
+  for(let a of asteroids){let d=(a.x-q.x)**2+(a.y-q.y)**2;if(d<bd){bd=d;best=a}}
+  if(best){q.cd=.8;let a=Math.atan2(best.y-q.y,best.x-q.x);
+   bullets.push({owner:q.owner,dmg:15,src:'satellite',x:q.x,y:q.y,px:q.x,py:q.y,
+    vx:q.owner.vx+Math.cos(a)*320,vy:q.owner.vy+Math.sin(a)*320,life:1.6})}}
+ return q.life>0});
 if(researchId&&now>=researchEndAt){me.tech.add(researchId);msg(TECH.find(t=>t[0]===researchId)[1]+' complete');let rb=document.getElementById('resBtn');rb.classList.remove('shake');void rb.offsetWidth;rb.classList.add('shake');setTimeout(()=>rb.classList.remove('shake'),1800);researchId=0;researchEndAt=0;lastResearchShown=Infinity;renderPanel()}
 netCd-=dt;if(netCd<=0){netCd=.25;syncNet()}}
 const hudEls={min:document.getElementById('min'),gas:document.getElementById('gas'),
@@ -955,7 +1023,7 @@ energy:document.getElementById('energy'),fuelBar:document.querySelector('#fuel i
 fuelTxt:document.querySelector('#fuel span'),hpBar:document.querySelector('#hp i'),
 hpTxt:document.querySelector('#hp span'),boardRows:document.getElementById('boardRows'),
 roomTitle:document.getElementById('roomTitle')};
-function draw(now,alpha=1){interp(me,alpha);for(let o of bots)interp(o,alpha);for(let o of asteroids)interp(o,alpha);for(let o of shards)interp(o,alpha);for(let o of bullets)interp(o,alpha);for(let o of rockets)interp(o,alpha);for(let o of remotes)interp(o,alpha);
+function draw(now,alpha=1){interp(me,alpha);for(let o of bots)interp(o,alpha);for(let o of asteroids)interp(o,alpha);for(let o of shards)interp(o,alpha);for(let o of bullets)interp(o,alpha);for(let o of rockets)interp(o,alpha);for(let o of remotes)interp(o,alpha);for(let o of satellites)interp(o,alpha);
 ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#191919';ctx.fillRect(0,0,W,H);
 ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();for(let st of STARS){let sx=((st[0]*W-cam.x*.55)%W+W)%W,sy=((st[1]*H-cam.y*.55)%H+H)%H;ctx.rect(sx,sy,2,2)}ctx.fill();
 fpsN++;frameMs=frameMs*.9+frameDt*1000*.1;
@@ -1010,14 +1078,16 @@ bullets.forEach(b=>{ctx.beginPath();ctx.arc(b.rx,b.ry,4,0,6.29);ctx.fillStyle='#
 rockets.forEach(r=>drawSpr('rocketProj',r.rx,r.ry,44,r.head));
 if(laserBeam){ctx.beginPath();ctx.moveTo(me.rx,me.ry-40);ctx.lineTo(laserBeam.x,laserBeam.y);ctx.strokeStyle='rgba(255,60,60,.9)';ctx.lineWidth=5/cam.z;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1.8/cam.z;ctx.stroke()}
 if(mode==='solo'||(room&&hasNetSnap)){bots.forEach(b=>drawPlanet(b,false));remotes.forEach(p=>drawPlanet(p,false));drawPlanet(me,true)}
+for(let q of satellites)if(Math.hypot(q.rx-me.x,q.ry-me.y)<=vision(me))drawSpr('sat',q.rx,q.ry,46,q.ang+Math.PI/2);
 ctx.restore();
 // HUD monotonic timers anchored to end timestamps
 hudCd-=frameDt;if(hudCd>0)return;hudCd=.25;
 let fuelLeft=Math.max(0,Math.ceil((fuelEndAt-now)/1000));if(fuelLeft>lastFuelShown)fuelLeft=lastFuelShown;lastFuelShown=fuelLeft;
 document.getElementById('resBtn').style.background=counts(me,1)?'#2f9be8':'#666';let tb=document.getElementById('thrBtn'),thrOk=me.tech.has(10)&&counts(me,17)>0;tb.style.background=thrOk?'#c92a2a':'#767c84';tb.style.opacity=thrOk?'1':'.65';tb.title=thrOk?'Thrusters':'Locked — research Thrusters + build a Thruster';
+let cap=energyCap(me),use=energyUse(me),net=cap-use,battN=counts(me,14),battMax=battN*2000;
 let capEl=document.getElementById('capacity');if(me.tech.has(5)||counts(me,14)){let bm=counts(me,14)*2000;capEl.style.display='inline';capEl.innerHTML=' <span class=yel>▭</span> Capacity '+Math.floor(me.batteryCharge||0)+'/'+bm+' mAs'+(net<0&&me.batteryCharge>0?' ('+Math.floor(me.batteryCharge/-net)+'s)':net>0&&bm?' (full '+Math.ceil((bm-(me.batteryCharge||0))/net)+'s)':'')}else capEl.style.display='none';
 hudEls.min.textContent=Math.floor(me.min);hudEls.gas.textContent=Math.floor(me.gas);
-let cap=energyCap(me),use=energyUse(me),net=cap-use,battN=counts(me,14),battMax=battN*2000;let en=hudEls.energy;en.textContent=(net>0?'+':'')+net+'/s';en.className=net<0&&!(battN&&me.batteryCharge>0)?'neg':'';en.title='Production '+cap+'/s · use '+use+'/s · net '+(net>0?'+':'')+net+'/s'+(battN?' · battery '+Math.floor(me.batteryCharge||0)+'/'+battMax+'mAs':' · no battery')+(net<0?(battN&&me.batteryCharge>0?' — battery covering deficit':' — efficiency '+Math.round(cap/use*100)+'% buildings slowed'):'');let conv=document.getElementById('converter');if(counts(me,5)||counts(me,6)){conv.style.display='block';let frac=(me.mass||0)%1;conv.querySelector('i').style.width=(frac*100)+'%';conv.querySelector('span').textContent='Mass Converter · mass '+(me.mass||0).toFixed(2)+' · next slot '+(me.slots.length>=(counts(me,6)?12:9)?'max':Math.round(frac*100)+'%')+' · slots '+me.slots.length+' · heal '+(me.gas>0?'+6 hp/s':'no gas')}else conv.style.display='none';
+let en=hudEls.energy;en.textContent=(net>0?'+':'')+net+'/s';en.className=net<0&&!(battN&&me.batteryCharge>0)?'neg':'';en.title='Production '+cap+'/s · use '+use+'/s · net '+(net>0?'+':'')+net+'/s'+(battN?' · battery '+Math.floor(me.batteryCharge||0)+'/'+battMax+'mAs':' · no battery')+(net<0?(battN&&me.batteryCharge>0?' — battery covering deficit':' — efficiency '+Math.round(cap/use*100)+'% buildings slowed'):'');let conv=document.getElementById('converter');if(counts(me,5)||counts(me,6)){conv.style.display='block';let frac=(me.mass||0)%1;conv.querySelector('i').style.width=(frac*100)+'%';conv.querySelector('span').textContent='Mass Converter · mass '+(me.mass||0).toFixed(2)+' · next slot '+(me.slots.length>=(counts(me,6)?12:9)?'max':Math.round(frac*100)+'%')+' · slots '+me.slots.length+' · heal '+(me.gas>0?'+6 hp/s':'no gas')}else conv.style.display='none';
 hudEls.fuelBar.style.width=(fuelLeft/1800*100)+'%';
 hudEls.fuelTxt.textContent='Fuel - '+Math.floor(fuelLeft/60)+':'+String(fuelLeft%60).padStart(2,'0');
 hudEls.hpBar.style.width=Math.max(0,me.hp/me.maxhp*100)+'%';hudEls.hpTxt.textContent=me.name;hudEls.hpBar.style.background=me.hp<300?'#e5484d':me.hp<600?'#f5a623':'#35c759';
