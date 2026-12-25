@@ -1,4 +1,4 @@
-const BUILD='2026-12-25-flicker-thruster-flame';
+const BUILD='2026-12-25-upgrade-card-layout';
 const PROTO_VER=2,MIN_PROTO_VER=2;
 const MAX_REAL=12,MU=5184000,ACTIVE_MS=15000,RESTORE_MS=120000,BELT_R=2600,BELT_W=380; // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
