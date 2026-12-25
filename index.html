@@ -106,7 +106,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-proto8-collector2';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-proto8-selection';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2]; // cumulative mass slots 5..15; increments .6/.9/1.3/1.8/2.4/3.2/4.2/5.5/7.1/9.2 (converter 1x total 1086s to 15; quantum 2x rate) // Gravity OVERRIDE held: g(r)=470/r^0.7 + 15*exp(-(r-575)/300), steeper exponential close (g600=19.14,g700=14.68,g900=9.10) gentler far (g1750=2.82,g2600=1.93). circVel=sqrt(g*r); trajectory/physics/spawn/respawn/worker share gravG().
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/6400,1024/6400);
@@ -305,7 +305,7 @@ const UPGRADE={2:3,5:6,7:8,8:9,10:11}; // upgrade replaces placed buildings in s
 const UPGRADE_COST={2:[225,225],5:[675,150],7:[225,0],8:[340,0],10:[790,75]}; // OVERRIDE 2026-12-26: 4.5x mineral / 1.5x gas vs former displayed target costs (50/150,150/100,50/0,75/0,175/50), deducted on start, converts all placed
 function upgradeCost(from){return UPGRADE_COST[from]||[0,0]}
 function buildCost(id){let b=BLDMAP[id];return b?[b[3],b[4]]:[0,0]} // 4.5x/1.5x multiplier applies ONLY to the upgrade job (upgradeCost); building an upgraded tier itself costs its normal base price (Ultra50/150 Quantum150/100 Super50 UltraT75 Machine175/50), UI/demolish/buildNow all read this
-let dragBld=null,hoverSlot=null,selOcc=null;let me, bots=[], asteroids=[], shards=[], bullets=[], remotes=[], cam={x:0,y:0,z:1.05,tz:1.05}, keys={}, mouse={x:0,y:0,down:false}, selBuild=null, selSlot=null, cat="Resources", panelMode=null, panelTab='research', upgSlot=null, thrust={x:0,y:0}, start=performance.now();
+let dragBld=null,hoverSlot=null,selOcc=null;let me, bots=[], asteroids=[], shards=[], bullets=[], remotes=[], cam={x:0,y:0,z:1.05,tz:1.05}, keys={}, mouse={x:0,y:0,down:false}, selBuild=null, selSlot=null, cat="Resources", panelMode=null, prevPanelMode=null, panelTab='research', upgSlot=null, thrust={x:0,y:0}, start=performance.now();
 let rockets=[],rocketCd=0,satellites=[];const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let effects=[],shakeAmp=0,shakeT=0,dead=null,lifeStartAt=performance.now(),lastDamageSrc='';function addBurst(x,y,vx,vy,n,cols,spd,life,size){if(effects.length>220)return;for(let i=0;i<n;i++){let a=Math.random()*6.283,v=spd*(.25+Math.random()*.95);effects.push({x,y,vx:vx+Math.cos(a)*v,vy:vy+Math.sin(a)*v,t:0,life:life*(.5+Math.random()*.8),size:size*(.5+Math.random()),col:cols[i%cols.length]})}effects.push({ring:true,x,y,t:0,life:.55,size:size*3,col:cols[0]})}function addShake(amp){shakeAmp=Math.max(shakeAmp,Math.min(14,amp));shakeT=Math.max(shakeT,.45)}let trajN=0,trajDanger=false,trajClosed=false;let CLIENT_ID='',CLIENT_TOKEN='',syncGen=0,syncAbort=null,authResets=[],authRetryTimer=0,serverJoinTime=0,updateBannerShown=false,lastReplaced=null;const PROTO_VER=8;
 let hasNetSnap=false,claimingIdentity=false,netHalted=false,lastBoardHtml='';
 let netState='menu',prevSession='',hiddenAt=0; // idle/connection state machine: menu|claiming|connecting|online|reconnecting|halted|idle-reset
@@ -534,8 +534,8 @@ function resetWorldForMode(name,state='remote'){
  pendingEvents=[];seenEvents.clear();sentEventsBySeq.clear();
  prevSession='';hiddenAt=0;wsFallback=false;wsEverOpened=false;wsBackoff=250;NAME_DIRTY=false;
  netState=state==='remote'?'connecting':state==='local'?'solo':'menu';
- remotes=[];bullets=[];rockets=[];satellites=[];laserBeam=null;dragBld=null;hoverSlot=null;selOcc=null;trajN=0;let db0=document.getElementById('destroyBox');if(db0)db0.style.display='none';let st0=document.getElementById('slotTip');if(st0)st0.style.display='none';
- selBuild=null;selSlot=null;panelMode=null;upgSlot=null;keys={};mouse.down=false;thrust={x:0,y:0};let _thr2=document.getElementById('thr');if(_thr2)_thr2.style.display='none';
+ remotes=[];bullets=[];rockets=[];satellites=[];laserBeam=null;trajN=0;clearSelectionState();
+ keys={};thrust={x:0,y:0};
  spawnApplied=false;needRespawnSpawn=false;needJoin=true;mySpawnIndex=null;authResets=[];serverJoinTime=0;
  hasNetSnap=(state==='local');lastBoardHtml='';boardCd=0;hudCd=0;
  reset();if(name)me.name=name;
@@ -729,7 +729,7 @@ function collidePlanets(a,b,dt,positionalOnly){
 function interp(o,a){let px=Number.isFinite(o.px)?o.px:o.x,py=Number.isFinite(o.py)?o.py:o.y;o.rx=Number.isFinite(o.x)?px+(o.x-px)*a:px;o.ry=Number.isFinite(o.y)?py+(o.y-py)*a:py}
 function buildNow(id,slot){let b=BLD.find(x=>x[0]===id);if(b[6]===-1&&!(me.upgraded&&[...me.upgraded].some(k=>UPGRADE[k]===id)))return msg(b[1]+' is upgrade-only — use Research > Upgrades');if(me.slots[slot])return msg('Slot occupied — demolish first');if(id===12&&!(me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7)))return msg('Laser Turret requires Turrets + Optics + Lasers research');if(b[6]>0&&!me.tech.has(b[6]))return msg('Research required');let bc=buildCost(id);if(me.min<bc[0]||me.gas<bc[1])return msg('Not enough resources');
 me.min-=bc[0];me.gas-=bc[1];me.slots[slot]=id;me.bldHp[slot]=100;syncSlots(me);selBuild=null;selSlot=null;msg(b[1]+' built in slot '+(slot+1)+' · '+me.slots.length+' slots');renderPanel()}
-function demolish(slot){let id=me.slots[slot];if(!id)return;selOcc=null;hoverSlot=null;document.getElementById('destroyBox').style.display='none';document.getElementById('slotTip').style.display='none';let b=BLD.find(x=>x[0]===id);let bc=buildCost(id),rm=Math.floor(bc[0]/4),rg=Math.floor(bc[1]/4);me.min+=rm;me.gas+=rg;me.slots[slot]=0;syncSlots(me);selSlot=Math.min(slot,me.slots.length-1);msg('Demolished '+b[1]+' +'+rm+' minerals'+(rg?' +'+rg+' gas':''));renderPanel()}
+function demolish(slot){let id=me.slots[slot];if(!id)return;selOcc=null;hoverSlot=null;document.getElementById('destroyBox').style.display='none';document.getElementById('slotTip').style.display='none';let b=BLD.find(x=>x[0]===id);let bc=buildCost(id),rm=Math.floor(bc[0]/4),rg=Math.floor(bc[1]/4);me.min+=rm;me.gas+=rg;me.slots[slot]=0;syncSlots(me);selSlot=null;selBuild=null;msg('Demolished '+b[1]+' +'+rm+' minerals'+(rg?' +'+rg+' gas':''));renderPanel()}
 const TREE={1:[0,120],2:[0,300],3:[210,10],10:[210,100],4:[210,190],16:[210,280],5:[210,460],6:[420,190],8:[420,370],15:[420,460],7:[630,10],11:[630,100],9:[630,280],12:[840,10],13:[840,190],14:[840,100]}; // vanilla research layout live_430: name/icon/costs only, no descriptions; late techs right column so everything visible
 const TECH_SPR={1:'b5',2:'b4',3:'b10',4:'b13',5:'b14',6:'b15',7:'b12',8:'b16',9:'b19',10:'b17',11:'b20',12:'techShield',13:'droneMine',14:'droneFight',15:'techGeo',16:'b18'};
 function name2(n){let w=n.split(' ');return w.length>2?w.slice(0,-1).join(' ')+'<br>'+w[w.length-1]:n} // two-line titles, never three
@@ -743,12 +743,13 @@ function fitFonts(root){(root||document).querySelectorAll('.fit').forEach(el=>{
  let size=parseFloat(getComputedStyle(el).fontSize)||14,guard=0;
  while(size>8&&guard++<24&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)){
   size-=.5;el.style.fontSize=size+'px'}})}
-let prevPanelMode=null;function anyPanelOpen(){let t=document.getElementById('thr');return !!panelMode||!!(t&&t.style.display==='block')}
+function anyPanelOpen(){let t=document.getElementById('thr');return !!panelMode||!!(t&&t.style.display==='block')}
 function clearSlotHover(){hoverSlot=null;dragBld=null;let db=document.getElementById('destroyBox');if(db)db.style.display='none';let tip=document.getElementById('slotTip');if(tip)tip.style.display='none';cv.style.cursor=''}
+function clearSelectionState(){selBuild=null;selSlot=null;selOcc=null;hoverSlot=null;dragBld=null;upgSlot=null;upgChosen=0;panelMode=null;prevPanelMode=null;panelTab='research';mouse.down=false;let p=document.getElementById('panel');if(p)p.style.display='none';let t=document.getElementById('thr');if(t)t.style.display='none';let db=document.getElementById('destroyBox');if(db)db.style.display='none';let tip=document.getElementById('slotTip');if(tip)tip.style.display='none';cv.style.cursor=''} // initial/respawn selection: nothing selected, no panel gating recycle/hover until user explicitly opens one
 function renderPanel(){let p=document.getElementById('panel');let opening=!!panelMode&&panelMode!==prevPanelMode;prevPanelMode=panelMode;if(!panelMode){p.style.display='none';if(selOcc!==null&&me&&me.slots&&me.slots[selOcc]&&!anyPanelOpen())showRecycle(selOcc);return}if(opening)clearSlotHover();p.style.display='block';
 if(panelMode==='build'){let buildList=c=>{let seen=new Set(),out=[];for(let b of BLD){if(b[2]!==c)continue;let id=b[0];while(me.upgraded&&me.upgraded.has(id)&&UPGRADE[id])id=UPGRADE[id];let e=BLDMAP[id];if(seen.has(id))continue;if(e[6]===-1&&id===b[0])continue;if(e[6]>0&&!me.tech.has(e[6]))continue;seen.add(id);out.push(e)}return out};p.className='box build';p.style.background='transparent';p.style.overflow='visible';p.innerHTML='<div class=buildWrap>'+["Combat","Energy","Resources","Tech"].map(c=>`<div class="buildRow${cat===c?' open':''}"><button data-cat="${c}" class="fit ${cat===c?'on':''}" style="background:${buildList(c).length?CATCOL[c]:'#767c84'}">${c}</button>${cat===c?'<div class=cards>'+(buildList(c).length?buildList(c).map(b=>`<div class="card scard ${selBuild===b[0]?'sel':''}" data-b="${b[0]}" style="background:${CATCOL[c]}" title="${b[0]===14?'Battery: stores surplus energy (2000mAs each; deficit -10/s lasts 200s), covers energy deficit at full efficiency until empty; cost 100 minerals + 50 gas, uses a slot, no generation':b[0]===5?'Mass Converter: consumes gas + energy, grows mass/slots and heals; progress bar shows next slot':b[0]===17?'Thruster: burns GAS 1.7/s at full power (spool/power scaled) — insufficient gas, no thrust':b[1]}"><span class="cost out fit"><span class=cyan>●</span><span style="${me.min<buildCost(b[0])[0]?'color:#ff9a9a':''}">${buildCost(b[0])[0]}</span>${buildCost(b[0])[1]?` <span class=green>●</span><span style="${me.gas<buildCost(b[0])[1]?'color:#ff9a9a':''}">${buildCost(b[0])[1]}</span>`:''}</span><canvas class=cardSpr width=128 height=128 data-spr="b${b[0]}"></canvas>${bldName(b[1])}<span class="energy out fit"><span class=yel>⚡</span>${b[5]>0?'+':''}${b[5]}/s</span></div>`).join(''):'<span class="out" style="align-self:center">No unlocked buildings — research required</span>')+'</div>':''}</div>`).join('')+'</div>';
 p.querySelectorAll('[data-cat]').forEach(e=>e.onclick=()=>{cat=e.dataset.cat;renderPanel()});
-p.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{let id=+e.dataset.b;if(selSlot!==null&&!me.slots[selSlot])buildNow(id,selSlot);else{selBuild=id;renderPanel()}});
+p.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{let id=+e.dataset.b;if(selSlot!==null&&!me.slots[selSlot])buildNow(id,selSlot);else{selBuild=selBuild===id?null:id;renderPanel()}}); // click select, click other switch, click same deselect
 fitFonts(p);paintCardSprites(p);
 }else if(panelTab==='upgrades'){p.className='box research upg';p.style.background='#fff961';p.style.overflow='hidden';
 let ups=[...new Set(me.slots.filter(id=>UPGRADE[id]&&!(me.upgraded&&me.upgraded.has(id))))].map(id=>({id,i:me.slots.indexOf(id)}));
@@ -758,7 +759,7 @@ let chosen=!!(sel&&upgChosen===to[0]),busy=!!upgradeFrom,uc=sel?upgradeCost(sel.
 let tip=b=>b[1]+' · upgrade ●'+uc[0]+(uc[1]?' ●'+uc[1]:'')+' · ⚡'+(b[5]>0?'+':'')+b[5]+'/s';let costIcons=b=>`<span class="out" style="position:absolute;left:2px;right:2px;top:1px;font-size:10px;line-height:12px;white-space:nowrap;text-align:left;pointer-events:none"><span class=cyan>●</span><span style="${me.min<uc[0]?'color:#ff9a9a':''}">${uc[0]}</span>${uc[1]?` <span class=green>●</span><span style="${me.gas<uc[1]?'color:#ff9a9a':''}">${uc[1]}</span>`:''}</span>`;
 let pale='background:#e9e06e;border-radius:8px';
 let bigCard=(b,empty)=>empty?`<div style="width:112px;height:112px;${pale}"></div>`:
- `<div class="scard bigUpgCard" title="${tip(b)}" style="--cs:112px;background:${CATCOL[b[2]]}"><canvas class=cardSpr width=256 height=256 data-spr="b${b[0]}"></canvas>${bldName(b[1],true)}</div>`;
+ `<div class="scard bigUpgCard card sel" title="${tip(b)}" style="--cs:112px;background:${CATCOL[b[2]]};cursor:pointer"><canvas class=cardSpr width=256 height=256 data-spr="b${b[0]}"></canvas>${bldName(b[1],true)}</div>`;
 p.innerHTML=`<div class=tabs><button class="tab off" id=tabRes>Research</button><button class="tab on" id=tabUpg>Upgrades</button></div>
 <div style="display:flex;height:calc(100% - 52px);min-height:0">
 <div style="width:104px;flex:none;border-right:4px solid rgba(0,0,0,.12);padding:10px 12px;display:flex;flex-direction:column;gap:9px;align-items:center;overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain">
@@ -783,12 +784,12 @@ ${sel?`<div class=out style="margin-top:10px;font-size:14px">Choose upgrade</div
 document.getElementById('tabRes').onclick=()=>{panelTab='research';renderPanel()};
 p.querySelectorAll('[data-upg]').forEach(e=>{e.onclick=()=>{if(busy)return;upgSlot=+e.dataset.upg;upgChosen=0;renderPanel()};
  e.ondragstart=ev=>ev.dataTransfer.setData('text/plain','from:'+e.dataset.upg)});
-let uf=document.getElementById('upgFrom');uf.ondragover=ev=>ev.preventDefault();
+let uf=document.getElementById('upgFrom');uf.onclick=()=>{if(sel&&!busy){upgSlot=null;upgChosen=0;renderPanel()}};uf.ondragover=ev=>ev.preventDefault();
 uf.ondrop=ev=>{ev.preventDefault();let d=ev.dataTransfer.getData('text/plain');if(d.startsWith('from:')&&!busy){upgSlot=+d.slice(5);upgChosen=0;renderPanel()}};
 let cu=document.getElementById('chooseUpg');
 if(cu){cu.onclick=()=>{if(busy)return;upgChosen=to[0];renderPanel()};
  cu.ondragstart=ev=>ev.dataTransfer.setData('text/plain','to:'+to[0])}
-let ut=document.getElementById('upgTo');ut.ondragover=ev=>ev.preventDefault();
+let ut=document.getElementById('upgTo');ut.onclick=()=>{if(chosen&&!busy){upgChosen=0;renderPanel()}};ut.ondragover=ev=>ev.preventDefault();
 ut.ondrop=ev=>{ev.preventDefault();let d=ev.dataTransfer.getData('text/plain');if(sel&&d==='to:'+to[0]&&!busy){upgChosen=to[0];renderPanel()}};
 let du=document.getElementById('doUpgrade');if(du)du.onclick=()=>{if(!ready){if(chosen&&!afford)msg('Not enough resources for upgrade — need '+uc[0]+' minerals'+(uc[1]?' + '+uc[1]+' gas':''));return}me.min-=uc[0];me.gas-=uc[1];upgradeFrom=from[0];upgradeProg=0;upgradeEndAt=performance.now()+40000;try{sessionStorage.setItem('planetarUpgrade',JSON.stringify({from:upgradeFrom,end:Date.now()+40000}))}catch(e){}upgradeMsg='Upgrading '+from[1]+' → '+to[1]+' (-'+uc[0]+' minerals'+(uc[1]?', -'+uc[1]+' gas':'')+')';renderPanel()};
 paintCardSprites(p);
@@ -803,7 +804,7 @@ let unafford=!done&&(me.min<t[2]||me.gas<t[3]);
 return `<div class="tcard ${cls}" data-t="${t[0]}" title="${t[1]}${done?' — complete':active?' — researching':avail?'':' — requires '+t[4].map(x=>TECH.find(y=>y[0]===x)[1]).join(' + ')}" style="left:${L[0]}px;top:${L[1]}px">
 <div class=icoZone><canvas class=ico width=60 height=60 data-spr="${TECH_SPR[t[0]]||'b1'}"></canvas></div><div class=tBody><div class=thead><b class="out">${t[1]}</b><span class="cost out"><span class=cyan>●</span><span style="${!done&&me.min<t[2]?'color:#ff9a9a':''}">${t[2]}</span>${t[3]?` <span class=green>●</span><span style="${!done&&me.gas<t[3]?'color:#ff9a9a':''}">${t[3]}</span>`:''}</span></div>${active?'<div class=prog><i class=progFill style="width:'+Math.round(researchProg*100)+'%"></i></div>':''}</div></div>`}).join('')+'</div></div>';
 let tu=document.getElementById('tabUpg');if(tu)tu.onclick=()=>{panelTab='upgrades';renderPanel()};let cr=document.getElementById('cancelRes');if(cr)cr.onclick=()=>{let t=TECH.find(x=>x[0]===researchId);researchId=0;researchEndAt=0;researchProg=0;lastResearchShown=Infinity;msg('Cancelled '+t[1]+' — no resources returned (already paid; restarting it is free)');renderPanel()}; // vanilla: cost upfront, already-paid flag, cancel refunds nothing
-p.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{let t=TECH.find(x=>x[0]==e.dataset.t);if(me.tech.has(t[0])||researchId)return;if(!t[4].every(x=>me.tech.has(x)))return msg('Locked — requires '+t[4].map(x=>TECH.find(y=>y[0]===x)[1]).join(' + '));if(!paidResearch.has(t[0])&&(me.min<t[2]||me.gas<t[3]))return msg('Not enough resources');
+p.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{let t=TECH.find(x=>x[0]==e.dataset.t);if(me.tech.has(t[0]))return msg(t[1]+' already researched');if(researchId)return msg('Researching '+TECH.find(x=>x[0]===researchId)[1]+' — cancel it first to switch');if(!t[4].every(x=>me.tech.has(x)))return msg('Locked — requires '+t[4].map(x=>TECH.find(y=>y[0]===x)[1]).join(' + '));if(!paidResearch.has(t[0])&&(me.min<t[2]||me.gas<t[3]))return msg('Not enough resources');
 if(!paidResearch.has(t[0])){me.min-=t[2];me.gas-=t[3];paidResearch.add(t[0])}researchId=t[0];researchProg=0;researchEndAt=performance.now()+45000;lastResearchShown=Infinity;renderPanel()});
 let tw=p.querySelector('.treeWrap'),ts=document.getElementById('treeScale');
 let fitTree=()=>{let sc=Math.min(1,(p.clientWidth-24)/1015,(p.clientHeight-64)/545);if(sc>0){tw.style.transform='scale('+sc+')';ts.style.height=(545*sc+8)+'px'}};
@@ -826,8 +827,9 @@ cv.onpointerdown=e=>{let pt=canvasPoint(e);mouse.x=pt.x;mouse.y=pt.y;let w=world
 let nn=me.slots.length,rr=slotRing(me);window.__slotGeom={nn,rr,px,py};for(let i=0;i<nn;i++){let a=-Math.PI/2+i*6.283/nn+(me.rrot??me.rot??0),sx=px+Math.cos(a)*rr,sy=py+Math.sin(a)*rr,d=Math.hypot(w.x-sx,w.y-sy);if(d<bestD){bestD=d;best=i}}
 if(bestD<Math.max(46,3.14*rr/nn)){mouse.down=false;
  if(selBuild&&!me.slots[best])buildNow(selBuild,best);
- else if(me.slots[best]){dragBld={slot:best,x:e.clientX,y:e.clientY,moved:false};selOcc=best;selSlot=null;showRecycle(best)}
- else{selOcc=null;selSlot=best;panelMode='build';renderPanel()}return}
+ else if(me.slots[best]){let wasSel=selOcc===best&&!anyPanelOpen();dragBld={slot:best,x:e.clientX,y:e.clientY,moved:false,toggle:wasSel};selOcc=best;selSlot=null;selBuild=null;panelMode=null;document.getElementById('thr').style.display='none';renderPanel();showRecycle(best)} // explicit occupied selection closes panel: recycle must show now, not after a research open/close cycle (overlay gating)
+ else if(selSlot===best&&panelMode==='build'){selOcc=null;selSlot=null;panelMode=null;renderPanel()} // click selected empty slot again deselects/closes
+ else{selOcc=null;document.getElementById('destroyBox').style.display='none';selSlot=best;panelMode='build';document.getElementById('thr').style.display='none';renderPanel()}return}
 selOcc=null;document.getElementById('destroyBox').style.display='none';
 mouse.down=true;manualCd=0;manualUntil=simTime+0.9}; // click fires immediately next phys step toward cursor, build panel or not; manual owns aim
 addEventListener('pointerup',e=>{mouse.down=false;let db=document.getElementById('destroyBox');
@@ -841,7 +843,7 @@ addEventListener('pointerup',e=>{mouse.down=false;let db=document.getElementById
     me.slots[dragBld.slot]=me.slots[best];me.bldHp[dragBld.slot]=me.bldHp[best];
     me.slots[best]=aId;me.bldHp[best]=aHp;syncSlots(me);selOcc=best;
     msg(me.slots[dragBld.slot]?'Buildings swapped':'Building moved');showRecycle(best)}}
-  if(!wasDrag&&selOcc!==null)showRecycle(selOcc); // plain click = select, recycle button stays
+  if(!wasDrag&&dragBld.toggle){selOcc=null;db.style.display='none'}else if(!wasDrag&&selOcc!==null)showRecycle(selOcc); // plain click select, click selected again deselect, drag still moves/swaps/recycles
   dragBld=null}});
 addEventListener('pointercancel',()=>{mouse.down=false;dragBld=null;if(selOcc===null)document.getElementById('destroyBox').style.display='none'});
 addEventListener('pointermove',e=>{let pt=canvasPoint(e);mouse.x=pt.x;mouse.y=pt.y;
@@ -1019,7 +1021,7 @@ document.getElementById('respawnBtn').onclick=()=>{document.getElementById('deat
  if(pendingUpdateBuild){reloadForUpdate(pendingUpdateBuild);return}
  let n=me.name,retained=dead?dead.retainedMass||0:respawnRetainedMass(respawnProg.pendingPreMass||0,respawnProg.pendingDeathSlots||5),chosen=dead?[...(dead.fixedTech||[])]:respawnFixedTech(respawnProg.pendingDeathSlots||5);
  respawnProg.pendingMass=0;respawnProg.pendingTech=[];respawnProg.pendingPreMass=0;respawnProg.pendingDeathSlots=5;saveRespawnProg();
- dead=null;reset();me.name=n;me.mass=retained;syncSlots(me);me.tech=new Set(chosen);respawnSel=new Set();respawnGuardUntil=performance.now()+6000;
+ dead=null;reset();clearSelectionState();me.name=n;me.mass=retained;syncSlots(me);me.tech=new Set(chosen);respawnSel=new Set();respawnGuardUntil=performance.now()+6000;
  if(room){bots=[];spawnApplied=false;needRespawnSpawn=true;syncNet(true)}msg('Respawned · '+me.slots.length+' slots'+(chosen.length?' · free tech: '+chosen.map(id=>TECH.find(t=>t[0]===id)[1]).join(', '):''))};
 document.getElementById('deathMenuBtn').onclick=()=>{document.getElementById('death').style.display='none';
  if(dead){respawnProg.pendingMass=dead.retainedMass||0;respawnProg.pendingPreMass=dead.preMass||0;respawnProg.pendingDeathSlots=dead.deathSlots||5;respawnProg.pendingTech=[...(dead.fixedTech||[])];saveRespawnProg()}
