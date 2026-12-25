@@ -1,11 +1,11 @@
-const BUILD='2026-12-26-upgrade-persist-proto3';
-const PROTO_VER=3,MIN_PROTO_VER=3; // proto3: SUN_R 140->350, collision impulse/damage, thrust distance scaling are incompatible with proto2 clients; old clients get 426 reloadRequired (soft pill/safe-moment for same-proto builds, arena never killed)
-const MAX_REAL=12,MU=5184000,SUN_R=350,ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380; // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
+const BUILD='2026-12-26-sun525-gravity-proto4';
+const PROTO_VER=4,MIN_PROTO_VER=4; // proto4: SUN_R 525 + gravity profile g=174515/r^1.55 incompatible with proto3; old clients 426 reloadRequired, arena never killed
+const MAX_REAL=12,GRAV_A=174515,GRAV_P=1.55,SUN_R=525,ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380; // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 // Spawn crowding design: controlled annulus, multiple radius lanes scaled by
 // population (not one narrow orbit), golden-angle candidate search maximising
 // minimum distance to existing planets/bots, sun/belt clearance, matched
-// circular velocity sqrt(MU/r) tangential.
+// circular velocity sqrt(g*r), g=GRAV_A/r^GRAV_P tangential; lanes >=1250-60=1190 periapsis >> SUN_R+margin.
 function spawnLanes(count){return count<=4?[1500,1750,2000]:count<=8?[1350,1600,1850,2100]:[1250,1500,1750,2000,2250]}
 function spawnFor(index,others,seed=0){
  others=others||[];let lanes=spawnLanes(others.length+1),best=null;
@@ -17,7 +17,7 @@ function spawnFor(index,others,seed=0){
   if(!others.length)minD=9999;
   let beltPen=Math.max(0,350-Math.abs(r-BELT_R))*.5;
   let score=minD-beltPen;
-  let cand={index,angle:a,radius:r,x,y,vx:-Math.sin(a)*Math.sqrt(MU/r),vy:Math.cos(a)*Math.sqrt(MU/r),minSeparation:minD,score};
+  let cand={index,angle:a,radius:r,x,y,vx:-Math.sin(a)*Math.sqrt(GRAV_A*Math.pow(r,1-GRAV_P)),vy:Math.cos(a)*Math.sqrt(GRAV_A*Math.pow(r,1-GRAV_P)),minSeparation:minD,score};
   if(!best||score>best.score)best=cand;
   if(k>=lanes.length&&minD>=750&&beltPen===0)return cand; // tried every lane, well separated
  }
@@ -47,7 +47,7 @@ function extrapolated(v,now){
  if(age<.05){pub.age=age;return pub}
  let x=v.x,y=v.y,vx=v.vx,vy=v.vy,steps=Math.min(7200,Math.ceil(age/.25)),h=age/steps;
  let hp=v.hp||0,dead=hp<=0,aliveAge=0,sunHit=SUN_R+radiusOf(v);
- for(let i=0;i<steps;i++){let d2=x*x+y*y||1,d=Math.sqrt(d2),k=-MU/(d2*d);
+ for(let i=0;i<steps;i++){let d=Math.hypot(x,y)||1,k=-GRAV_A/Math.pow(d,GRAV_P+1);
   vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h;aliveAge=(i+1)*h;
   if(d<sunHit){hp=0;dead=true;break} // idle planet drifting into sun dies, no pass-through
   if(d>6000){hp=Math.max(0,hp-100*h);if(hp<=0){dead=true;break}}}
@@ -101,7 +101,7 @@ const BLD_COST={1:[50,0,0],2:[50,0,0],4:[75,0,2],5:[75,0,1],7:[25,0,0],10:[125,0
 const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50,[2]],16:[50,50,[2]],8:[100,50,[5]],10:[125,50,[1]]};
 function freshBot(name,a,r){
  let x=Math.cos(a)*r,y=Math.sin(a)*r;
- return{name,x,y,vx:-Math.sin(a)*Math.sqrt(MU/r),vy:Math.cos(a)*Math.sqrt(MU/r),
+ return{name,x,y,vx:-Math.sin(a)*Math.sqrt(GRAV_A*Math.pow(r,1-GRAV_P)),vy:Math.cos(a)*Math.sqrt(GRAV_A*Math.pow(r,1-GRAV_P)),
   hp:1000,slots:Array(5).fill(0),bldHp:Array(5).fill(100),min:130,gas:25,
   tech:[],mass:0,rot:Math.random()*6,fuel:1800,score:580};
 }
@@ -329,7 +329,7 @@ export class Room{
     let cap=countId(b.slots,6)?12:9,target=Math.min(cap,5+Math.floor(b.mass||0));
     while(b.slots.length<target){b.slots.push(0);b.bldHp.push(100)}}
    b.fuel-=h;
-   let d2=b.x*b.x+b.y*b.y||1,d=Math.sqrt(d2),k=-MU/(d2*d);
+   let d=Math.hypot(b.x,b.y)||1,k=-GRAV_A/Math.pow(d,GRAV_P+1);
    b.vx+=k*b.x*h;b.vy+=k*b.y*h;b.x+=b.vx*h;b.y+=b.vy*h;
    if(d<SUN_R+radiusOf(b))b.hp=0;else if(d>6000)b.hp-=100*h; // sun lethal; far 100hp/s (vanilla decompile dist>30000, compressed 6000)
    if(b.hp<=0||b.fuel<=0){let sp=spawnFor((Math.random()*12)|0,[...this.players.values(),...this.bots.filter(q=>q!==b)],Math.random()*6.283);Object.assign(b,freshBot(b.name,sp.angle,sp.radius))}
