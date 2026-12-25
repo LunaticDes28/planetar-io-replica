@@ -1,18 +1,25 @@
-const BUILD='2026-12-26-botnames-upgrade-msg-reload';
-const PROTO_VER=2,MIN_PROTO_VER=2;
-const MAX_REAL=12,MU=5184000,ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380; // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
+const BUILD='2026-12-26-perf-traj-chunks-proto3';
+const PROTO_VER=3,MIN_PROTO_VER=3; // proto3: SUN_R 140->350, collision impulse/damage, thrust distance scaling are incompatible with proto2 clients; old clients get 426 reloadRequired (soft pill/safe-moment for same-proto builds, arena never killed)
+const MAX_REAL=12,MU=5184000,SUN_R=350,ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380; // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
+// Spawn crowding design: controlled annulus, multiple radius lanes scaled by
+// population (not one narrow orbit), golden-angle candidate search maximising
+// minimum distance to existing planets/bots, sun/belt clearance, matched
+// circular velocity sqrt(MU/r) tangential.
+function spawnLanes(count){return count<=4?[1500,1750,2000]:count<=8?[1350,1600,1850,2100]:[1250,1500,1750,2000,2250]}
 function spawnFor(index,others,seed=0){
- let best=null;
- for(let k=0;k<48;k++){
-  let a=(index/MAX_REAL)*Math.PI*2+seed+k*(Math.PI*2/48);
-  let r=1400+((index+k)%3)*300;
+ others=others||[];let lanes=spawnLanes(others.length+1),best=null;
+ for(let k=0;k<144;k++){
+  let a=seed+index*2.399963+k*2.399963; // golden angle: candidates never cluster
+  let r=lanes[(index+k)%lanes.length]+Math.sin(seed*7+k*1.7)*60;
   let x=Math.cos(a)*r,y=Math.sin(a)*r;
   let minD=1e9;for(let o of others){let d=Math.hypot(x-(o.x||0),y-(o.y||0));if(d<minD)minD=d}
   if(!others.length)minD=9999;
-  let cand={index,angle:a,radius:r,x,y,vx:-Math.sin(a)*Math.sqrt(MU/r),vy:Math.cos(a)*Math.sqrt(MU/r),minSeparation:minD};
-  if(!best||cand.minSeparation>best.minSeparation)best=cand;
-  if(k===0&&minD>500)return cand;
+  let beltPen=Math.max(0,350-Math.abs(r-BELT_R))*.5;
+  let score=minD-beltPen;
+  let cand={index,angle:a,radius:r,x,y,vx:-Math.sin(a)*Math.sqrt(MU/r),vy:Math.cos(a)*Math.sqrt(MU/r),minSeparation:minD,score};
+  if(!best||score>best.score)best=cand;
+  if(k>=lanes.length&&minD>=750&&beltPen===0)return cand; // tried every lane, well separated
  }
  return best;
 }
@@ -35,19 +42,28 @@ function publicPlayer(v){
   fuel:v.fuel,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,idle:!!v.idle,score:scoreOf(v)};
 }
 function extrapolated(v,now){
- let age=Math.min(IDLE_MS/1000,Math.max(0,(now-v.t)/1000)); // idle planet keeps orbiting server-side, not frozen after 15s
+ let age=Math.min(IDLE_MS/1000,Math.max(0,(now-v.t)/1000));
  let pub=publicPlayer(v);
  if(age<.05){pub.age=age;return pub}
  let x=v.x,y=v.y,vx=v.vx,vy=v.vy,steps=Math.min(7200,Math.ceil(age/.25)),h=age/steps;
- let farHp=0;for(let i=0;i<steps;i++){let d2=x*x+y*y||1,d=Math.sqrt(d2),k=-MU/(d2*d);vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h;if(d<190)farHp=1e9;else if(d>6000)farHp+=100*h}
+ let hp=v.hp||0,dead=hp<=0,aliveAge=0,sunHit=SUN_R+radiusOf(v);
+ for(let i=0;i<steps;i++){let d2=x*x+y*y||1,d=Math.sqrt(d2),k=-MU/(d2*d);
+  vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h;aliveAge=(i+1)*h;
+  if(d<sunHit){hp=0;dead=true;break} // idle planet drifting into sun dies, no pass-through
+  if(d>6000){hp=Math.max(0,hp-100*h);if(hp<=0){dead=true;break}}}
  let out={...pub,x,y,vx,vy,age};
- let eff=energyEffOf(v.slots);
- out.min=(v.min||0)+(1+(countId(v.slots,2)*2.8+countId(v.slots,3)*7.5)*eff)*age;
+ let eff=energyEffOf(v.slots),ea=dead?aliveAge:age; // economy only while alive
+ out.min=(v.min||0)+(1+(countId(v.slots,2)*2.8+countId(v.slots,3)*7.5)*eff)*ea;
  let belt=Math.abs(Math.hypot(x,y)-BELT_R)<BELT_W/2;
- // USER OVERRIDE / replica rule: converter gas drain 0.05/s (not vanilla).
- out.gas=Math.max(0,(v.gas||0)+countId(v.slots,4)*(belt?2.1:1.05)*eff*age
-  -((countId(v.slots,5)||countId(v.slots,6))?age*.05*eff:0));
- out.hp=Math.max(0,(v.hp||0)-farHp);if(out.hp>0&&(countId(v.slots,5)||countId(v.slots,6)))out.hp=Math.min(1000,out.hp+age*6*eff);
+ out.gas=Math.max(0,(v.gas||0)+countId(v.slots,4)*(belt?2.1:1.05)*eff*ea
+  -((countId(v.slots,5)||countId(v.slots,6))?ea*.05*eff:0));
+ out.hp=hp;
+ if(!dead&&(countId(v.slots,5)||countId(v.slots,6))&&out.gas>0){
+  out.hp=Math.min(1000,out.hp+ea*6*eff); // converter heal, never resurrects dead
+  out.mass=(v.mass||0)+ea*eff*(countId(v.slots,5)+countId(v.slots,6)*2)/30;
+  let cap=countId(v.slots,6)?12:9,target=Math.min(cap,5+Math.floor(out.mass||0));
+  out.slots=[...(v.slots||[])];out.bldHp=[...(v.bldHp||[])];
+  while(out.slots.length<target){out.slots.push(0);out.bldHp.push(100)}}
  out.score=scoreOf(out);
  if(out.fuel!==undefined)out.fuel=Math.max(0,out.fuel-age);
  if(out.researchLeft!==undefined)out.researchLeft=Math.max(0,out.researchLeft-age);
@@ -88,6 +104,8 @@ function freshBot(name,a,r){
   hp:1000,slots:Array(5).fill(0),bldHp:Array(5).fill(100),min:130,gas:25,
   tech:[],mass:0,rot:Math.random()*6,fuel:1800,score:580};
 }
+function freshBots(){let names=pickBotDefs().map(d=>d[0]),placed=[];
+ return names.map((nm,i)=>{let sp=spawnFor(i,placed,i*2.1+1.3);let b=freshBot(nm,sp.angle,sp.radius);placed.push(b);return b})}
 const EVENT_RULES={
  bullet:{cap:25,slots:[10,11],range:820},mg:{cap:15,slots:[11],range:820},
  laser:{cap:35,slots:[12],range:870},rocket:{cap:120,slots:[20],range:1800},
@@ -104,7 +122,7 @@ export class Room{
  constructor(state){
   this.state=state;this.players=new Map();this.events=[];this.eventKeys=new Set();
   this.respawns=new Map();this.closedSessions=new Map();
-  this.bots=pickBotDefs().map(d=>freshBot(d[0],d[1],d[2]));this.botsT=0;
+  this.bots=freshBots();this.botsT=0;
   this.dirty=new Set();this.dirtyBots=false;this.lastFlush=0;this.lastRollup=0;
   this.alarmAt=0;this.persistedRoom='';
   this.stats={polls:0,wsMsgs:0,seqGaps:0,evOk:0,evDrop:0,dbWrites:0,authFail:0,ages:[]};
@@ -155,7 +173,7 @@ export class Room{
   for(let row of this.sql.exec("SELECT val FROM room_meta WHERE key='bots'")){
    try{let b=JSON.parse(row.val);if(Array.isArray(b.bots)&&b.bots.length===3){
     if(b.build===BUILD&&Array.isArray(b.bots)){this.bots=b.bots;this.botsT=b.botsT||0}
-     else{this.bots=pickBotDefs().map(d=>freshBot(d[0],d[1],d[2]));this.botsT=Date.now();
+     else{this.bots=freshBots();this.botsT=Date.now();
       this.log('bot_reset',{reason:'build_mismatch',from:String(b.build||'').slice(0,40)})}}}catch(e){}
   }
   for(let row of this.sql.exec('SELECT * FROM events WHERE created_at>? ORDER BY created_at',now-EVENT_TTL_MS)){
@@ -301,7 +319,7 @@ export class Room{
    if(countId(b.slots,1)){for(let tid of[1,2,10,3,5,4,16,8]){
     if(b.tech.includes(tid))continue;let t=TECH_COST[tid];if(!t)continue;
     if(t[2].every(x=>b.tech.includes(x))&&b.min>=t[0]&&b.gas>=t[1]){
-     b.min-=t[0];b.gas-=t[1];b.tech.push(tid)}break}}
+     b.min-=t[0];b.gas-=t[1];b.tech.push(tid);break}}}
    let belt=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;
    b.gas+=countId(b.slots,4)*(belt?2.1:1.05)*eff*h;
    if((countId(b.slots,5)||countId(b.slots,6))&&b.gas>0){
@@ -312,8 +330,8 @@ export class Room{
    b.fuel-=h;
    let d2=b.x*b.x+b.y*b.y||1,d=Math.sqrt(d2),k=-MU/(d2*d);
    b.vx+=k*b.x*h;b.vy+=k*b.y*h;b.x+=b.vx*h;b.y+=b.vy*h;
-   if(d<190)b.hp=0;else if(d>6000)b.hp-=100*h; // sun lethal; far 100hp/s (vanilla decompile dist>30000, compressed 6000)
-   if(b.hp<=0||b.fuel<=0)Object.assign(b,freshBot(b.name,Math.random()*6.283,1600));
+   if(d<SUN_R+radiusOf(b))b.hp=0;else if(d>6000)b.hp-=100*h; // sun lethal; far 100hp/s (vanilla decompile dist>30000, compressed 6000)
+   if(b.hp<=0||b.fuel<=0){let sp=spawnFor((Math.random()*12)|0,[...this.players.values(),...this.bots.filter(q=>q!==b)],Math.random()*6.283);Object.assign(b,freshBot(b.name,sp.angle,sp.radius))}
    b.score=scoreOf(b);
   }
  }
@@ -321,8 +339,8 @@ export class Room{
   let base=cleanName(requested);
   // Only ACTIVE connections reserve a name. A left/inactive restore tombstone
   // keeps its planet for 120s but must not force AKSFSW -> AKSFSW 2/3.
-  let taken=new Set([...this.players.values()]
-   .filter(v=>v.id!==selfId&&this.active(now).includes(v)).map(v=>v.name));
+  let activeSet=new Set(this.active(now));
+  let taken=new Set([...activeSet].filter(v=>v.id!==selfId).map(v=>v.name));
   if(!taken.has(base))return base;
   let m=base.match(/^(.*?)\s+(\d+)$/),stem=(m&&m[1])?m[1]:base,n=(m&&m[1])?+m[2]+1:2;
   while(true){let suffix=' '+n,cand=stem.slice(0,32-suffix.length).trimEnd()+suffix;
@@ -335,6 +353,7 @@ export class Room{
   b.n+=amount;return true;
  }
  acceptEvents(p,attacker,now){
+  let activeSet=new Set(this.active(now));
   let list=Array.isArray(p.events)?p.events.slice(0,20):[];
   let accepted=[];
   for(let ev of list){
@@ -347,7 +366,7 @@ export class Room{
    if(this.eventKeys.has(key)){drop('dup');continue}
    if(targetId===attacker.id){drop('self');continue}
    let target=this.players.get(targetId);
-   if(!target||!this.active(now).includes(target)){drop('target_inactive');continue}
+   if(!target||!activeSet.has(target)){drop('target_inactive');continue}
    if(rule.slots&&!rule.slots.some(id=>attacker.slots.includes(id))){drop('no_weapon');continue}
    let dmg=clamp(ev.dmg,0,rule.cap,0);
    if(dmg<=0){drop('dmg');continue}
@@ -379,9 +398,9 @@ export class Room{
   return accepted;
  }
  snapshot(now,selfId=null,extra={}){
-  let players=this.active(now).map(v=>extrapolated(v,now));
+  let activeList=this.active(now);let players=activeList.map(v=>extrapolated(v,now));
   let self=selfId&&this.players.has(selfId)?extrapolated(this.players.get(selfId),now):null;
-  let host=this.active(now).sort((a,b)=>(a.joinedAt||a.t)-(b.joinedAt||b.t)||a.id.localeCompare(b.id))[0];
+  let host=[...activeList].sort((a,b)=>(a.joinedAt||a.t)-(b.joinedAt||b.t)||a.id.localeCompare(b.id))[0];
   return{build:BUILD,cap:MAX_REAL,realCount:players.length,hostId:host?host.id:null,
    you:self?{...self}:null,bots:this.bots.map(b=>({...b,score:scoreOf(b)})),
    players,serverTime:now,...extra};
@@ -529,7 +548,14 @@ export class Room{
   let isNew=!existing;
   let id=existing?existing.id:null;
   let activeNow=this.active(now);
-  let existingActive=existing&&this.active(now).includes(existing);
+  let existingActive=existing&&activeNow.includes(existing);
+  if((isNew||(p.join&&!existingActive))&&activeNow.length>=MAX_REAL){
+   // Keep 30m idle display normally; evict oldest idle only when room full.
+   let idleVictim=activeNow.filter(v=>v.idle&&now-v.t>ACTIVE_MS).sort((a,b)=>a.t-b.t)[0];
+   if(idleVictim){idleVictim.leftAt=now;idleVictim.idle=false;this.dirty.add(idleVictim.id);
+    this.log('idle_evict_full',{id:idleVictim.id,ageMs:now-idleVictim.t,activeN:activeNow.length});
+    activeNow=this.active(now)}
+  }
   if((isNew||(p.join&&!existingActive))&&activeNow.length>=MAX_REAL){
    this.log('full',{id:id||'',activeN:activeNow.length});
    return{status:409,body:this.snapshot(now,id,{full:true,spawn:null,restore:null,
@@ -601,7 +627,7 @@ export class Room{
    let st=stateFromPayload(p);
    if(isNew||p.respawn){
     let rc=(this.respawns.get(id)||0)+(p.respawn?1:0);this.respawns.set(id,rc);
-    spawn=spawnFor(idx,others,rc*1.7);
+    spawn=spawnFor(idx,[...others.map(v=>extrapolated(v,now)),...this.bots],rc*1.7+idx); // separation vs real planets AND bots, at current extrapolated positions
     st.x=spawn.x;st.y=spawn.y;st.vx=spawn.vx;st.vy=spawn.vy;
     if(p.respawn)this.log('respawn',{id,seq,activeN:this.active(now).length});
    }
