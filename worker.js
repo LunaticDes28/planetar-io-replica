@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-card-zones-extractor-proto3';
+const BUILD='2026-12-26-upgrade-persist-proto3';
 const PROTO_VER=3,MIN_PROTO_VER=3; // proto3: SUN_R 140->350, collision impulse/damage, thrust distance scaling are incompatible with proto2 clients; old clients get 426 reloadRequired (soft pill/safe-moment for same-proto builds, arena never killed)
 const MAX_REAL=12,MU=5184000,SUN_R=350,ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380; // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
@@ -39,7 +39,7 @@ function energyEffOf(slots){
 function publicPlayer(v){
  return{id:v.id,name:v.name,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
   hp:v.hp,slots:v.slots,bldHp:v.bldHp,min:v.min,gas:v.gas,tech:v.tech,upg:v.upg||[],mass:v.mass,
-  fuel:v.fuel,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,idle:!!v.idle,score:scoreOf(v)};
+  fuel:v.fuel,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,score:scoreOf(v)};
 }
 function extrapolated(v,now){
  let age=Math.min(IDLE_MS/1000,Math.max(0,(now-v.t)/1000));
@@ -67,6 +67,7 @@ function extrapolated(v,now){
  out.score=scoreOf(out);
  if(out.fuel!==undefined)out.fuel=Math.max(0,out.fuel-age);
  if(out.researchLeft!==undefined)out.researchLeft=Math.max(0,out.researchLeft-age);
+ if(out.upgLeft!==undefined)out.upgLeft=Math.max(0,out.upgLeft-age);
  return out;
 }
 function cleanSlots(v){return Array.isArray(v)?v.slice(0,12).map(x=>{x=+x|0;return x>=0&&x<=20?x:0}):Array(5).fill(0)}
@@ -79,7 +80,7 @@ function stateFromPayload(p){
   vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
   mass:clamp(p.mass,0,20,0),fuel:clamp(p.fuel,0,3600,1800),
-  research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
+  research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10].includes(p.upgFrom|0)?p.upgFrom|0:0,upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
   slots,bldHp:Array.isArray(p.bldHp)?p.bldHp.slice(0,12).map(v=>clamp(v,0,100,100)):slots.map(()=>100)};
 }
 function b64url(bytes){let s='';for(let b of bytes)s+=String.fromCharCode(b);
@@ -613,7 +614,7 @@ export class Room{
    // Commit extrapolated restore state before responding: no snap-back.
    let ex=extrapolated(existing,now);
    Object.assign(existing,{x:ex.x,y:ex.y,vx:ex.vx,vy:ex.vy,hp:ex.hp,min:ex.min,
-    gas:ex.gas,fuel:ex.fuel,researchLeft:ex.researchLeft});
+    gas:ex.gas,fuel:ex.fuel,researchLeft:ex.researchLeft,upgLeft:ex.upgLeft});
    let oldRestoreName=existing.name;
    if(p.nameDirty&&p.name)existing.name=this.uniqueName(p.name,id,now);
    else existing.name=this.uniqueName(existing.name,id,now);
