@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-rocket';
+const BUILD='2026-12-26-proto8-collide';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
@@ -132,9 +132,18 @@ function planetMassOf(p){let R=radiusOf(p);return R*R/2500}
 // fixedA: human planets are client-authoritative, bot takes full correction.
 function collidePair(a,b,h,fixedA,positionalOnly){
  let dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy),rr=radiusOf(a)+radiusOf(b);
- if(dd>=rr||a.hp<=0||b.hp<=0)return 0;
+ if(a.hp<=0||b.hp<=0)return 0;
+ let pdx0=(Number.isFinite(b.px)?b.px:b.x)-(Number.isFinite(a.px)?a.px:a.x),
+     pdy0=(Number.isFinite(b.py)?b.py:b.y)-(Number.isFinite(a.py)?a.py:a.y),pd0=Math.hypot(pdx0,pdy0);
+ if(dd>=rr){ // swept relative segment crossed disc this sub-step: rewind to entry contact
+  if(pd0<rr)return 0;let t=segCircleT(pdx0,pdy0,dx,dy,rr) // worker segCircleT is centre-origin 5-arg;if(t===null)return 0;
+  let ax0=Number.isFinite(a.px)?a.px:a.x,ay0=Number.isFinite(a.py)?a.py:a.y,
+      bx0=Number.isFinite(b.px)?b.px:b.x,by0=Number.isFinite(b.py)?b.py:b.y;
+  a.x=ax0+(a.x-ax0)*t;a.y=ay0+(a.y-ay0)*t;b.x=bx0+(b.x-bx0)*t;b.y=by0+(b.y-by0)*t;
+  dx=b.x-a.x;dy=b.y-a.y;dd=Math.hypot(dx,dy)}
  let nx,ny;
- if(dd>0.001){nx=dx/dd;ny=dy/dd}
+ if(dd<rr*.6&&pd0>0.001){nx=pdx0/pd0;ny=pdy0/pd0;dd=dx*nx+dy*ny} // signed: centre-crossed pen includes overshoot, deep/centre crossed: expel entry side, no normal flip-through
+ else if(dd>0.001){nx=dx/dd;ny=dy/dd}
  else{let rvx0=b.vx-a.vx,rvy0=b.vy-a.vy,rl=Math.hypot(rvx0,rvy0);
   if(rl>0.001){nx=-rvx0/rl;ny=-rvy0/rl}else{nx=1;ny=0}dd=0}
  let invA=fixedA?0:1/planetMassOf(a),invB=1/planetMassOf(b),invSum=invA+invB;
@@ -439,8 +448,10 @@ export class Room{
   let dt=Math.min(120,(now-this.botsT)/1000);
   if(dt<0.01)return;
   this.botsT=now;this.dirtyBots=true;
-  let steps=Math.min(480,Math.ceil(dt/.25)),h=dt/steps;
-  let humans=[...this.players.values()].filter(v=>!v.leftAt&&v.hp>0).map(v=>extrapolated(v,now));
+  let steps=Math.min(1800,Math.ceil(dt*30)),h=dt/steps; // h<=1/30: coarse .25s sub-steps let bot centre cross human, normal flipped, pass-through
+  // Humans extrapolated to now, bots simulated botsT->now: rewind human copy
+  // by dt so both advance same interval, collision compares same-time positions.
+  let humans=[...this.players.values()].filter(v=>!v.leftAt&&v.hp>0).map(v=>{let e=extrapolated(v,now);e.x-=(e.vx||0)*dt;e.y-=(e.vy||0)*dt;return e});
   this.pendingHits=this.pendingHits||[];
   for(let s=0;s<steps;s++){
    // Projectile arrivals: damage/knockback ONLY when shot reaches planet
@@ -454,7 +465,7 @@ export class Room{
     let hx=cand.x-q.dirx/tl*tr,hy=cand.y-q.diry/tl*tr; // exact planet surface point
     if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg:q.dmg,src:q.src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+q.fromName,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
     else{let sd=(cand.tech||[]).includes(12)?q.dmg*.5:q.dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}}
-   for(let b of this.bots){applyKick(b,h);
+   for(let b of this.bots){b.px=b.x;b.py=b.y;applyKick(b,h);
    let capE=energyCapOf(b.slots,b.x,b.y,b.hp),useE=energyUseOf(b.slots),battN=countId(b.slots,14);
    b.batteryCharge=Math.min(battN*5000,b.batteryCharge||0);let eff;
    if(capE>=useE){b.batteryCharge=Math.min(battN*5000,b.batteryCharge+(capE-useE)*h);eff=1}
@@ -541,7 +552,7 @@ export class Room{
   // and each other, 3 passes for clusters. Damage to bots only here;
   // human collision damage stays client-side (no double). Cooldown gates
   // damage only, never separation.
-  for(let p of humans){p.x+=(p.vx||0)*h;p.y+=(p.vy||0)*h}
+  for(let p of humans){p.px=p.x;p.py=p.y;p.x+=(p.vx||0)*h;p.y+=(p.vy||0)*h}
   for(let iter=0;iter<3;iter++){
    for(let b of this.bots)for(let p of humans){
     let imp=collidePair(p,b,h,true,iter>0);

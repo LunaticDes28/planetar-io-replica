@@ -26,6 +26,7 @@ button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px 
 .scard .cardSpr{width:calc(var(--cs)*.70);height:calc(var(--cs)*.70);margin:0 auto;display:block}
 .scard .bldName{left:0;right:0;bottom:0;height:calc(var(--cs)*.30);min-height:calc(var(--cs)*.30);justify-content:center;font-size:calc(var(--cs)*.135);line-height:1.05}
 .scard .bldName.long{font-size:calc(var(--cs)*.12)}
+#panel.research.upg .bigUpgCard,#panel.research.upg .chooseCard{border-width:calc(var(--cs)*.09);border-radius:calc(var(--cs)*.11)}
 .tabs{display:flex;gap:0;padding:8px 12px 6px;position:sticky;top:0;z-index:2;background:inherit}.tab{border:5px solid rgba(0,0,0,.19);box-shadow:none;background-image:none;border-radius:8px;padding:7px 18px;font-size:16px}
 .tab.on{background:#ffe45e;color:#fff;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}.tab.off{background:#4a86c5}
 .treeWrap{position:relative;width:1015px;height:545px;margin:2px auto 8px;transform-origin:top left}
@@ -106,7 +107,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-proto8-rocket';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-proto8-collide';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2]; // cumulative mass slots 5..15; increments .6/.9/1.3/1.8/2.4/3.2/4.2/5.5/7.1/9.2 (converter 1x total 1086s to 15; quantum 2x rate) // Gravity OVERRIDE held: g(r)=470/r^0.7 + 50.6*exp(-(r-(SUN_R+50))/170) slight -8% exp nerf, steep close drag (g650=37.60,g700=29.05,g800=17.83,g850=14.22,g900=11.50) gentler far (g1250=4.15,g1750=2.57,g2600=1.91); touching-close exact circ absorbed ~28s@700/~47s@800 unless fast tangential, 5% slow@700 absorbed ~4s. circVel=sqrt(g*r); trajectory/physics/spawn/respawn/worker share gravG().
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/6400,1024/6400);
@@ -694,9 +695,22 @@ function collidePlanets(a,b,dt,positionalOnly){
  // interp lagged back into overlap), and server bot/remote targets (tx/ty)
  // were reset into overlap by snapshots with no worker-side collision.
  let dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy),ra=planetRadius(a),rb=planetRadius(b),rr=ra+rb;
- if(dd>=rr)return false;
+ let pdx0=(Number.isFinite(b.px)?b.px:b.x)-(Number.isFinite(a.px)?a.px:a.x),
+     pdy0=(Number.isFinite(b.py)?b.py:b.y)-(Number.isFinite(a.py)?a.py:a.y),pd0=Math.hypot(pdx0,pdy0);
+ if(dd>=rr){ // swept: relative segment crossed disc in one step (snapshot/smoothing drag): rewind to entry contact, never pass through
+  if(pd0<rr)return false;let t=segCircleT(pdx0,pdy0,dx,dy,0,0,rr);if(t===null)return false;
+  let adx=(Number.isFinite(a.px)?a.px:a.x)+(a.x-(Number.isFinite(a.px)?a.px:a.x))*t-a.x,
+      ady=(Number.isFinite(a.py)?a.py:a.y)+(a.y-(Number.isFinite(a.py)?a.py:a.y))*t-a.y,
+      bdx=(Number.isFinite(b.px)?b.px:b.x)+(b.x-(Number.isFinite(b.px)?b.px:b.x))*t-b.x,
+      bdy=(Number.isFinite(b.py)?b.py:b.y)+(b.y-(Number.isFinite(b.py)?b.py:b.y))*t-b.y;
+  for(let k of['x','tx','rx'])if(Number.isFinite(a[k]))a[k]+=adx;
+  for(let k of['y','ty','ry'])if(Number.isFinite(a[k]))a[k]+=ady;
+  for(let k of['x','tx','rx'])if(Number.isFinite(b[k]))b[k]+=bdx;
+  for(let k of['y','ty','ry'])if(Number.isFinite(b[k]))b[k]+=bdy;
+  dx=b.x-a.x;dy=b.y-a.y;dd=Math.hypot(dx,dy)}
  let nx,ny;
- if(dd>0.001){nx=dx/dd;ny=dy/dd}
+ if(dd<rr*.6&&pd0>0.001){nx=pdx0/pd0;ny=pdy0/pd0;dd=dx*nx+dy*ny} // signed: centre-crossed pen includes overshoot, deep overlap/centre crossed: expel back entry side, normal must not flip through
+ else if(dd>0.001){nx=dx/dd;ny=dy/dd}
  else{ // centres coincident (snap/smoothing): recover normal from prev separation, else relative velocity
   let pdx=(Number.isFinite(b.px)?b.px:b.x)-(Number.isFinite(a.px)?a.px:a.x),
       pdy=(Number.isFinite(b.py)?b.py:b.y)-(Number.isFinite(a.py)?a.py:a.y),pd=Math.hypot(pdx,pdy);
@@ -704,12 +718,19 @@ function collidePlanets(a,b,dt,positionalOnly){
   else{let rvx0=b.vx-a.vx,rvy0=b.vy-a.vy,rl=Math.hypot(rvx0,rvy0);
    if(rl>0.001){nx=-rvx0/rl;ny=-rvy0/rl}else{nx=1;ny=0}dd=0}}
  let ma=planetMass(a),mb=planetMass(b),invA=1/ma,invB=1/mb,invSum=invA+invB;
+ // Network bot/remote is tx-driven: snapshot/smoothing drag must not bulldoze
+ // me positionally step after step; it takes full positional correction
+ // (impulse below still shared, motion affected). Solo bots keep mass split.
+ let posInvA=invA,posInvB=invB;
+ if(room&&a===me&&b.tx!==undefined){posInvA=0;posInvB=invB}
+ else if(room&&b===me&&a.tx!==undefined){posInvB=0;posInvA=invA}
+ let posSum=posInvA+posInvB;
  // Positional separation: mass-weighted, full interpenetration resolved to
  // exactly rr+0.02 (slop ~0, no visible overlap/gap). Applied to sim x/y,
  // network target tx/ty, prev px/py and render rx/ry alike, so smoothing
  // and interpolation cannot pull the discs back into each other.
- let pen=rr+0.02-dd,corr=pen/invSum;
- let cax=-nx*corr*invA,cay=-ny*corr*invA,cbx=nx*corr*invB,cby=ny*corr*invB;
+ let pen=rr+0.02-dd,corr=pen/posSum;
+ let cax=-nx*corr*posInvA,cay=-ny*corr*posInvA,cbx=nx*corr*posInvB,cby=ny*corr*posInvB;
  for(let k of['x','tx','px','rx'])if(Number.isFinite(a[k]))a[k]+=cax;
  for(let k of['y','ty','py','ry'])if(Number.isFinite(a[k]))a[k]+=cay;
  for(let k of['x','tx','px','rx'])if(Number.isFinite(b[k]))b[k]+=cbx;
@@ -770,7 +791,7 @@ if(upgSlot&&!ups.some(o=>o.id===upgSlot)){upgSlot=null;upgChosen=0}
 let sel=ups.find(o=>o.id===upgSlot),from=sel?BLDMAP[sel.id]:null,to=sel?BLDMAP[UPGRADE[sel.id]]:null;
 let chosen=!!(sel&&upgChosen===to[0]),busy=!!upgradeFrom,uc=sel?upgradeCost(sel.id):[0,0],afford=me.min>=uc[0]&&me.gas>=uc[1],ready=chosen&&!busy&&afford;
 let tip=b=>b[1]+' · upgrade ●'+uc[0]+(uc[1]?' ●'+uc[1]:'')+' · ⚡'+(b[5]>0?'+':'')+b[5]+'/s';let costIcons=b=>`<span class="out" style="position:absolute;left:2px;right:2px;top:1px;font-size:10px;line-height:12px;white-space:nowrap;text-align:left;pointer-events:none"><span class=cyan>●</span><span style="${me.min<uc[0]?'color:#ff9a9a':''}">${uc[0]}</span>${uc[1]?` <span class=green>●</span><span style="${me.gas<uc[1]?'color:#ff9a9a':''}">${uc[1]}</span>`:''}</span>`;
-let pale='background:#e9e06e;border-radius:8px';
+let pale='background:#e9e06e;border:9px solid rgba(0,0,0,.19);border-radius:12px;box-sizing:border-box';
 let bigCard=(b,empty)=>empty?`<div style="width:112px;height:112px;${pale}"></div>`:
  `<div class="scard bigUpgCard card sel" title="${tip(b)}" style="--cs:112px;background:${CATCOL[b[2]]};cursor:pointer"><canvas class=cardSpr width=256 height=256 data-spr="b${b[0]}"></canvas>${bldName(b[1],true)}</div>`;
 p.innerHTML=`<div class=tabs><button class="tab off" id=tabRes>Research</button><button class="tab on" id=tabUpg>Upgrades</button></div>
@@ -784,7 +805,7 @@ ${ups.filter(o=>o.id!==upgSlot).map(o=>
 <div id=upgFrom>${bigCard(from,!from)}</div>
 <div style="position:relative;width:78px">
 <svg width="78" height="33" viewBox="0 0 104 44" aria-hidden="true" style="display:block"><defs><clipPath id="upgClip"><rect id="upgClipRect" x="4" y="0" width="${busy?upgradeProg*96:0}" height="44"/></clipPath></defs><polygon points="4,16 72,16 72,5 100,22 72,39 72,28 4,28" fill="#e9e06e"/>${busy?'<polygon points="4,16 72,16 72,5 100,22 72,39 72,28 4,28" fill="#2f9be8" clip-path="url(#upgClip)"/>':''}</svg>
-<button id=doUpgrade ${ready?'':'disabled'} style="display:block;width:78px;margin:6px auto 0;padding:5px 0;font-size:13px;border:5px solid rgba(0,0,0,.19);background:${ready?'#2f9be8':'#9aa0a6'};color:#fff">Upgrade</button>
+<button id=doUpgrade ${ready?'':'disabled'} style="display:block;width:78px;margin:6px auto 0;padding:5px 0;font-size:13px;border:7px solid rgba(0,0,0,.19);background:${ready?'#2f9be8':'#9aa0a6'};color:#fff">Upgrade</button>
 <div id="upgTime" class="out" style="height:18px;margin-top:4px;font-size:14px;line-height:18px;${busy?'':'visibility:hidden'}">${busy?Math.ceil(Math.max(0,upgradeEndAt-performance.now())/1000)+'s':'40s'}</div>
 </div>
 <div id=upgTo>${bigCard(to,!chosen)}</div>
