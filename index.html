@@ -129,9 +129,15 @@ sprite('rocketProj',g=>{g.rotate(Math.PI/2);
  P(g,'#e5484d',c=>{c.moveTo(13,10);c.lineTo(30,38);c.lineTo(12,34)},4);
  P(g,'#ff8c42',c=>{c.moveTo(-8,34);c.lineTo(0,56);c.lineTo(8,34)},0,'rgba(0,0,0,0)')});
 // buildings b1..b20 (up = outward from planet)
-sprite('b1',g=>{P(g,'#59636f',c=>c.rect(-34,26,68,16),5);           // research dome
- P(g,'#7fc8e8',c=>c.arc(0,28,36,Math.PI,0),5);
- P(g,'#3c4652',c=>c.rect(-8,8,16,20),4);line(g,OL,4,18,-4,30,-34);circ(g,'#e5484d',31,-37,6,3)});
+sprite('b1',g=>{ // research lab: simple dome, iron net/mesh (vanilla)
+ P(g,'#59636f',c=>c.rect(-38,30,76,14),5);
+ g.save();g.beginPath();g.arc(0,32,38,Math.PI,0);g.closePath();g.clip();
+ g.fillStyle='#b8ccd4';g.fillRect(-38,-8,76,42);
+ g.strokeStyle='#3c4652';g.lineWidth=4;
+ [-28,-14,0,14,28].forEach(x=>{g.beginPath();g.ellipse(0,32,Math.abs(x)||2,38,0,Math.PI,0);if(x===0){g.moveTo(0,-6);g.lineTo(0,32)}g.stroke()});
+ [18,4,-2].forEach(y=>{g.beginPath();g.ellipse(0,y+14,38,12,0,Math.PI,0);g.stroke()});
+ g.restore();
+ g.beginPath();g.arc(0,32,38,Math.PI,0);g.closePath();g.lineWidth=5;g.strokeStyle=OL;g.stroke()});
 function extractor(g,ultra){
  // vanilla: brown A-frame, metal conical drill centre with bands, pointed tip
  P(g,ultra?'#5a4a7a':'#8a5a33',c=>{c.moveTo(-42,44);c.lineTo(-24,-38);c.lineTo(-8,-38);c.lineTo(-18,44)},5);
