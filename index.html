@@ -1,21 +1,21 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title>
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-gemini-visuals">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
 <style>
-*{box-sizing:border-box;font-family:Ubuntu,sans-serif}body{margin:0;background:#191919;overflow:hidden;color:#fff}
+*{box-sizing:border-box;font-family:Ubuntu,system-ui,sans-serif;-webkit-text-stroke:0}body{margin:0;background:#191919;overflow:hidden;color:#fff}
 canvas{display:block;width:100vw;height:100vh}
-.out{text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
+.out{-webkit-text-stroke:0;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
 #hud{position:fixed;inset:0;pointer-events:none}.box{pointer-events:auto}
 #res{position:absolute;top:10px;left:12px;font-size:19px;font-weight:700}.cyan{color:#59d7f2}.green{color:#62e05a}.yel{color:#ffd83d}
 #sys{position:absolute;top:8px;left:50%;transform:translateX(-50%);text-align:center;font-size:26px;line-height:1.05;pointer-events:none}#sys small{display:block;font-size:12px}
-#board{position:absolute;top:22px;right:12px;background:#555;border:0;border-radius:6px;box-shadow:none;overflow:hidden;width:178px;max-width:44vw;min-height:190px}
-#board h3{margin:0;background:#35c759;padding:5px 8px;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows{padding:6px}#boardRows div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:3px 9px;font-size:13px;background:#ffe45e;color:#222;border-radius:8px;margin-bottom:4px;text-shadow:none}#boardRows .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows .score{text-align:right;font-variant-numeric:tabular-nums;min-width:38px}
-#menu{position:absolute;left:28px;bottom:28px;display:flex;gap:18px}
-button{-webkit-appearance:none;appearance:none;border:3px solid rgba(0,0,0,.35);box-shadow:none;background-image:none;border-radius:8px;padding:16px 20px;font-size:19px;font-weight:700;color:#fff;cursor:pointer;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
-#menu{align-items:flex-end;flex-wrap:nowrap}#menu button{flex:none;width:92px;height:92px;padding:8px;display:flex;align-items:flex-end;justify-content:flex-start;text-align:left;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap;border-radius:10px}#buildBtn{background:#ffe45e;box-shadow:none;background-image:none}#resBtn{background:#666}#thrBtn{background:#666;width:92px;height:42px;align-items:center;justify-content:center;font-size:14px}
+#board{position:absolute;top:16px;right:12px;background:#555;border:0;border-radius:6px;box-shadow:none;overflow:hidden;width:178px;max-width:44vw;min-height:190px}
+#board h3{margin:0;background:#35c759;padding:5px 8px;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows{padding:6px}#boardRows div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:3px 9px;font-size:13px;background:#ffe45e;color:#222;border-radius:8px;margin-bottom:4px;text-shadow:none;-webkit-text-stroke:0;paint-order:stroke fill}#boardRows .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows .score{text-align:right;font-variant-numeric:tabular-nums;min-width:38px}
+#menu{position:absolute;left:16px;bottom:16px;display:flex;gap:10px}
+button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px solid rgba(0,0,0,.35);box-shadow:none;background-image:none;border-radius:8px;padding:16px 20px;font-size:19px;font-weight:700;color:#fff;cursor:pointer;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
+#menu{align-items:flex-end;flex-wrap:nowrap}#menu button{flex:none;width:92px;height:92px;padding:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap;border-radius:10px}#buildBtn{background:#ffe45e;box-shadow:none;background-image:none}#resBtn{background:#666}#thrBtn{background:#767c84;width:92px;height:42px;align-items:center;justify-content:center;text-align:center;font-size:14px}
 #panel{position:absolute;left:14px;bottom:92px;width:min(680px,94vw);max-height:70vh;overflow:auto;background:rgba(70,130,180,.97);border:5px solid #111;border-radius:10px;padding:12px;display:none}
-#panel.build{left:10px;bottom:112px;width:auto;max-width:94vw;max-height:none;overflow:visible;background:transparent;border:0;border-radius:0;padding:0;pointer-events:none}
+#panel.build{left:16px;bottom:118px;width:auto;max-width:94vw;max-height:none;overflow:visible;background:transparent;border:0;border-radius:0;padding:0;pointer-events:none}
 #panel.build button,#panel.build .card{pointer-events:auto}
-#panel.build .cards{max-width:min(560px,calc(94vw - 140px))}
+#panel.build .cards{max-width:min(620px,calc(94vw - 110px))}
 #panel.build .card{background:#8a8f96;box-shadow:none}
 #panel.research{left:3vw;right:3vw;bottom:92px;width:auto;max-height:calc(100vh - 120px);background:#6fa8d8;padding:0;overflow:auto}
 .tabs{display:flex;gap:0;padding:14px 14px 0}.tab{border:5px solid #111;border-bottom:5px solid #111;box-shadow:none;background-image:none;border-radius:8px 8px 0 0;padding:12px 26px;font-size:22px}
@@ -27,7 +27,7 @@ button{-webkit-appearance:none;appearance:none;border:3px solid rgba(0,0,0,.35);
 .tcard .desc{font-size:12.5px;line-height:1.3;margin-top:4px;overflow:visible;overflow-wrap:break-word}.tcard .ico{position:absolute;left:9px;bottom:7px;width:30px;height:30px;border:2px solid rgba(0,0,0,.35);border-radius:5px;background:rgba(0,0,0,.18);text-align:center;font-size:20px;line-height:28px}
 .tcard .desc{margin-left:38px}.tcard.done{background:#f7c948;color:#fff}
 .tcard.lock{background:#767c84}.tcard.avail{box-shadow:none}.tcard.researching{background:#59b7e8}.tcard .prog{position:absolute;left:0;bottom:0;height:7px;background:#2f6fb2}
-.buildWrap{display:flex;flex-direction:column;gap:12px}.buildRow{display:flex;gap:8px;align-items:center;min-height:92px}.buildRow button{flex:none;width:92px;height:92px;padding:7px;display:flex;align-items:flex-end;justify-content:flex-start;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap}.buildRow button.on{outline:3px solid rgba(255,255,255,.75)}
+.buildWrap{display:flex;flex-direction:column;gap:8px}.buildRow{display:flex;gap:4px;align-items:flex-end;height:92px}.buildRow.open{margin:18px 0}.buildRow button{flex:0 0 92px;width:92px;height:92px;padding:7px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap}.buildRow button.on{outline:3px solid rgba(255,255,255,.75)}
 .card{background:#7fb2dd}.card.lock{background:#767c84;opacity:.85}
 #lobby{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:5;pointer-events:auto}
 #lobby .sheet{background:#3c4652;border:4px solid #222;border-radius:12px;padding:28px;width:min(420px,92vw);text-align:center}
@@ -37,10 +37,10 @@ button{-webkit-appearance:none;appearance:none;border:3px solid rgba(0,0,0,.35);
 .neg{color:#ff5252!important}
 .cats{display:flex;gap:6px;margin-bottom:10px}.cats button{padding:10px 14px;font-size:16px}
 .cards{display:flex;flex-wrap:wrap;gap:8px}.card{width:132px;min-height:112px;background:#59636f;border:5px solid #111;border-radius:8px;padding:8px;cursor:pointer;text-align:center}
-#panel.build .cards{gap:10px;margin-left:2px;flex-wrap:nowrap}#panel.build .card{flex:none;position:relative;width:78px;height:78px;min-height:78px;background:#8a8f96;border:5px solid #111;box-shadow:none;border-radius:5px;padding:4px;overflow:visible;box-shadow:none}
-#panel.build .card .cost{position:absolute;left:0;top:-20px;max-width:78px;font-size:13px;white-space:nowrap;overflow:hidden}
-#panel.build .card .energy{position:absolute;left:0;bottom:-21px;max-width:78px;font-size:13px;white-space:nowrap;overflow:hidden}
-#panel.build .card b{position:absolute;left:3px;right:3px;bottom:3px;font-size:11.5px;line-height:1.08;max-height:26px;overflow:hidden;overflow-wrap:break-word}
+#panel.build .cards{gap:4px;margin-left:0;flex-wrap:nowrap}#panel.build .card{flex:0 0 92px;position:relative;width:92px;height:92px;min-height:92px;background:#8a8f96;border:4px solid #111;box-shadow:none;border-radius:6px;padding:4px;overflow:visible}
+#panel.build .card .cost{position:absolute;left:0;top:-18px;max-width:92px;font-size:12px;line-height:14px;pointer-events:none;white-space:nowrap;overflow:hidden}
+#panel.build .card .energy{position:absolute;left:0;bottom:-18px;max-width:92px;font-size:12px;line-height:14px;pointer-events:none;white-space:nowrap;overflow:hidden}
+#panel.build .card b{position:absolute;left:4px;right:4px;bottom:3px;font-size:11px;line-height:1.05;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #panel.build .card .icon{font-size:30px;line-height:46px}
 #panel.build .card .lockTxt{position:absolute;left:3px;right:3px;top:24px;font-size:10px;line-height:1.1;max-height:30px;overflow:hidden;overflow-wrap:break-word;background:rgba(60,70,82,.55);border-radius:4px;padding:1px 2px}
 .card.sel{outline:4px solid #fff}.card.lock{opacity:.45}.card b{display:block}.icon{font-size:34px;line-height:1.2}
@@ -56,7 +56,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:6px;border:3px solid #1a1a1
 #thr{position:absolute;left:14px;bottom:92px;width:250px;height:250px;background:#c92a2a;border:4px solid #222;border-radius:10px;display:none;text-align:center;padding-top:8px}
 #thrPad{width:190px;height:190px;margin:8px auto;border:3px solid #fff;border-radius:50%;position:relative;cursor:crosshair;background:radial-gradient(circle,transparent 30%,rgba(255,255,255,.25) 31%,transparent 32%,transparent 60%,rgba(255,255,255,.25) 61%,transparent 62%)}
 #thrArrow{position:absolute;left:50%;top:50%;width:4px;height:0;background:#fff;transform-origin:bottom center}
-#msg{position:absolute;bottom:142px;left:50%;transform:translateX(-50%);font-size:18px;max-width:92vw;text-align:center;overflow-wrap:break-word}#dem{margin-left:106px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:left}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:46px;height:46px;display:block;margin:1px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
+#msg{position:absolute;bottom:142px;left:50%;transform:translateX(-50%);font-size:18px;max-width:92vw;text-align:center;overflow-wrap:break-word}#dem{margin-left:106px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:left}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:52px;height:52px;display:block;margin:6px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}.shake{animation:shake .55s ease-in-out 3}#converter{position:absolute;left:50%;transform:translateX(-50%);bottom:100px;width:min(420px,55vw);display:none;text-align:center;font-size:14px}#converter .bar{height:18px}#converter i{background:#9b59d0}
 @media(max-width:700px){#board{display:none}#sys{font-size:19px}#bars{width:42vw}button{padding:12px}}
 </style></head><body>
@@ -73,7 +73,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:6px;border:3px solid #1a1a1
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-25-gemini-visuals';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',rs);rs();
 const MU=1152000,SUN_R=70,PLANET_R=35,BELT_R=1650,BELT_W=260; // sun=2x planet, spawn orbit 850-1250=24-36x planet, belt outside
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/3800,1024/3800);
@@ -95,10 +95,15 @@ function P(g,fill,fn,lw=5,stroke=OL){g.beginPath();fn(g);g.closePath();g.fillSty
 function circ(g,fill,x,y,r,lw=5,stroke=OL){P(g,fill,c=>c.arc(x,y,r,0,6.29),lw,stroke)}
 function line(g,col,lw,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.strokeStyle=col;g.lineWidth=lw;g.stroke()}
 // planet (healthy + damaged): irregular merged blue blobs, darker green patches
-function planetSpr(dmg){return g=>{g.save();g.beginPath();g.arc(0,0,57,0,6.29);g.clip();g.fillStyle=dmg?'#a9744f':'#3cb54a';g.fillRect(-57,-57,114,114);
+function planetSpr(dmg){return g=>{let blobs=[[-38,-18,26],[-8,-30,18],[34,-22,24],[42,16,20],[4,28,22],[-34,30,18],[12,-4,14]];
+ g.save();g.beginPath();g.arc(0,0,57,0,Math.PI*2);g.clip();g.fillStyle=dmg?'#a9744f':'#3cb54a';g.fillRect(-57,-57,114,114);
  g.fillStyle=dmg?'#d9a0a0':'#6fc3e7';
- [[-38,-18,26],[-8,-30,18],[34,-22,24],[42,16,20],[4,28,22],[-34,30,18],[12,-4,14]].forEach(b=>{
-  g.beginPath();g.ellipse(b[0],b[1],b[2],b[2]*.78,b[0]*.05,0,6.29);g.fill()});g.restore()}}
+ blobs.forEach(b=>{g.beginPath();g.ellipse(b[0],b[1],b[2],b[2]*.78,b[0]*.05,0,Math.PI*2);g.fill()});g.restore();
+ // segmented rim: stroke colour follows patch touching the edge (Muse visual)
+ g.lineWidth=5;for(let i=0;i<64;i++){let a0=i/64*Math.PI*2,a1=(i+1.02)/64*Math.PI*2,am=(a0+a1)/2,x=Math.cos(am)*54,y=Math.sin(am)*54;
+  let blue=blobs.some(b=>((x-b[0])/b[2])**2+((y-b[1])/(b[2]*.78))**2<1);
+  g.strokeStyle=dmg?(blue?'#b97a7a':'#7a4a2a'):(blue?'#2f7fb8':'#1e7a3a');
+  g.beginPath();g.arc(0,0,55,a0,a1);g.stroke()}}}
 sprite('planet',planetSpr(false));sprite('planetDmg',planetSpr(true));
 // sun with spots
 sprite('sun',g=>{circ(g,'#f59f00',0,0,58,6,'#b35c00')});
@@ -108,9 +113,9 @@ for(let v=0;v<6;v++)sprite('ast'+v,g=>{let n=8+(v%3);
   r=50*(0.78+0.22*Math.sin(i*7.3+v*2.1));i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r):c.moveTo(Math.cos(a)*r,Math.sin(a)*r)}},7,'#33200f')});
 // resource shards
 sprite('shardMin',g=>{P(g,'#59d7f2',c=>{c.moveTo(0,-34);c.lineTo(24,-8);c.lineTo(14,28);c.lineTo(-16,30);c.lineTo(-26,-6)},5);
- g.fillStyle='rgba(255,255,255,.55)';P(g,'rgba(255,255,255,.55)',c=>{c.moveTo(0,-34);c.lineTo(10,-6);c.lineTo(-8,4);c.lineTo(-14,-12)},0,'rgba(0,0,0,0)')});
+});
 sprite('shardGas',g=>{circ(g,'#62e05a',0,4,30,5,'#1e5631');circ(g,'#62e05a',-24,16,18,5,'#1e5631');circ(g,'#62e05a',24,16,18,5,'#1e5631');
- g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.ellipse(-12,-12,13,7,-.5,0,6.29);g.fill()});
+});
 // turbine rotors (animated overlay)
 [3,4,5].forEach(nb=>sprite('rotor'+nb,g=>{for(let k=0;k<nb;k++){g.save();g.rotate(k/nb*6.283);
  P(g,'#e8eef4',c=>{c.moveTo(0,0);c.quadraticCurveTo(13,-26,5,-52);c.quadraticCurveTo(-7,-30,0,0)},4);g.restore()}
@@ -126,7 +131,6 @@ sprite('rocketProj',g=>{g.rotate(Math.PI/2);
 // buildings b1..b20 (up = outward from planet)
 sprite('b1',g=>{P(g,'#59636f',c=>c.rect(-34,26,68,16),5);           // research dome
  P(g,'#7fc8e8',c=>c.arc(0,28,36,Math.PI,0),5);
- g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.ellipse(-15,-2,13,20,-.5,0,6.29);g.fill();
  P(g,'#3c4652',c=>c.rect(-8,8,16,20),4);line(g,OL,4,18,-4,30,-34);circ(g,'#e5484d',31,-37,6,3)});
 function extractor(g,ultra){circ(g,ultra?'#6b5a8e':'#59636f',0,0,42,6);
  circ(g,ultra?'#8e6cc8':'#767c84',0,0,32,4);
@@ -160,14 +164,14 @@ sprite('b13',g=>{P(g,'#e5484d',c=>{c.moveTo(-34,-40);c.lineTo(-10,-40);c.lineTo(
  P(g,'#e8eef4',c=>c.rect(-34,-40,24,18),4);P(g,'#3d9be9',c=>c.rect(10,-40,24,18),4)});
 sprite('b14',g=>{P(g,'#35c759',c=>c.rect(-38,-26,76,58),6);P(g,'#1e7a3a',c=>c.rect(-14,-40,28,14),5);
  P(g,'#ffe45e',c=>{c.moveTo(6,-18);c.lineTo(-12,8);c.lineTo(0,8);c.lineTo(-6,24);c.lineTo(14,-4);c.lineTo(2,-4)},4);
- g.fillStyle='rgba(255,255,255,.45)';g.fillRect(-32,-20,10,46)});
+});
 sprite('b15',g=>{P(g,'#dfe6ee',c=>c.arc(0,34,38,Math.PI,0),6);P(g,'#3c4652',c=>c.rect(-40,30,80,14),5); // observatory
  g.save();g.rotate(-.6);P(g,'#59b7e8',c=>c.rect(-9,-58,18,52),5);P(g,'#222',c=>c.rect(-12,-64,24,12),4);g.restore();
  circ(g,'#ffe45e',24,-26,6,3)});
 sprite('b16',g=>{P(g,'#59636f',c=>{c.moveTo(-5,44);c.lineTo(0,8);c.lineTo(5,44)},5);
  g.save();g.translate(0,-16);g.rotate(-.18);P(g,'#2f6fb2',c=>c.rect(-46,-30,92,60),6);
  g.strokeStyle='#a8c6e8';g.lineWidth=3;for(let i=-2;i<3;i++){line(g,'#a8c6e8',3,i*18,-30,i*18,30)}
- line(g,'#a8c6e8',3,-46,0,46,0);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(-42,-26,26,52);g.restore()});
+ line(g,'#a8c6e8',3,-46,0,46,0);g.restore()});
 sprite('b17',g=>{P(g,'#95a5a6',c=>{c.moveTo(-24,34);c.lineTo(-13,-30);c.lineTo(13,-30);c.lineTo(24,34)},6); // thruster
  P(g,'#59636f',c=>{c.moveTo(-24,34);c.lineTo(-40,48);c.lineTo(-18,48)},5);
  P(g,'#59636f',c=>{c.moveTo(24,34);c.lineTo(40,48);c.lineTo(18,48)},5);
@@ -254,7 +258,7 @@ function fitFonts(root){(root||document).querySelectorAll('.fit').forEach(el=>{
  while(size>8&&guard++<24&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)){
   size-=.5;el.style.fontSize=size+'px'}})}
 function renderPanel(){let p=document.getElementById('panel');if(!panelMode){p.style.display='none';return}p.style.display='block';
-if(panelMode==='build'){p.className='box build';p.innerHTML='<div class=buildWrap>'+["Combat","Energy","Resources","Tech"].map(c=>`<div class=buildRow><button data-cat="${c}" class="fit ${cat===c?'on':''}" style="background:${c==='Combat'?'#767c84':c==='Energy'?'#35c759':c==='Resources'?'#5145b8':'#2f9be8'}">${c}</button>${cat===c?'<div class=cards>'+(BLD.filter(b=>b[2]===c&&(!b[6]||me.tech.has(b[6]))).length?BLD.filter(b=>b[2]===c&&(!b[6]||me.tech.has(b[6]))).map(b=>`<div class="card ${selBuild===b[0]?'sel':''}" data-b="${b[0]}" title="${b[0]===14?'Battery: stores surplus energy (2000mAs each; deficit -10/s lasts 200s), covers energy deficit at full efficiency until empty; cost 100 minerals + 50 gas, uses a slot, no generation':b[0]===5?'Mass Converter: consumes gas + energy, grows mass/slots and heals; progress bar shows next slot':b[1]}"><span class="cost out fit" style="${me.min<b[3]||me.gas<b[4]?'color:#ff9a9a':''}"><span class=cyan>●</span>${b[3]}${b[4]?` <span class=green>●</span>${b[4]}`:''}</span><canvas class=cardSpr width=96 height=96 data-spr="b${b[0]}"></canvas><b class="out fit">${b[1]}</b><span class="energy out fit"><span class=yel>⚡</span>${b[5]>0?'+':''}${b[5]}/s</span></div>`).join(''):'<span class="out" style="align-self:center">No unlocked buildings — research required</span>')+'</div>':''}</div>`).join('')+(selSlot!==null&&me.slots[selSlot]?`<button id=dem class=fit style="background:#e5484d">Demolish (+${Math.floor(BLDMAP[me.slots[selSlot]][3]/2)} minerals${BLDMAP[me.slots[selSlot]][4]?' +'+Math.floor(BLDMAP[me.slots[selSlot]][4]/2)+' gas':''})</button>`:'')+'</div>';
+if(panelMode==='build'){p.className='box build';p.innerHTML='<div class=buildWrap>'+["Combat","Energy","Resources","Tech"].map(c=>`<div class="buildRow${cat===c?' open':''}"><button data-cat="${c}" class="fit ${cat===c?'on':''}" style="background:${c==='Combat'?'#767c84':c==='Energy'?'#35c759':c==='Resources'?'#5145b8':'#2f9be8'}">${c}</button>${cat===c?'<div class=cards>'+(BLD.filter(b=>b[2]===c&&(!b[6]||me.tech.has(b[6]))).length?BLD.filter(b=>b[2]===c&&(!b[6]||me.tech.has(b[6]))).map(b=>`<div class="card ${selBuild===b[0]?'sel':''}" data-b="${b[0]}" title="${b[0]===14?'Battery: stores surplus energy (2000mAs each; deficit -10/s lasts 200s), covers energy deficit at full efficiency until empty; cost 100 minerals + 50 gas, uses a slot, no generation':b[0]===5?'Mass Converter: consumes gas + energy, grows mass/slots and heals; progress bar shows next slot':b[1]}"><span class="cost out fit" style="${me.min<b[3]||me.gas<b[4]?'color:#ff9a9a':''}"><span class=cyan>●</span>${b[3]}${b[4]?` <span class=green>●</span>${b[4]}`:''}</span><canvas class=cardSpr width=128 height=128 data-spr="b${b[0]}"></canvas><b class="out fit">${b[1]}</b><span class="energy out fit"><span class=yel>⚡</span>${b[5]>0?'+':''}${b[5]}/s</span></div>`).join(''):'<span class="out" style="align-self:center">No unlocked buildings — research required</span>')+'</div>':''}</div>`).join('')+(selSlot!==null&&me.slots[selSlot]?`<button id=dem class=fit style="background:#e5484d">Demolish (+${Math.floor(BLDMAP[me.slots[selSlot]][3]/2)} minerals${BLDMAP[me.slots[selSlot]][4]?' +'+Math.floor(BLDMAP[me.slots[selSlot]][4]/2)+' gas':''})</button>`:'')+'</div>';
 p.querySelectorAll('[data-cat]').forEach(e=>e.onclick=()=>{cat=e.dataset.cat;renderPanel()});
 p.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{let id=+e.dataset.b;if(selSlot!==null&&!me.slots[selSlot])buildNow(id,selSlot);else{selBuild=id;renderPanel()}});
 let d=document.getElementById('dem');if(d)d.onclick=()=>demolish(selSlot);fitFonts(p);paintCardSprites(p);
@@ -265,7 +269,7 @@ let afford=to&&me.min>=to[3]&&me.gas>=to[4];
 p.innerHTML=`<div class=tabs><button class="tab off" id=tabRes>Research</button><button class="tab on" id=tabUpg>Upgrades</button></div>
 <div style="display:flex;min-height:420px">
 <div style="width:150px;border-right:3px solid rgba(0,0,0,.25);padding:14px;display:flex;flex-direction:column;gap:10px">
-${ups.length?ups.map(o=>`<div class=card data-upg="${o.i}" style="width:118px;height:104px;min-height:104px;position:relative;cursor:pointer;background:${BLDMAP[o.id][2]==='Energy'?'#35c759':BLDMAP[o.id][2]==='Combat'?'#e5484d':'#5145b8'};${upgSlot===o.i?'outline:4px solid #fff':''}"><canvas class=cardSpr width=96 height=96 data-spr="b${o.id}"></canvas><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11.5px">${BLDMAP[o.id][1]} · slot ${o.i+1}</b></div>`).join(''):'<span class=out>No upgradeable buildings placed</span>'}
+${ups.length?ups.map(o=>`<div class=card data-upg="${o.i}" style="width:118px;height:104px;min-height:104px;position:relative;cursor:pointer;background:${BLDMAP[o.id][2]==='Energy'?'#35c759':BLDMAP[o.id][2]==='Combat'?'#e5484d':'#5145b8'};${upgSlot===o.i?'outline:4px solid #fff':''}"><canvas class=cardSpr width=128 height=128 data-spr="b${o.id}"></canvas><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11.5px">${BLDMAP[o.id][1]} · slot ${o.i+1}</b></div>`).join(''):'<span class=out>No upgradeable buildings placed</span>'}
 </div>
 <div style="flex:1;text-align:center;padding:22px">
 <h2 class=out style="margin:4px 0 26px">Choose a building to upgrade</h2>
@@ -311,7 +315,7 @@ if(bestD<Math.max(16,3.14*rr/nn)){mouse.down=false;if(selBuild&&!me.slots[best])
 mouse.down=panelMode!=='build'};
 addEventListener('pointerup',()=>mouse.down=false);addEventListener('pointercancel',()=>mouse.down=false);cv.onpointermove=e=>{let pt=canvasPoint(e);mouse.x=pt.x;mouse.y=pt.y};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='b')document.getElementById('buildBtn').click();if(e.key==='r')document.getElementById('resBtn').click();if(e.key==='t')document.getElementById('thrBtn').click();if(e.key==='Escape'){panelMode=null;selBuild=null;selSlot=null;renderPanel()}});
-function text(t,x,y,s=16,col='#fff',align='center'){ctx.font=`700 ${s}px Ubuntu`;ctx.textAlign=align;ctx.lineWidth=Math.max(2,s/8);ctx.strokeStyle='#222';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
+function text(t,x,y,s=16,col='#fff',align='center'){ctx.font=`700 ${s}px Ubuntu,system-ui,sans-serif`;ctx.textAlign=align;ctx.lineJoin='round';ctx.miterLimit=2;ctx.lineWidth=Math.max(2,s/8);ctx.strokeStyle='#222';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
 function poly(x,y,r,n,rot,fill){ctx.beginPath();for(let i=0;i<n;i++){let a=rot+i/n*6.283,rr=r*(0.82+0.18*Math.sin(i*7.3));i?ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):ctx.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=3/cam.z;ctx.strokeStyle='#222';ctx.stroke()}
 function drawPlanet(p,isMe){let d=Math.hypot(p.x-me.x,p.y-me.y);if(!isMe&&d>vision(me))return;
 ctx.save();ctx.translate(p.rx??p.x,p.ry??p.y);

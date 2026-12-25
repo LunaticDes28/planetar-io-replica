@@ -1,6 +1,6 @@
-# planetar.io replica
+# planetar.io-remake
 
-Single source of truth for the planetar.io replica. The Muse artifact and the
+Single source of truth for the planetar.io-remake. The Muse artifact and the
 Cloudflare Pages website must both be built/deployed from this code — no forks.
 
 - `index.html` — game client (canvas, vanilla-measured tables, user overrides labelled in code)
@@ -11,7 +11,7 @@ API: https://planetar-api.tsaisteven1119.workers.dev
 
 ## Deploy
 
-Cloudflare Pages project `planetar-io-replica` should be connected to this
+Cloudflare Pages project `planetar-io-replica` is connected to this
 GitHub repository (production branch `main`, no build command, output dir `/`)
 so every push deploys the same code that is in git. Until git integration is
 connected, deploy the repo checkout with:
