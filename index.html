@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-connect-timeout-bigmap">
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-audit4-ui">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
 <style>#thrPad{border-radius:50%!important}
 :root{--safe-top:86px;--safe-left:16px;--safe-right:204px;--safe-bottom:118px}
@@ -8,8 +8,8 @@
 #hud{position:fixed;inset:0;pointer-events:none}.box{pointer-events:auto}
 #res{position:absolute;top:10px;left:12px;font-size:18px;font-weight:700}.cyan{color:#59d7f2}.green{color:#62e05a}.yel{color:#ffd83d}
 #sys{position:absolute;top:8px;left:50%;transform:translateX(-50%);text-align:center;font-size:24px;line-height:1.05;pointer-events:none}#sys small{display:block;font-size:12px}
-#board{position:absolute;top:16px;right:12px;background:#555;border:0;border-radius:8px;box-shadow:none;overflow:hidden;width:164px;max-width:44vw;min-height:170px}
-#board h3{margin:0;background:#35c759;padding:5px 8px;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows{padding:6px}#boardRows div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:3px 9px;font-size:12.5px;background:#ffe45e;color:#222;border-radius:7px;margin-bottom:4px;text-shadow:none;-webkit-text-stroke:0;paint-order:stroke fill}#boardRows .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows .score{text-align:right;font-variant-numeric:tabular-nums;min-width:38px}
+#board{position:absolute;top:16px;right:12px;background:#555;border:4px solid rgba(0,0,0,.19);border-radius:8px;box-shadow:none;overflow:hidden;width:164px;max-width:44vw;min-height:170px}
+#board h3{margin:0;background:#35c759;border-bottom:4px solid rgba(0,0,0,.19);padding:5px 8px;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows{padding:6px}#boardRows div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:3px 9px;font-size:12.5px;background:#ffe45e;color:#222;border:3px solid rgba(0,0,0,.19);border-radius:7px;margin-bottom:4px;text-shadow:none;-webkit-text-stroke:0;paint-order:stroke fill}#boardRows .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#boardRows .score{text-align:right;font-variant-numeric:tabular-nums;min-width:38px}
 #menu{position:absolute;left:16px;bottom:16px;display:flex;gap:10px}
 button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px solid rgba(0,0,0,.19);box-shadow:none;background-image:none;border-radius:8px;padding:16px 20px;font-size:19px;font-weight:700;color:#fff;cursor:pointer;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}
 #menu{align-items:flex-end;flex-wrap:nowrap}#menu button{border-width:5px;flex:none;width:92px;height:92px;padding:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap;border-radius:8px}#buildBtn{background:#ffe45e;box-shadow:none;background-image:none}#resBtn{background:#666}#menu button#thrBtn{background:#767c84;width:92px;height:42px;flex:0 0 92px;align-items:center;justify-content:center;text-align:center;font-size:14px}
@@ -21,13 +21,13 @@ button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px 
 #panel.research{left:var(--safe-left);right:var(--safe-right);top:var(--safe-top);bottom:var(--safe-bottom);width:auto;max-height:none;background:#6fa8d8;padding:0;overflow:auto;z-index:3}
 .tabs{display:flex;gap:0;padding:12px 14px 10px;position:sticky;top:0;z-index:2;background:inherit}.tab{border:5px solid rgba(0,0,0,.19);border-bottom:5px solid rgba(0,0,0,.19);box-shadow:none;background-image:none;border-radius:8px;padding:10px 22px;font-size:19px}
 .tab.on{background:#ffe45e;color:#fff;text-shadow:-1px 0 #222,1px 0 #222,0 -1px #222,0 1px #222}.tab.off{background:#4a86c5}
-.treeWrap{position:relative;width:1330px;height:700px;margin:4px auto 16px;transform-origin:top left}
-.treeWrap svg{position:absolute;inset:0;width:1330px;height:700px}
-.tcard{position:absolute;width:168px;height:auto;min-height:84px;border:4px solid rgba(0,0,0,.19);border-radius:12px;padding:7px 8px 34px;cursor:pointer;color:#fff;overflow:visible;box-shadow:none;background-image:none}
-.tcard .cost{position:absolute;top:7px;right:9px;font-size:14px;white-space:nowrap}.tcard b{font-size:15px;display:block;max-width:112px;line-height:1.1;overflow-wrap:break-word}
-.tcard .desc{font-size:11px;line-height:1.3;margin-top:4px;overflow:visible;overflow-wrap:break-word}.tcard .ico{position:absolute;left:8px;bottom:6px;width:24px;height:24px;border:2px solid rgba(0,0,0,.19);border-radius:6px;background:rgba(0,0,0,.18);text-align:center;font-size:16px;line-height:22px}
-.tcard .desc{margin-left:30px}.tcard.done{background:#f7c948;color:#fff}
-.tcard.lock{background:#767c84}.tcard.avail{box-shadow:none}.tcard.researching{background:#59b7e8}.tcard .prog{position:absolute;left:0;bottom:0;height:7px;background:#2f6fb2;border-radius:0 0 12px 12px}
+.treeWrap{position:relative;width:1330px;height:830px;margin:4px auto 16px;transform-origin:top left}
+.treeWrap svg{position:absolute;inset:0;width:1330px;height:830px}
+.tcard{position:absolute;width:196px;height:142px;border:4px solid rgba(0,0,0,.19);border-radius:12px;padding:7px 10px 36px;cursor:pointer;color:#fff;overflow:hidden;box-shadow:none;background-image:none}.tcard .thead{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;min-height:36px}
+.tcard .cost{flex:none;font-size:13px;line-height:1.25;padding-top:2px;white-space:nowrap}.tcard b{flex:1 1 auto;min-width:0;font-size:15px;display:block;line-height:1.12;overflow-wrap:break-word}
+.tcard .desc{font-size:12.5px;line-height:1.35;margin-top:3px;overflow:hidden;overflow-wrap:break-word}.tcard .ico{position:absolute;left:8px;bottom:14px;width:24px;height:24px;border:2px solid rgba(0,0,0,.19);border-radius:6px;background:rgba(0,0,0,.18);text-align:center;font-size:16px;line-height:22px}
+.tcard .desc{margin-left:0}.tcard.done{background:#e8b93a;color:#fff}
+.tcard.lock{background:#767c84}.tcard.avail{box-shadow:none}.tcard.researching{background:#59b7e8}.tcard .prog{position:absolute;left:40px;right:10px;bottom:9px;height:10px;background:rgba(0,0,0,.30);border:2px solid rgba(0,0,0,.19);border-radius:999px;overflow:hidden}.tcard .prog i{display:block;height:100%;background:#ffe45e;border-radius:999px;transition:width .25s linear}
 .buildWrap{display:flex;flex-direction:column;gap:4px;align-items:flex-start;overflow:visible}.buildRow{display:flex;gap:16px;align-items:flex-end;height:92px;overflow:visible}.buildRow.open{margin:14px 0}.buildRow button{border-width:5px;flex:0 0 92px;width:92px;height:92px;padding:7px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap}.buildRow button.on{box-shadow:0 0 0 4px #fff;position:relative;z-index:6}
 .card{background:#7fb2dd}.card.lock{background:#767c84;opacity:.85}
 #lobby{position:fixed;inset:0;background:#191919;background-image:radial-gradient(circle,#3a3a3a 1.5px,transparent 1.6px);background-size:110px 110px;display:flex;align-items:center;justify-content:center;z-index:10;pointer-events:auto}
@@ -68,7 +68,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:8px;border:3px solid #454c5
 #thr{position:absolute;left:var(--safe-left);bottom:var(--safe-bottom);z-index:3;width:250px;height:250px;background:#c92a2a;border:5px solid rgba(0,0,0,.19);border-radius:10px;display:none;text-align:center;padding-top:8px}
 #thrPad{width:190px;height:190px;margin:8px auto;border:3px solid #fff;border-radius:50%;position:relative;cursor:crosshair;background:radial-gradient(circle,transparent 30%,rgba(255,255,255,.25) 31%,transparent 32%,transparent 60%,rgba(255,255,255,.25) 61%,transparent 62%)}
 #thrArrow{position:absolute;left:50%;top:50%;width:4px;height:0;background:#fff;transform-origin:bottom center}
-#netBanner{display:none;position:fixed;top:0;left:0;right:0;z-index:15;background:#1e3a5f;color:#e6f1ff;font-size:13px;padding:7px 12px;text-align:center;cursor:pointer}#haltOverlay button{margin:8px 4px 0;padding:8px 14px}#haltOverlay{display:none;margin:14px auto;padding:14px 18px;background:#5a1f24;border:3px solid #e5484d;border-radius:10px;color:#fff;font-weight:700;text-align:center;max-width:420px}#destroyBox{position:absolute;display:none;transform:translateX(-50%);background:#e5484d;border:4px solid rgba(0,0,0,.19);border-radius:8px;padding:12px 34px;font-size:19px;font-weight:700;pointer-events:none;z-index:6}#msg{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:18px;max-width:min(560px,52vw);z-index:7;pointer-events:none;text-align:center;overflow-wrap:break-word}#dem{align-self:flex-start;margin-left:96px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:center;pointer-events:auto}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:54px;height:54px;display:block;margin:5px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
+#netBanner{display:none;position:fixed;top:0;left:0;right:0;z-index:15;background:#1e3a5f;color:#e6f1ff;font-size:13px;padding:7px 12px;text-align:center;cursor:pointer}#haltOverlay button{margin:8px 4px 0;padding:8px 14px}#haltOverlay{display:none;margin:14px auto;padding:14px 18px;background:#5a1f24;border:3px solid #e5484d;border-radius:10px;color:#fff;font-weight:700;text-align:center;max-width:420px}#destroyBox{position:absolute;display:none;transform:translateX(-50%);background:#e5484d;border:4px solid rgba(0,0,0,.19);border-radius:8px;padding:12px 34px;font-size:19px;font-weight:700;pointer-events:auto;cursor:pointer;z-index:6}#slotTip{position:absolute;display:none;transform:translate(-50%,-130%);background:rgba(35,40,46,.95);border:3px solid rgba(0,0,0,.35);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;pointer-events:none;z-index:6;white-space:nowrap}#msg{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:18px;max-width:min(560px,52vw);z-index:7;pointer-events:none;text-align:center;overflow-wrap:break-word}#dem{align-self:flex-start;margin-left:96px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:center;pointer-events:auto}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:54px;height:54px;display:block;margin:5px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}.shake{animation:shake .55s ease-in-out 3}#converter{position:absolute;left:50%;transform:translateX(-50%);bottom:92px;z-index:3;width:min(420px,55vw);display:none;text-align:center;font-size:14px}#converter .bar{height:18px}#converter i{background:#9b59d0}
 #roomBar{position:absolute;top:40px;left:12px;display:flex;gap:4px;align-items:center;pointer-events:auto;z-index:4}#roomBar .roomCode{background:rgba(45,52,61,.92);border:3px solid rgba(0,0,0,.19);border-radius:6px;padding:6px 9px;font-size:13px;white-space:nowrap}#roomBar button{padding:6px 9px;font-size:13px;border-width:3px;border-radius:6px}#roomBar input{width:82px;padding:6px 7px;font-size:13px;text-transform:uppercase}#roomCopy{background:#2f9be8}
 @media(max-width:700px){:root{--safe-right:16px;--safe-top:92px}#board{display:none}#sys{font-size:19px}#bars{width:42vw}button{padding:12px}}
@@ -80,14 +80,14 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:8px;border:3px solid #454c5
 <div id=sys class=out><small>Star system</small>Gamma Serpens</div>
 <div id=board class=box><h3 id=roomTitle class=out>4 Planets</h3><div id=boardRows></div></div>
 <div id=lobby><div class="sheet out"><svg width="210" height="150" viewBox="0 0 210 150" aria-hidden="true"><ellipse cx="105" cy="78" rx="98" ry="52" fill="none" stroke="#4a5260" stroke-width="4" stroke-dasharray="22 11"/><polygon points="18,28 34,20 42,34 30,44 16,40" fill="#a85f28" stroke="#7a441c" stroke-width="3"/><polygon points="176,112 192,104 200,118 188,128 174,124" fill="#a85f28" stroke="#7a441c" stroke-width="3"/><circle cx="105" cy="75" r="46" fill="#3cb54a"/><clipPath id="pc"><circle cx="105" cy="75" r="46"/></clipPath><g clip-path="url(#pc)" fill="#6fc3e7"><ellipse cx="82" cy="52" rx="24" ry="17"/><ellipse cx="128" cy="66" rx="20" ry="15"/><ellipse cx="94" cy="102" rx="22" ry="14"/><ellipse cx="132" cy="104" rx="13" ry="10"/></g><circle cx="105" cy="75" r="45" fill="none" stroke="#1e7a3a" stroke-width="5"/><path d="M68 48 A45 45 0 0 1 126 36" fill="none" stroke="#2f7fb8" stroke-width="5"/></svg><h1>planetar.io</h1><div id=haltOverlay></div><input id=name value="Commander 1" maxlength="24" placeholder="Name"><button id=playBtn>Play</button><div class=modeRow><button id=soloBtn>Singleplayer</button><button id=roomToggle>Room</button></div><div id=roomRow><input id=room placeholder="CODE" maxlength="12"><button id=createBtn>Create</button><button id=joinBtn>Join</button></div><div id=net>Play = public arena, everyone together</div></div></div>
-<div id=panel class=box></div><div id=destroyBox class=out>Destroy</div>
+<div id=panel class=box></div><div id=destroyBox class=out>Destroy</div><div id=slotTip class=out></div>
 <div id=thr class="box out">Adjust thrusters direction and power<div id=thrPad><div id=thrArrow></div></div><span id=thrInfo>Drag here · burns minerals</span></div>
 <div id=menu class=box><button id=buildBtn>Build</button><button id=resBtn>Research</button><button id=thrBtn>Thrusters</button></div>
 <div id=bars class=out><div class=bar id=fuel><i></i><span></span></div><div class=bar id=hp><i></i><span></span></div></div>
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=netBanner></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-25-connect-timeout-bigmap';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-25-audit4-ui';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',rs);rs();
 const MU=5184000,SUN_R=140,PLANET_R=50,BELT_R=2600,BELT_W=380; // big map: spawn orbit 1400-2000, belt 2600, sun R140 - sun+belt not both in frame at spawn (vanilla feel); MU scaled x4.5 so orbital period unchanged // spawn planet R50 (105px screen at z1.05, vanilla ~110px); building ~47 wide =45% of diameter (vanilla), earth was too small, not builds too big
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/6400,1024/6400);
@@ -252,12 +252,13 @@ const BLD=[
 // [id,name,cat,mineralCost,gasCost,power(+gen/-use per s),techReq(-1=upgrade-only),icon] vanilla decompile; USER OVERRIDE turbine +50/s (vanilla +75), battery cap 2000mAs (vanilla 1500)
 [1,"Research Lab","Tech",50,0,-30,0,"◍"],[2,"Extractor","Resources",50,0,-30,0,"⛏"],[3,"Ultra Extractor","Resources",50,150,-90,-1,"⛏"],[4,"Gas Condenser","Resources",75,0,-40,2,"♨"],[5,"Mass Converter","Resources",75,0,-50,1,"♻"],[6,"Quantum Mass Converter","Resources",150,100,-100,-1,"⚛"],[7,"Wind Turbine","Energy",25,0,50,0,"✦"],[8,"Super Wind Turbine","Energy",50,0,100,-1,"✦"],[9,"Ultra Wind Turbine","Energy",75,0,125,-1,"✦"],[10,"Kinetic Turret","Combat",125,0,-10,3,"⌖"],[11,"Machine Gun","Combat",175,50,-20,-1,"⌖"],[12,"Laser Turret","Combat",200,75,-20,7,"☀"],[13,"Magnet","Tech",100,50,-20,4,"🧲"],[14,"Battery","Energy",100,50,0,5,"▭"],[15,"Observatory","Tech",100,50,-40,6,"◎"],[16,"Solar Panel","Energy",250,0,20,8,"▦"],[17,"Thruster","Tech",250,0,-20,10,"▲"],[18,"Collector","Resources",250,0,-100,16,"◉"],[19,"Satellite Launcher","Combat",200,200,0,9,"✧"],[20,"Rocket Launcher","Combat",200,200,0,11,"➤"]];
 const UPGRADE={2:3,5:6,7:8,8:9,10:11}; // vanilla: upgrade replaces placed building in its slot; ultra tiers never in Build
-let dragBld=null;let me, bots=[], asteroids=[], shards=[], bullets=[], remotes=[], cam={x:0,y:0,z:1.05,tz:1.05}, keys={}, mouse={x:0,y:0,down:false}, selBuild=null, selSlot=null, cat="Resources", panelMode=null, panelTab='research', upgSlot=null, thrust={x:0,y:0}, start=performance.now();
+let dragBld=null,hoverSlot=null,selOcc=null;let me, bots=[], asteroids=[], shards=[], bullets=[], remotes=[], cam={x:0,y:0,z:1.05,tz:1.05}, keys={}, mouse={x:0,y:0,down:false}, selBuild=null, selSlot=null, cat="Resources", panelMode=null, panelTab='research', upgSlot=null, thrust={x:0,y:0}, start=performance.now();
 let rockets=[],rocketCd=0,satellites=[];const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let trajN=0,trajDanger=false,trajClosed=false;let CLIENT_ID='',CLIENT_TOKEN='',syncGen=0,syncAbort=null,authResets=[],authRetryTimer=0,serverJoinTime=0,updateBannerShown=false,lastReplaced=null;const PROTO_VER=2;
 let hasNetSnap=false,claimingIdentity=false,netHalted=false,lastBoardHtml='';
 let netState='menu',prevSession='',hiddenAt=0; // idle/connection state machine: menu|claiming|connecting|online|reconnecting|halted|idle-reset
 let ws=null,wsReady=false,wsGen=0,wsBackoff=250,wsReconnectTimer=0,wsFallback=false,wsEverOpened=false;
-const sentEventsBySeq=new Map(); // ackSeq -> events consumed only on accepted acklet SESSION_ID='s'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)); // per connection; rotated on termination so in-flight old-session joins cannot resurrect
+const sentEventsBySeq=new Map(); // ackSeq -> events consumed only on accepted ack
+let SESSION_ID='s'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)); // per connection; rotated on termination so in-flight old-session joins cannot resurrect
 // IDENTITY-START tab identity: reload same tab restores same player; a new tab
 // while the original is alive is a distinct player (Commander 2), no takeover.
 // sessionStorage = this tab's identity (survives reload, empty in a new tab,
@@ -312,7 +313,7 @@ async function aliveIdentityIds(roomKey,entries,channel){
   let onMsg=e=>{let d=e.data;if(d&&d.type==='here'&&d.nonce===nonce&&d.tab!==SESSION_ID)alive.add(d.id)};
   channel.addEventListener('message',onMsg);
   try{channel.postMessage({type:'who',nonce})}catch(e){}
-  setTimeout(()=>{channel.removeEventListener('message',onMsg);resolve(alive)},300)});
+  setTimeout(()=>{channel.removeEventListener('message',onMsg);resolve(alive)},800)});
 }
 async function claimIdentity(roomKey){
  let channel=null;
@@ -328,6 +329,7 @@ async function claimIdentity(roomKey){
   // players). Dead/restore identities reserve neither name nor suffix: a
   // terminated AKSFSW must not make the next join AKSFSW 2/3.
   let baseName=e=>{let n=(e&&e.name)||inputName;
+   if(/^Commander( \d+)?$/i.test(inputName)&&/^Commander \d+$/i.test(n))return n;
    return n!==inputName&&n.startsWith(inputName+' ')&&/^\d+$/.test(n.slice(inputName.length+1))?inputName:n};
   if(sessionId&&!alive.has(sessionId)){
    let e=entries.find(v=>v.id===sessionId);
@@ -363,13 +365,14 @@ async function claimIdentity(roomKey){
   if(d&&d.type==='who'&&claimedId&&claimedRoom===roomKey)
    try{channel.postMessage({type:'here',nonce:d.nonce,id:claimedId,name:me.name,tab:SESSION_ID})}catch(err){}};
  return pick}
-async function adoptServerIdentity(id,token,name){
- if(!id||!claimedRoom)return;
+async function adoptServerIdentity(id,token,name,expectedRoom,expectedGen){
+ if(!id||!claimedRoom||claimedRoom!==expectedRoom)return false;
+ let held=await holdIdentityLock(expectedRoom,id); // lock first, registry second: no hijack window
+ if(!held||claimedRoom!==expectedRoom||expectedGen!==syncGen||room!==expectedRoom)return false;
  CLIENT_ID=id;if(token)CLIENT_TOKEN=token;claimedId=id;
- await holdIdentityLock(claimedRoom,id); // lock first, registry second: no hijack window
- writeIdentity(claimedRoom,id,REQUESTED_NAME||name||me.name,CLIENT_TOKEN);
- try{sessionStorage.setItem('planetarTabPlayer:'+claimedRoom,id)}catch(e){}
- identityBeatAt=Date.now()}
+ writeIdentity(expectedRoom,id,REQUESTED_NAME||name||me.name,CLIENT_TOKEN);
+ try{sessionStorage.setItem('planetarTabPlayer:'+expectedRoom,id)}catch(e){}
+ identityBeatAt=Date.now();return true}
 function forgetClaimedIdentity(){
  try{if(claimedRoom&&claimedId)localStorage.removeItem('planetarIdentity:'+claimedRoom+':'+claimedId);
      if(claimedRoom)sessionStorage.removeItem('planetarTabPlayer:'+claimedRoom)}catch(e){}
@@ -384,17 +387,17 @@ function releaseIdentity(){
  if(identityChannel){try{identityChannel.close()}catch(e){}identityChannel=null}
  if(heldIdentityRelease){try{heldIdentityRelease()}catch(e){}heldIdentityRelease=null;heldIdentityKey=''}
  claimedRoom='';claimedId=''}
-function sendLeave(terminate){
+function sendLeave(terminate,forceBeacon=false){
  if(!room)return; // session-only terminate also kills a join still in flight (server id not known yet)
  let payload={id:CLIENT_ID,token:CLIENT_TOKEN,session:SESSION_ID,build:window.__BUILD_ID__,clientBuild:window.__BUILD_ID__,proto:PROTO_VER,leave:true,terminate:!!terminate,
   type:terminate?'terminate':'leave',seq:++syncSeq};
- if(ws&&wsReady){try{ws.send(JSON.stringify(payload));return}catch(e){}}
+ if(!forceBeacon&&ws&&wsReady){try{ws.send(JSON.stringify(payload));return}catch(e){}}
  let url=API+(room==='ARENA'?'/arena':'/room/'+room);
  let body=JSON.stringify(payload);
  try{if(navigator.sendBeacon&&navigator.sendBeacon(url,new Blob([body],{type:'text/plain'})))return}catch(e){}
- try{fetch(url,{method:'POST',headers:{'content-type':'application/json'},body}).catch(()=>{})}catch(e){}}
+ try{fetch(url,{method:'POST',headers:{'content-type':'application/json'},body,keepalive:true}).catch(()=>{})}catch(e){}}
 function closeWs(){
- wsGen++;wsReady=false;
+ wsGen++;wsReady=false;syncInFlight=false;syncPending=false;
  if(wsReconnectTimer){clearTimeout(wsReconnectTimer);wsReconnectTimer=0}
  if(ws){let old=ws;ws=null;try{old.close(1000,'client close')}catch(e){}}}
 function terminateConnection(forget=false){
@@ -405,20 +408,26 @@ function terminateConnection(forget=false){
  // tombstone for reload, but it no longer reserves the name.
  roomClaimGen++;claimingIdentity=false;netHalted=false;
  if(room)sendLeave(forget);
- closeWs();syncInFlight=false;syncPending=false;sentEventsBySeq.clear();
+ closeWs();sentEventsBySeq.clear();prevSession='';
  SESSION_ID='s'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
  if(forget)forgetClaimedIdentity();
  releaseIdentity();CLIENT_ID='';CLIENT_TOKEN=''}
-addEventListener('pagehide',()=>{identityHeartbeat(true);sendLeave(false)});
+addEventListener('pagehide',e=>{identityHeartbeat(true);sendLeave(false,true);if(!e.persisted)releaseIdentity()});
+addEventListener('pageshow',e=>{if(!e.persisted||!room||netHalted)return;
+ netState='idle-reset';hasNetSnap=false;lastBoardHtml='';bots=[];remotes=[];serverJoinTime=0;
+ prevSession=SESSION_ID;
+ SESSION_ID='s'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
+ needJoin=true;spawnApplied=false;closeWs();
+ if(wsFallback)syncNet(true);else connectNet()});
 // IDENTITY-END
-let fuelEndAt=0, researchEndAt=0, researchId=0, lastFuelShown=Infinity, lastResearchShown=Infinity;
+let fuelEndAt=0, researchEndAt=0, researchId=0, researchProg=0, lastFuelShown=Infinity, lastResearchShown=Infinity;
 function spawn(a,r){let x=Math.cos(a)*r,y=Math.sin(a)*r;return{x,y,px:x,py:y,rx:x,ry:y,vx:-Math.sin(a)*Math.sqrt(MU/r),vy:Math.cos(a)*Math.sqrt(MU/r)}}
-function newPlanet(name,a,r,bot){let p=spawn(a,r);return{name,...p,hp:1000,maxhp:1000,bldHp:Array(5).fill(100),hitCd:0,min:130,gas:25,energy:0,mass:0,batteryCharge:0,slots:Array(5).fill(0),tech:new Set(),bot:!!bot,score:400+Math.random()*100|0,rot:Math.random()*6}}
+function newPlanet(name,a,r,bot){let p=spawn(a,r);return{name,...p,hp:1000,maxhp:1000,bldHp:Array(5).fill(100),hitCd:0,min:130,gas:25,energy:0,mass:0,batteryCharge:0,slots:Array(5).fill(0),tech:new Set(),upgraded:new Set(),bot:!!bot,score:400+Math.random()*100|0,rot:Math.random()*6}}
 function reset(){me=newPlanet(document.getElementById('name').value||"Commander 1",Math.random()*6.283,1400+Math.random()*600,false); // vanilla: no starting buildings, 5 empty slots
-bots=[newPlanet("Orbitalis",2.2,1750,true),newPlanet("Kite",3.8,1400,true),newPlanet("Drifter",5.4,2000,true)];bots.forEach(b=>{b.fuel=1800});me.fuel=1800;
+bots=[newPlanet("Orbitalis",2.2,1750,true),newPlanet("Kite",3.8,1400,true),newPlanet("Drifter",5.4,2000,true)];bots.forEach((b,i)=>{b.fuel=1800;b.min=130+i*35;b.gas=25+i*10});me.fuel=1800;
 asteroids=[];for(let i=0;i<90;i++){let a=Math.random()*6.28,r=700+Math.random()*2600,s=spawn(a,r);asteroids.push({...s,r:10+Math.random()*22,seed:Math.random()*6.28,variant:(Math.random()*6)|0,rotV:(Math.random()-.5)*.08,hitCd:0})}
 shards=[];for(let i=0;i<60;i++){let a=Math.random()*6.28,r=800+Math.random()*2400,s=spawn(a,r);let k=Math.random()<.6?'min':'gas';shards.push({...s,kind:k,amt:k==='min'?8:6,life:240})}
-cam.x=me.x;cam.y=me.y;fuelEndAt=performance.now()+30*60*1000;lastFuelShown=Infinity;researchEndAt=0;researchId=0;lastResearchShown=Infinity}
+cam.x=me.x;cam.y=me.y;fuelEndAt=performance.now()+30*60*1000;lastFuelShown=Infinity;researchEndAt=0;researchId=0;researchProg=0;lastResearchShown=Infinity}
 reset();
 function resetWorldForMode(name,state='remote'){
  // Clean mode transition: no stale multiplayer snapshot, fake bots, events,
@@ -428,7 +437,9 @@ function resetWorldForMode(name,state='remote'){
  syncGen++;if(syncAbort){try{syncAbort.abort()}catch(e){}syncAbort=null}
  syncInFlight=false;syncPending=false;syncSeq=0;appliedSeq=0;lastSyncOkAt=0;lastSyncStartAt=0;
  pendingEvents=[];seenEvents.clear();sentEventsBySeq.clear();
- remotes=[];bullets=[];rockets=[];satellites=[];laserBeam=null;dragBld=null;trajN=0;
+ prevSession='';hiddenAt=0;wsFallback=false;wsEverOpened=false;wsBackoff=250;NAME_DIRTY=false;
+ netState=state==='remote'?'connecting':state==='local'?'solo':'menu';
+ remotes=[];bullets=[];rockets=[];satellites=[];laserBeam=null;dragBld=null;hoverSlot=null;selOcc=null;trajN=0;let db0=document.getElementById('destroyBox');if(db0)db0.style.display='none';let st0=document.getElementById('slotTip');if(st0)st0.style.display='none';
  selBuild=null;selSlot=null;panelMode=null;upgSlot=null;keys={};mouse.down=false;thrust={x:0,y:0};
  spawnApplied=false;needRespawnSpawn=false;needJoin=true;mySpawnIndex=null;authResets=[];serverJoinTime=0;
  hasNetSnap=(state==='local');lastBoardHtml='';boardCd=0;hudCd=0;
@@ -466,7 +477,8 @@ function energyCap(p){let d=Math.hypot(p.x,p.y),solar=20+180*Math.max(0,Math.min
 function energyEff(p,dt){let cap=energyCap(p),use=energyUse(p),batt=counts(p,14),maxCharge=batt*2000;p.batteryCharge=Math.min(maxCharge,p.batteryCharge||0);if(cap>=use){p.batteryCharge=Math.min(maxCharge,p.batteryCharge+(cap-use)*dt);return 1}let deficit=use-cap;if(p.batteryCharge>0){let covered=Math.min(deficit,p.batteryCharge/Math.max(dt,.001));p.batteryCharge-=covered*dt;return (cap+covered)/use}return cap/use} // overshoot: battery covers deficit until empty, then efficiency=cap/use
 function energyUse(p){let a=0;for(let i=0;i<p.slots.length;i++){let b=BLDMAP[p.slots[i]];if(b&&b[5]<0)a-=b[5]}if(p===me&&(thrust.x||thrust.y)&&counts(p,17))a+=20;return a} // thruster -20 idle/-40 firing; kinetic -10 idle (firing -30 not in base use)
 function vision(p){return 720+(p.tech.has(6)?250:0)+(counts(p,15)?220:0)} // observatory vision non-stacking (vanilla)
-function msg(t){document.getElementById('msg').textContent=t;setTimeout(()=>msgEl.textContent='',2500)}const msgEl=document.getElementById('msg');
+let _msgTimer=0;const msgEl=document.getElementById('msg');
+function msg(t){msgEl.textContent=t;clearTimeout(_msgTimer);_msgTimer=setTimeout(()=>msgEl.textContent='',2500)}
 function accel(x,y,ax=0,ay=0){let d2=x*x+y*y,d=Math.sqrt(d2)||1,k=-MU/(d2*d);return[k*x+ax,k*y+ay]}
 function verlet(o,h,ax=0,ay=0){o.px=o.x;o.py=o.y;let[a1x,a1y]=accel(o.x,o.y,ax,ay);
 o.x+=o.vx*h+.5*a1x*h*h;o.y+=o.vy*h+.5*a1y*h*h;let[a2x,a2y]=accel(o.x,o.y,ax,ay);
@@ -490,14 +502,14 @@ function collidePlanets(a,b,dt){let dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy),r
  let rvx=b.vx-a.vx,rvy=b.vy-a.vy,vn=rvx*nx+rvy*ny;
  if(vn<0){let j=-(1+.85)*vn/2;a.vx-=j*nx;a.vy-=j*ny;b.vx+=j*nx;b.vy+=j*ny;
   let dmg=Math.min(120,Math.abs(vn)*6+12);
-  if((a.hitCd||0)<=0){damagePlanet(a,dmg,'planet collision',a.x+nx*planetRadius(a),a.y+ny*planetRadius(a));a.hitCd=1}
-  if((b.hitCd||0)<=0){if(b.id&&room)sendDamage(b,dmg,'planet collision',b.x-nx*planetRadius(b),b.y-ny*planetRadius(b));else damagePlanet(b,dmg,'planet collision',b.x-nx*planetRadius(b),b.y-ny*planetRadius(b));b.hitCd=1}
+  if((a.hitCd||0)<=0){if(a===me||!room)damagePlanet(a,dmg,'planet collision',a.x+nx*planetRadius(a),a.y+ny*planetRadius(a));else if(b===me&&a.id)sendDamage(a,dmg,'planet collision',a.x+nx*planetRadius(a),a.y+ny*planetRadius(a));a.hitCd=1}
+  if((b.hitCd||0)<=0){if(b===me||!room)damagePlanet(b,dmg,'planet collision',b.x-nx*planetRadius(b),b.y-ny*planetRadius(b));else if(a===me&&b.id)sendDamage(b,dmg,'planet collision',b.x-nx*planetRadius(b),b.y-ny*planetRadius(b));b.hitCd=1}
   if(a===me||b===me)msg('Planet collision! -'+Math.round(dmg)+' hp')}
  return true}
 function interp(o,a){o.rx=(o.px??o.x)+((o.x)-(o.px??o.x))*a;o.ry=(o.py??o.y)+((o.y)-(o.py??o.y))*a}
-function buildNow(id,slot){let b=BLD.find(x=>x[0]===id);if(b[6]===-1)return msg(b[1]+' is upgrade-only — use Research > Upgrades');if(me.slots[slot])return msg('Slot occupied — demolish first');if(id===12&&!(me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7)))return msg('Laser Turret requires Turrets + Optics + Lasers research');if(b[6]&&!me.tech.has(b[6]))return msg('Research required');if(me.min<b[3]||me.gas<b[4])return msg('Not enough resources');
+function buildNow(id,slot){let b=BLD.find(x=>x[0]===id);if(b[6]===-1&&!(me.upgraded&&[...me.upgraded].some(k=>UPGRADE[k]===id)))return msg(b[1]+' is upgrade-only — use Research > Upgrades');if(me.slots[slot])return msg('Slot occupied — demolish first');if(id===12&&!(me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7)))return msg('Laser Turret requires Turrets + Optics + Lasers research');if(b[6]&&!me.tech.has(b[6]))return msg('Research required');if(me.min<b[3]||me.gas<b[4])return msg('Not enough resources');
 me.min-=b[3];me.gas-=b[4];me.slots[slot]=id;me.bldHp[slot]=100;syncSlots(me);selBuild=null;selSlot=null;msg(b[1]+' built in slot '+(slot+1)+' · '+me.slots.length+' slots');renderPanel()}
-function demolish(slot){let id=me.slots[slot];if(!id)return;let b=BLD.find(x=>x[0]===id);let rm=Math.floor(b[3]/4),rg=Math.floor(b[4]/4);me.min+=rm;me.gas+=rg;me.slots[slot]=0;syncSlots(me);selSlot=Math.min(slot,me.slots.length-1);msg('Demolished '+b[1]+' +'+rm+' minerals'+(rg?' +'+rg+' gas':''));renderPanel()}
+function demolish(slot){let id=me.slots[slot];if(!id)return;selOcc=null;hoverSlot=null;document.getElementById('destroyBox').style.display='none';document.getElementById('slotTip').style.display='none';let b=BLD.find(x=>x[0]===id);let rm=Math.floor(b[3]/4),rg=Math.floor(b[4]/4);me.min+=rm;me.gas+=rg;me.slots[slot]=0;syncSlots(me);selSlot=Math.min(slot,me.slots.length-1);msg('Demolished '+b[1]+' +'+rm+' minerals'+(rg?' +'+rg+' gas':''));renderPanel()}
 const TREE={1:[30,190,'#5d9e6e','◉','Unlocks the Mass Converter, which grows your planet and adds building slots, and the Ultra Extractor.'],2:[30,450,'#5b8fc4','▲','Unlocks the Gas Condenser, which collects gas faster inside the green gas belt.'],3:[250,30,'#a86a5a','⌖','Unlocks Kinetic Turrets and Machine Guns. Turret recoil also pushes your planet.'],10:[250,160,'#4a7fb5','♨','Unlocks Thrusters. Burn minerals to reshape your orbit and dive toward the sun.'],4:[250,290,'#7d6aa8','🧲','Unlocks the Magnet, which pulls floating minerals and gas toward your planet.'],16:[250,420,'#b57a4a','⛽','Unlocks the Collector. Orbit close to the sun to collect fuel and live longer.'],5:[250,550,'#5d9e6e','▭','Unlocks Batteries, which store surplus energy, and stronger wind turbines.'],6:[470,230,'#5a9494','◎','Unlocks Observatories and Quantum Mass Converters. See farther through the fog.'],13:[910,320,'#8a7a5a','⛏','Mining drones harvest resource shards from asteroids around your planet.'],8:[470,430,'#c4a83a','☀','Unlocks Solar Panels. They generate more energy the closer you orbit to the sun.'],15:[470,560,'#a85a4a','♨','Geothermal plants generate steady energy from your planet\'s core heat.'],7:[690,160,'#b54a4a','✦','Unlocks Laser Turrets. Lasers are free to shoot but use a lot of energy.'],11:[470,60,'#b56a3a','➤','Unlocks Rocket Launchers. Rockets home in, but can hit your own planet.'],12:[910,160,'#6a9ab5','⛨','Energy Shields halve incoming damage to your planet and buildings.'],9:[690,380,'#6a6ab5','✧','Unlocks Satellite Launchers. Satellites orbit your planet and shoot nearby enemies.'],14:[1130,240,'#7a8a8a','✈','Fighter drones form a wing that fires on nearby rival planets.']};
 const TECH_SPR={1:'b5',2:'b4',3:'b10',4:'b13',5:'b14',6:'b15',7:'b12',8:'b16',9:'b19',10:'b17',11:'b20',12:'b15',13:'b2',14:'b11',15:'b4',16:'b18'};
 function paintCardSprites(root){root.querySelectorAll('canvas[data-spr]').forEach(c=>{let sp=SPR[c.dataset.spr];if(!sp)return;let g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(ATLAS,sp.x,sp.y,128,128,0,0,c.width,c.height);let id=+c.dataset.spr.slice(1);if(id===14){g.fillStyle='#3cb54a';g.fillRect(c.width*.37,c.height*.52,c.width*.26,c.height*.30)}if(id===7||id===8||id===9){let r=SPR['rotor'+(id-4)];g.drawImage(ATLAS,r.x,r.y,128,128,c.width*.16,c.height*.02,c.width*.68,c.height*.68)}
@@ -509,14 +521,14 @@ function fitFonts(root){(root||document).querySelectorAll('.fit').forEach(el=>{
  while(size>8&&guard++<24&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)){
   size-=.5;el.style.fontSize=size+'px'}})}
 function renderPanel(){let p=document.getElementById('panel');if(!panelMode){p.style.display='none';return}p.style.display='block';
-if(panelMode==='build'){p.className='box build';p.style.background='transparent';p.innerHTML='<div class=buildWrap>'+["Combat","Energy","Resources","Tech"].map(c=>`<div class="buildRow${cat===c?' open':''}"><button data-cat="${c}" class="fit ${cat===c?'on':''}" style="background:${BLD.some(b=>b[2]===c&&(!b[6]||me.tech.has(b[6])))?CATCOL[c]:'#767c84'}">${c}</button>${cat===c?'<div class=cards>'+(BLD.filter(b=>b[2]===c&&(!b[6]||me.tech.has(b[6]))).length?BLD.filter(b=>b[2]===c&&(!b[6]||me.tech.has(b[6]))).map(b=>`<div class="card ${selBuild===b[0]?'sel':''}" data-b="${b[0]}" style="background:${CATCOL[c]}" title="${b[0]===14?'Battery: stores surplus energy (2000mAs each; deficit -10/s lasts 200s), covers energy deficit at full efficiency until empty; cost 100 minerals + 50 gas, uses a slot, no generation':b[0]===5?'Mass Converter: consumes gas + energy, grows mass/slots and heals; progress bar shows next slot':b[1]}"><span class="cost out fit" style="${me.min<b[3]||me.gas<b[4]?'color:#ff9a9a':''}"><span class=cyan>●</span>${b[3]}${b[4]?` <span class=green>●</span>${b[4]}`:''}</span><canvas class=cardSpr width=128 height=128 data-spr="b${b[0]}"></canvas><b class="out fit">${b[1]}</b><span class="energy out fit"><span class=yel>⚡</span>${b[5]>0?'+':''}${b[5]}/s</span></div>`).join(''):'<span class="out" style="align-self:center">No unlocked buildings — research required</span>')+'</div>':''}</div>`).join('')+'</div>';
+if(panelMode==='build'){let buildList=c=>{let seen=new Set(),out=[];for(let b of BLD){if(b[2]!==c)continue;let id=b[0];while(me.upgraded&&me.upgraded.has(id)&&UPGRADE[id])id=UPGRADE[id];let e=BLDMAP[id];if(seen.has(id))continue;if(e[6]===-1&&id===b[0])continue;if(e[6]>0&&!me.tech.has(e[6]))continue;seen.add(id);out.push(e)}return out};p.className='box build';p.style.background='transparent';p.innerHTML='<div class=buildWrap>'+["Combat","Energy","Resources","Tech"].map(c=>`<div class="buildRow${cat===c?' open':''}"><button data-cat="${c}" class="fit ${cat===c?'on':''}" style="background:${buildList(c).length?CATCOL[c]:'#767c84'}">${c}</button>${cat===c?'<div class=cards>'+(buildList(c).length?buildList(c).map(b=>`<div class="card ${selBuild===b[0]?'sel':''}" data-b="${b[0]}" style="background:${CATCOL[c]}" title="${b[0]===14?'Battery: stores surplus energy (2000mAs each; deficit -10/s lasts 200s), covers energy deficit at full efficiency until empty; cost 100 minerals + 50 gas, uses a slot, no generation':b[0]===5?'Mass Converter: consumes gas + energy, grows mass/slots and heals; progress bar shows next slot':b[1]}"><span class="cost out fit" style="${me.min<b[3]||me.gas<b[4]?'color:#ff9a9a':''}"><span class=cyan>●</span>${b[3]}${b[4]?` <span class=green>●</span>${b[4]}`:''}</span><canvas class=cardSpr width=128 height=128 data-spr="b${b[0]}"></canvas><b class="out fit">${b[1]}</b><span class="energy out fit"><span class=yel>⚡</span>${b[5]>0?'+':''}${b[5]}/s</span></div>`).join(''):'<span class="out" style="align-self:center">No unlocked buildings — research required</span>')+'</div>':''}</div>`).join('')+'</div>';
 p.querySelectorAll('[data-cat]').forEach(e=>e.onclick=()=>{cat=e.dataset.cat;renderPanel()});
 p.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{let id=+e.dataset.b;if(selSlot!==null&&!me.slots[selSlot])buildNow(id,selSlot);else{selBuild=id;renderPanel()}});
 fitFonts(p);paintCardSprites(p);
 }else if(panelTab==='upgrades'){p.className='box research';p.style.background='#ffe45e';
-let ups=[...new Set(me.slots.filter(id=>UPGRADE[id]))].map(id=>({id,i:me.slots.indexOf(id)}));
+let ups=[...new Set(me.slots.filter(id=>UPGRADE[id]&&!(me.upgraded&&me.upgraded.has(id))))].map(id=>({id,i:me.slots.indexOf(id)}));
 let sel=ups.find(o=>o.id===upgSlot),from=sel?BLDMAP[sel.id]:null,to=sel?BLDMAP[UPGRADE[sel.id]]:null;
-let afford=to&&me.min>=to[3]&&me.gas>=to[4];
+let afford=to&&me.min>=to[3]&&me.gas>=to[4];let upgReason=!ups.length?'No upgradeable buildings placed — build one first':!sel?'Select a building on the left to see its upgrade':afford?('Ready — costs '+to[3]+' minerals'+(to[4]?' + '+to[4]+' gas':'')+' · you have '+Math.floor(me.min)+' minerals / '+Math.floor(me.gas)+' gas · converts every '+from[1]):('Not enough '+(me.min<to[3]?('minerals: need '+to[3]+', have '+Math.floor(me.min)):'')+(me.min<to[3]&&me.gas<to[4]?' · ':'')+(me.gas<to[4]?('gas: need '+to[4]+', have '+Math.floor(me.gas)):'')+' — upgrade unavailable');
 p.innerHTML=`<div class=tabs><button class="tab off" id=tabRes>Research</button><button class="tab on" id=tabUpg>Upgrades</button></div>
 <div style="display:flex;min-height:420px">
 <div style="width:130px;border-right:3px solid rgba(0,0,0,.25);padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center">
@@ -526,12 +538,13 @@ ${ups.map(o=>{let t=BLDMAP[UPGRADE[o.id]];return `<div class=card draggable=true
 <h2 class=out style="margin:4px 0 30px">Choose a building to upgrade</h2>
 <div style="display:flex;justify-content:center;align-items:center;gap:26px">
 <div id=upgFrom style="width:170px;height:170px;padding:14px;overflow:hidden;border-radius:10px;background:#fff3b0;display:flex;align-items:center;justify-content:center">${from?`<canvas width=256 height=256 style="width:100%;height:100%;object-fit:contain" data-spr="b${from[0]}"></canvas>`:''}</div>
-<div style="font-size:54px;color:#fff3b0" class=out>➜</div>
+<svg width="84" height="60" viewBox="0 0 84 60" aria-hidden="true"><polygon points="6,21 44,21 44,7 78,30 44,53 44,39 6,39" fill="#fff3b0" stroke="rgba(0,0,0,.19)" stroke-width="5" stroke-linejoin="round"/></svg>
 <div id=upgTo title="${to?to[1]+': '+to[3]+' minerals'+(to[4]?' + '+to[4]+' gas':''):''}" style="width:170px;height:170px;padding:14px;overflow:hidden;border-radius:10px;background:#fff3b0;display:flex;align-items:center;justify-content:center">${to?`<canvas width=256 height=256 style="width:100%;height:100%;object-fit:contain" data-spr="b${to[0]}"></canvas>`:''}</div>
 </div>
-<button id=doUpgrade ${sel&&afford?'':'disabled'} title="${to?to[3]+' minerals'+(to[4]?' + '+to[4]+' gas':''):''}" style="margin-top:34px;padding:10px 30px;font-size:16px;text-align:center;background:${sel&&afford?'#2f9be8':'#767c84'};opacity:${sel&&afford?1:.7}">Upgrade</button>
+<button id=doUpgrade ${sel&&afford?'':'disabled'} title="${to?to[3]+' minerals'+(to[4]?' + '+to[4]+' gas':''):''}" style="margin-top:34px;padding:10px 30px;font-size:16px;text-align:center;background:${sel&&afford?'#2f9be8':'#767c84'};opacity:${sel&&afford?1:.7}">Upgrade${to?' — '+to[3]+' minerals'+(to[4]?' + '+to[4]+' gas':''):''}</button>
+<div id=upgReason class=out style="margin-top:12px;font-size:15px">${upgReason}</div>
 <div class=out style="margin-top:26px;font-size:17px">Choose upgrade</div>
-${to?`<div id=chooseUpg title="${to[1]}: ${to[3]} minerals${to[4]?' + '+to[4]+' gas':''}" style="width:92px;height:92px;margin:12px auto 0;position:relative;cursor:pointer;border-radius:8px;background:${CATCOL[to[2]]};border:4px solid rgba(0,0,0,.19)"><canvas class=cardSpr width=128 height=128 data-spr="b${to[0]}"></canvas><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11px;text-align:center">${to[1]}</b></div>`:''}
+${to?`<div id=chooseUpg title="${to[1]}: ${to[3]} minerals${to[4]?' + '+to[4]+' gas':''}" style="width:92px;height:92px;margin:12px auto 0;position:relative;cursor:pointer;border-radius:8px;background:${CATCOL[to[2]]};border:4px solid rgba(0,0,0,.19)"><canvas class=cardSpr width=128 height=128 data-spr="b${to[0]}"></canvas><span class="out" style="position:absolute;left:3px;right:3px;top:3px;font-size:11px;text-align:center"><span class=cyan>●</span>${to[3]}${to[4]?' <span class=green>●</span>'+to[4]:''}</span><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11px;text-align:center">${to[1]}</b></div>`:''}
 <div class=out style="margin-top:22px;font-size:13px">You can only choose one upgrade path for each building</div>
 </div></div>`;
 document.getElementById('tabRes').onclick=()=>{panelTab='research';renderPanel()};
@@ -539,54 +552,65 @@ p.querySelectorAll('[data-upg]').forEach(e=>{e.onclick=()=>{upgSlot=+e.dataset.u
  e.ondragstart=ev=>ev.dataTransfer.setData('text/plain',e.dataset.upg)});
 let uf=document.getElementById('upgFrom');uf.ondragover=ev=>ev.preventDefault();
 uf.ondrop=ev=>{ev.preventDefault();upgSlot=+ev.dataTransfer.getData('text/plain');renderPanel()};
-let du=document.getElementById('doUpgrade');if(du)du.onclick=()=>{if(!sel||!afford)return;me.min-=to[3];me.gas-=to[4];me.slots[sel.i]=to[0];me.bldHp[sel.i]=100;msg(from[1]+' upgraded to '+to[1]);upgSlot=null;renderPanel()};
+let du=document.getElementById('doUpgrade');if(du)du.onclick=()=>{if(!sel||!afford)return;me.min-=to[3];me.gas-=to[4];let n=0;me.slots=me.slots.map(id=>id===from[0]?(n++,to[0]):id);me.upgraded=me.upgraded||new Set();me.upgraded.add(from[0]);msg(from[1]+' upgraded to '+to[1]+' ('+n+' building'+(n===1?'':'s')+') — path complete');upgSlot=null;renderPanel()};
 fitFonts(p);paintCardSprites(p);
 }else{p.className='box research';p.style.background='#6fa8d8';
-let paths='';TECH.forEach(t=>t[4].forEach(pre=>{let a=TREE[pre],b=TREE[t[0]];if(!a||!b)return;let x1=a[0]+168,y1=a[1]+42,x2=b[0],y2=b[1]+42,mx=x1+26;
+let paths='';TECH.forEach(t=>t[4].forEach(pre=>{let a=TREE[pre],b=TREE[t[0]];if(!a||!b)return;let x1=a[0]+196,y1=a[1]*1.22+71,x2=b[0],y2=b[1]*1.22+71,mx=x1+12;
 paths+=`<path d="M${x1},${y1} H${mx} V${y2} H${x2}" fill="none" stroke="${me.tech.has(pre)?'#3f6b4f':'#46505a'}" stroke-width="4" stroke-linejoin="round" ${me.tech.has(pre)?'':'stroke-dasharray="9 8"'}/>`}));
 p.innerHTML=`<div class=tabs><button class="tab on" id=tabRes>Research</button><button class="tab off" id=tabUpg>Upgrades</button><span class=out style="align-self:center;margin-left:16px">Costs minerals / gas · one at a time</span>${researchId?`<button id=cancelRes style="margin-left:auto;background:#e5484d;padding:10px 16px">Cancel ${TECH.find(t=>t[0]===researchId)[1]} (+${Math.floor(TECH.find(t=>t[0]===researchId)[2]/2)} minerals${TECH.find(t=>t[0]===researchId)[3]?' +'+Math.floor(TECH.find(t=>t[0]===researchId)[3]/2)+' gas':''})</button>`:''}</div>
-<div class=treeWrap><svg viewBox="0 0 1330 700">${paths}</svg>`+
+<div class=treeWrap><svg viewBox="0 0 1330 830">${paths}</svg>`+
 TECH.map(t=>{let done=me.tech.has(t[0]),avail=!done&&t[4].every(x=>me.tech.has(x)),L=TREE[t[0]],active=researchId===t[0];
 let cls=done?'done':active?'researching':avail?'avail':'lock';
-return `<div class="tcard ${cls}" data-t="${t[0]}" style="left:${L[0]}px;top:${L[1]}px;${avail?`background:${L[2]}`:''}">
-<span class="cost out"><span class=cyan>●</span>${t[2]} <span class=green>●</span>${t[3]}</span><b class="out">${t[1]}</b>
-<div class="desc out">${done?'Complete':active?'<span class=researchTimer></span> left · '+L[4]:avail?L[4]:'Requires '+t[4].map(x=>TECH.find(y=>y[0]===x)[1]).join(' + ')}</div>
-<canvas class=ico width=60 height=60 data-spr="${TECH_SPR[t[0]]||'b1'}"></canvas>${active?'<div class=prog style="width:40%"></div>':''}</div>`}).join('')+'</div>';
-let tu=document.getElementById('tabUpg');if(tu)tu.onclick=()=>{panelTab='upgrades';renderPanel()};let cr=document.getElementById('cancelRes');if(cr)cr.onclick=()=>{let t=TECH.find(x=>x[0]===researchId);me.min+=Math.floor(t[2]/2);me.gas+=Math.floor(t[3]/2);researchId=0;researchEndAt=0;lastResearchShown=Infinity;renderPanel()};
+return `<div class="tcard ${cls}" data-t="${t[0]}" style="left:${L[0]}px;top:${L[1]*1.22}px;${avail?`background:${L[2]}`:''}">
+<div class=thead><b class="out">${t[1]}</b><span class="cost out"><span class=cyan>●</span>${t[2]} <span class=green>●</span>${t[3]}</span></div>
+<div class="desc out">${done?'Complete · '+L[4]:active?'<span class=researchTimer></span> left · '+L[4]:avail?L[4]:'Requires '+t[4].map(x=>TECH.find(y=>y[0]===x)[1]).join(' + ')}</div>
+<canvas class=ico width=60 height=60 data-spr="${TECH_SPR[t[0]]||'b1'}"></canvas>${active?'<div class=prog><i class=progFill style="width:'+Math.round(researchProg*100)+'%"></i></div>':''}</div>`}).join('')+'</div>';
+let tu=document.getElementById('tabUpg');if(tu)tu.onclick=()=>{panelTab='upgrades';renderPanel()};let cr=document.getElementById('cancelRes');if(cr)cr.onclick=()=>{let t=TECH.find(x=>x[0]===researchId);me.min+=Math.floor(t[2]/2);me.gas+=Math.floor(t[3]/2);researchId=0;researchEndAt=0;researchProg=0;lastResearchShown=Infinity;renderPanel()};
 p.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{let t=TECH.find(x=>x[0]==e.dataset.t);if(me.tech.has(t[0])||researchId)return;if(!t[4].every(x=>me.tech.has(x)))return msg('Locked');if(me.min<t[2]||me.gas<t[3])return msg('Not enough resources');
-me.min-=t[2];me.gas-=t[3];researchId=t[0];researchEndAt=performance.now()+45000;lastResearchShown=Infinity;renderPanel()});fitFonts(p);paintCardSprites(p);}}
+me.min-=t[2];me.gas-=t[3];researchId=t[0];researchProg=0;researchEndAt=performance.now()+45000;lastResearchShown=Infinity;renderPanel()});fitFonts(p);paintCardSprites(p);}}
 document.getElementById('buildBtn').onclick=()=>{panelMode=panelMode==='build'?null:'build';document.getElementById('thr').style.display='none';renderPanel()};
 document.getElementById('resBtn').onclick=()=>{if(!counts(me,1)){msg('You must build a research lab first');return}panelMode=panelMode==='research'?null:'research';panelTab='research';document.getElementById('thr').style.display='none';renderPanel()};
 document.getElementById('thrBtn').onclick=()=>{if(!counts(me,1)){msg('You must build a research lab first');return}if(!me.tech.has(10)||!counts(me,17)){msg('Research Thrusters + build Thruster first');panelMode='research';renderPanel();return}panelMode=null;renderPanel();let t=document.getElementById('thr');t.style.display=t.style.display==='block'?'none':'block'};
 let pad=document.getElementById('thrPad');pad.onpointerdown=pad.onpointermove=e=>{if(e.type==='pointermove'&&!e.buttons)return;let r=pad.getBoundingClientRect(),x=(e.clientX-r.left-95)/95,y=(e.clientY-r.top-95)/95,l=Math.min(1,Math.hypot(x,y)),a=Math.atan2(y,x);thrust={x:Math.cos(a)*l,y:Math.sin(a)*l};
 let ar=document.getElementById('thrArrow');ar.style.height=(l*88)+'px';ar.style.transform=`translate(-50%,-100%) rotate(${a*180/Math.PI+90}deg)`;document.getElementById('thrInfo').textContent='Power '+(l*100|0)+'% · burns minerals'};
 pad.onpointerup=()=>{thrust={x:0,y:0};document.getElementById('thrArrow').style.height='0'};
+function recycleText(slot){let b=BLDMAP[me.slots[slot]];return b?('Recycle '+b[1]+' (+'+Math.floor(b[3]/4)+' minerals'+(b[4]?' +'+Math.floor(b[4]/4)+' gas':'')+')'):''}
+function showRecycle(slot){let db=document.getElementById('destroyBox');if(!me.slots[slot]){db.style.display='none';return}let sx=((me.rx??me.x)-cam.x)*cam.z+W/2,sy=((me.ry??me.y)-cam.y)*cam.z+H/2,pr=planetRadius(me)*cam.z;db.textContent=recycleText(slot);db.style.left=Math.max(150,Math.min(W-150,sx))+'px';db.style.top=Math.max(88,Math.min(H-176,sy+pr+46))+'px';db.style.display='block'}
+document.getElementById('destroyBox').onclick=()=>{if(selOcc!==null&&me.slots[selOcc])demolish(selOcc)};
 function canvasPoint(e){let r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
 function worldPoint(pt){return{x:cam.x+(pt.x-W/2)/cam.z,y:cam.y+(pt.y-H/2)/cam.z}}
 cv.onwheel=e=>{e.preventDefault();let pt=canvasPoint(e),before=worldPoint(pt);cam.tz=Math.max(.08,Math.min(1.6,cam.tz*(e.deltaY<0?1.12:.89)));cam.z=cam.tz;cam.x=before.x-(pt.x-W/2)/cam.z;cam.y=before.y-(pt.y-H/2)/cam.z};
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#panel,#menu,#board,#lobby,#thr'))mouse.down=false},true);
 cv.onpointerdown=e=>{let pt=canvasPoint(e);mouse.x=pt.x;mouse.y=pt.y;let w=worldPoint(pt),px=me.rx??me.x,py=me.ry??me.y,best=-1,bestD=1e9;
 let nn=me.slots.length,rr=slotRing(me);window.__slotGeom={nn,rr,px,py};for(let i=0;i<nn;i++){let a=-Math.PI/2+i*6.283/nn+(me.rot||0),sx=px+Math.cos(a)*rr,sy=py+Math.sin(a)*rr,d=Math.hypot(w.x-sx,w.y-sy);if(d<bestD){bestD=d;best=i}}
-if(bestD<Math.max(16,3.14*rr/nn)){mouse.down=false;
+if(bestD<Math.max(34,3.14*rr/nn)){mouse.down=false;
  if(selBuild&&!me.slots[best])buildNow(selBuild,best);
- else if(me.slots[best]){dragBld={slot:best,x:e.clientX,y:e.clientY};msg('Click and drag to move')}
- else{selSlot=best;panelMode='build';renderPanel()}return}
+ else if(me.slots[best]){dragBld={slot:best,x:e.clientX,y:e.clientY,moved:false};selOcc=best;selSlot=null;showRecycle(best)}
+ else{selOcc=null;selSlot=best;panelMode='build';renderPanel()}return}
+selOcc=null;document.getElementById('destroyBox').style.display='none';
 mouse.down=panelMode!=='build'};
 addEventListener('pointerup',e=>{mouse.down=false;let db=document.getElementById('destroyBox');
- if(dragBld){let r=db.getBoundingClientRect();
-  if(db.style.display==='block'&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)demolish(dragBld.slot);
-  else{let pt=canvasPoint(e),w=worldPoint(pt),g=window.__slotGeom;
+ if(dragBld){let wasDrag=dragBld.moved,r=db.getBoundingClientRect();
+  if(wasDrag&&db.style.display==='block'&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)demolish(dragBld.slot);
+  else if(wasDrag){let pt=canvasPoint(e),w=worldPoint(pt),g=window.__slotGeom;
    if(g){let best=-1,bestD=1e9;for(let i=0;i<g.nn;i++){let a=-Math.PI/2+i*6.283/g.nn+(me.rot||0),d=Math.hypot(w.x-(g.px+Math.cos(a)*g.rr),w.y-(g.py+Math.sin(a)*g.rr));if(d<bestD){bestD=d;best=i}}
-    if(best>=0&&best!==dragBld.slot&&!me.slots[best]&&bestD<Math.max(16,3.14*g.rr/g.nn)){me.slots[best]=me.slots[dragBld.slot];me.bldHp[best]=me.bldHp[dragBld.slot];me.slots[dragBld.slot]=0;syncSlots(me);msg('Building moved')}}}
-  dragBld=null;db.style.display='none'}});
-addEventListener('pointercancel',()=>{mouse.down=false;dragBld=null;document.getElementById('destroyBox').style.display='none'});
+    if(best>=0&&best!==dragBld.slot&&!me.slots[best]&&bestD<Math.max(34,3.14*g.rr/g.nn)){me.slots[best]=me.slots[dragBld.slot];me.bldHp[best]=me.bldHp[dragBld.slot];me.slots[dragBld.slot]=0;syncSlots(me);selOcc=best;msg('Building moved')}}}
+  if(!wasDrag&&selOcc!==null)showRecycle(selOcc); // plain click = select, recycle button stays
+  dragBld=null}});
+addEventListener('pointercancel',()=>{mouse.down=false;dragBld=null;if(selOcc===null)document.getElementById('destroyBox').style.display='none'});
 cv.onpointermove=e=>{let pt=canvasPoint(e);mouse.x=pt.x;mouse.y=pt.y;
- if(dragBld&&Math.hypot(e.clientX-dragBld.x,e.clientY-dragBld.y)>36){let db=document.getElementById('destroyBox');
-  let sx=(me.rx-cam.x)*cam.z+W/2,sy=(me.ry-cam.y)*cam.z+H/2,pr=planetRadius(me)*cam.z;
-  let b=BLDMAP[me.slots[dragBld.slot]];
-  db.textContent='Destroy (+'+Math.floor(b[3]/4)+' minerals'+(b[4]?' +'+Math.floor(b[4]/4)+' gas':'')+')';
-  db.style.left=Math.max(120,Math.min(W-120,sx))+'px';db.style.top=Math.max(88,Math.min(H-176,sy+pr+46))+'px';db.style.display='block'}};
-addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable||e.metaKey||e.ctrlKey||e.altKey)return;keys[e.key.toLowerCase()]=true;if(e.key==='b')document.getElementById('buildBtn').click();if(e.key==='r')document.getElementById('resBtn').click();if(e.key==='t')document.getElementById('thrBtn').click();if(e.key==='Escape'){panelMode=null;selBuild=null;selSlot=null;renderPanel()}});
+ if(dragBld&&Math.hypot(e.clientX-dragBld.x,e.clientY-dragBld.y)>12){dragBld.moved=true;showRecycle(dragBld.slot);
+  document.getElementById('destroyBox').textContent='Destroy — drop here ('+recycleText(dragBld.slot).replace(/^Recycle [^(]+/,'')+')'}
+ let tip=document.getElementById('slotTip');
+ if(!dragBld&&me&&me.slots){let w=worldPoint(pt),px=me.rx??me.x,py=me.ry??me.y,nn=me.slots.length,rr=slotRing(me),best=-1,bestD=1e9;
+  for(let i=0;i<nn;i++){let a=-Math.PI/2+i*6.283/nn+(me.rot||0),d=Math.hypot(w.x-(px+Math.cos(a)*rr),w.y-(py+Math.sin(a)*rr));if(d<bestD){bestD=d;best=i}}
+  if(best>=0&&me.slots[best]&&bestD<Math.max(34,3.14*rr/nn)){hoverSlot=best;cv.style.cursor='pointer';
+   let b=BLDMAP[me.slots[best]];
+   tip.textContent=b[1]+' — click to select · drag to move / Destroy (+'+Math.floor(b[3]/4)+' minerals'+(b[4]?' +'+Math.floor(b[4]/4)+' gas':'')+')';
+   tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.style.display='block'}
+  else{hoverSlot=null;cv.style.cursor='';tip.style.display='none'}}
+ else tip.style.display='none'};
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable||e.metaKey||e.ctrlKey||e.altKey)return;keys[e.key.toLowerCase()]=true;if(e.key==='b')document.getElementById('buildBtn').click();if(e.key==='r')document.getElementById('resBtn').click();if(e.key==='t')document.getElementById('thrBtn').click();if(e.key==='Escape'){panelMode=null;selBuild=null;selSlot=null;selOcc=null;hoverSlot=null;document.getElementById('destroyBox').style.display='none';document.getElementById('slotTip').style.display='none';renderPanel()}});
 function text(t,x,y,s=16,col='#fff',align='center'){ctx.font=`700 ${s}px Ubuntu,system-ui,sans-serif`;ctx.textAlign=align;ctx.lineJoin='round';ctx.miterLimit=2;ctx.lineWidth=Math.max(2,s/8);ctx.strokeStyle='#333a40';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
 function polyShape(x,y,r,n,rot,fill){ctx.beginPath();for(let i=0;i<n;i++){let a=rot+i/n*6.283,rr=r*(0.82+0.18*Math.sin(i*7.3));i?ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):ctx.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=3/cam.z;ctx.strokeStyle=fill[0]==='#'?shade(fill):'#454c54';ctx.stroke()}
 function drawPlanet(p,isMe){let d=Math.hypot(p.x-me.x,p.y-me.y);if(!isMe&&d>vision(me))return;
@@ -649,17 +673,19 @@ let id=p.slots?p.slots[i]:0;
 if(isMe&&panelMode==='build'&&!id){ctx.fillStyle=selSlot===i?'rgba(255,228,94,.35)':'rgba(255,255,255,.08)';ctx.fillRect(-19,-19,38,38);
  ctx.setLineDash([5,5]);ctx.strokeStyle=selSlot===i?'#ffe45e':'rgba(255,255,255,.85)';ctx.lineWidth=(selSlot===i?3.5:2)/cam.z;ctx.strokeRect(-19,-19,38,38);ctx.setLineDash([])} // dashed frame: empty slots only, never over a built building
 if(id){ctx.translate(0,groundSink(id,p)/(ss/38));
+ if(isMe&&(selOcc===i||hoverSlot===i)){ctx.beginPath();ctx.arc(0,-6,30,0,6.29);ctx.strokeStyle=selOcc===i?'#ffe45e':'rgba(255,255,255,.9)';ctx.lineWidth=(selOcc===i?4:3)/cam.z/(ss/38);ctx.stroke()}
  if(id===17&&isMe&&(thrust.x||thrust.y))drawSpr('flame',0,52,36+Math.sin(performance.now()/70)*4,0);
  if(p.bldHp&&p.bldHp[i]<100){ctx.fillStyle='#333';ctx.fillRect(-16,20,32,5);ctx.fillStyle='#e5484d';ctx.fillRect(-16,20,32*Math.max(0,p.bldHp[i]/100),5)}}
 ctx.restore()}
 ctx.restore();if(!isMe){let ns=14,bw2=Math.max(110,planetRadius(p)*1.7),ny=(p.ry??p.y)-rr-38;ctx.font='700 '+ns+'px Ubuntu';while(ns>10&&ctx.measureText(p.name).width>118){ns--;ctx.font='700 '+ns+'px Ubuntu'}text(p.name,p.rx??p.x,ny,ns);ctx.fillStyle='#333';ctx.fillRect((p.rx??p.x)-bw2/2,ny+8,bw2,9);ctx.fillStyle='#35c759';ctx.fillRect((p.rx??p.x)-bw2/2,ny+8,bw2*Math.max(0,p.hp/p.maxhp),9)}}
 const allPlanets=[];let last=performance.now(),shootCd=0,netCd=0,room='',mode='menu',laserBeam=null,laserCd=0,acc=0,frameDt=1/60,simTime=0,simErr=0;const H_STEP=1/60;
 function cleanRoom(v){return (v||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,12)}
+function cleanUrlNoRoom(){let u=new URL(location.href);u.searchParams.delete('room');return u.toString()}
 function roomLink(){let u=new URL(location.href);if(room&&room!=='ARENA')u.searchParams.set('room',room);else u.searchParams.delete('room');return u.toString()}
 // Address bar never keeps ?room=: a shared link joins once, then the code is
 // stripped, so refreshing after a room game lands on the menu instead of
 // rejoining. Copy link still generates ?room=CODE via roomLink().
-function stripRoomFromUrl(){let u=new URL(location.href);if(u.searchParams.has('room')){u.searchParams.delete('room');history.replaceState(null,'',u.toString())}}
+function stripRoomFromUrl(){history.replaceState(null,'',cleanUrlNoRoom())}
 function showRoom(){document.getElementById('roomCode').textContent=room==='ARENA'?'Public arena':room?'Room: '+room:mode==='solo'?'Singleplayer':'Menu';
  document.getElementById('room').value=room&&room!=='ARENA'?room:'';stripRoomFromUrl()}
 function setRoom(code){
@@ -678,14 +704,14 @@ function setRoom(code){
   claimingIdentity=false;
   CLIENT_ID=pick.id||'';CLIENT_TOKEN=pick.token||'';
   REQUESTED_NAME=pick.name;me.name=pick.name;
-  document.getElementById('name').value=pick.name;syncNet(true)})
+  syncNet(true)}) // never overwrite name input mid-claim typing
  .catch(()=>{if(gen===roomClaimGen)claimingIdentity=false})}
 function ensureBots(){if(!bots.length)bots=[newPlanet('Orbitalis',2.2,1750,true),newPlanet('Kite',3.8,1400,true),newPlanet('Drifter',5.4,2000,true)]}
-function applyName(){let n=document.getElementById('name').value.trim()||'Commander 1';REQUESTED_NAME=n;me.name=n;try{localStorage.setItem('planetarName',n)}catch(e){}}
+function applyName(){let n=document.getElementById('name').value.trim()||'Commander 1';REQUESTED_NAME=n;me.name=n;try{sessionStorage.setItem('planetarTabName',n)}catch(e){}}
 function startMode(m,code){
  let ho=document.getElementById('haltOverlay');if(ho)ho.style.display='none';
  let typedName=document.getElementById('name').value.trim()||'Commander 1';
- try{localStorage.setItem('planetarName',typedName)}catch(e){}
+ try{sessionStorage.setItem('planetarTabName',typedName)}catch(e){}
  REQUESTED_NAME=typedName;
  if(room)terminateConnection(true); // switching mode ends the old connection now
  claimingIdentity=false;netHalted=false;
@@ -709,16 +735,18 @@ function openMenu(){
  document.getElementById('lobby').style.display='flex'}
 document.getElementById('menuBtn').onclick=openMenu;
 document.getElementById('roomCopy').onclick=async()=>{let link=roomLink();try{await navigator.clipboard.writeText(link);msg(room==='ARENA'?'Arena link copied':room?'Room link copied: '+room:'Link copied')}catch(e){msg(link)}};
-addEventListener('keydown',e=>{if(e.key==='m'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))openMenu()});
+addEventListener('keydown',e=>{let ae=document.activeElement;if(ae&&(/INPUT|TEXTAREA|SELECT/.test(ae.tagName)||ae.isContentEditable))return;if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key.toLowerCase()==='m')openMenu()});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 document.getElementById('name').addEventListener('input',()=>NAME_DIRTY=true);
-try{let savedName=localStorage.getItem('planetarName');if(savedName)document.getElementById('name').value=savedName}catch(e){}
+try{let savedName=sessionStorage.getItem('planetarTabName');if(savedName)document.getElementById('name').value=savedName}catch(e){}
 {let q=cleanRoom(new URLSearchParams(location.search).get('room'));
+ history.replaceState(null,'',cleanUrlNoRoom());
  if(q&&q!=='ARENA')startMode('room',q);else showRoom()}
 function buildPayload(seq){
  return{id:CLIENT_ID,token:CLIENT_TOKEN,session:SESSION_ID,prevSession,build:window.__BUILD_ID__,clientBuild:window.__BUILD_ID__,proto:PROTO_VER,seq,join:needJoin,
   type:needJoin?'hello':'sync',
   name:REQUESTED_NAME||me.name,nameDirty:!!NAME_DIRTY,x:me.x,y:me.y,vx:me.vx,vy:me.vy,hp:me.hp,
-  slots:me.slots,bldHp:me.bldHp,min:me.min,gas:me.gas,tech:[...me.tech],
+  slots:me.slots,bldHp:me.bldHp,min:me.min,gas:me.gas,tech:[...me.tech],upg:[...(me.upgraded||[])],
   mass:me.mass||0,fuel:Math.max(0,(fuelEndAt-performance.now())/1000),
   research:researchId,researchLeft:researchId?Math.max(0,(researchEndAt-performance.now())/1000):0,
   events:pendingEvents.slice(0,20),respawn:needRespawnSpawn}}
@@ -727,7 +755,8 @@ function showUpdateBanner(serverBuild){if(updateBannerShown)return;updateBannerS
  el.textContent='New version available ('+serverBuild+') — click to reload';
  el.style.display='block';el.onclick=()=>location.reload()}
 function haltNet(message,buttons){
- netHalted=true;netState='halted';claimingIdentity=false;closeWs();
+ if(room&&CLIENT_ID)sendLeave(true);
+ netHalted=true;netState='halted';claimingIdentity=false;closeWs();sentEventsBySeq.clear();prevSession='';
  if(authRetryTimer){clearTimeout(authRetryTimer);authRetryTimer=0}
  let ho=document.getElementById('haltOverlay');
  if(ho){ho.innerHTML='';let d=document.createElement('div');d.textContent=message;ho.appendChild(d);
@@ -740,7 +769,7 @@ function haltNet(message,buttons){
  document.getElementById('net').textContent=message;msg(message)}
 async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
  if(gen!==syncGen||room!==roomAtStart)return; // mode/room changed: stale response
- if(isAck&&seq<appliedSeq){syncInFlight=false;return}
+ if(isAck&&seq<appliedSeq){syncInFlight=false;sentEventsBySeq.delete(seq);return}
  if(j.reloadRequired){
   haltNet('Update required — server requires a newer client build ('+(j.build||'unknown')+')',
    [{label:'Reload',onClick:()=>location.reload()}]);return}
@@ -775,32 +804,34 @@ async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
    [{label:'Join fresh',onClick:()=>{authResets=[];document.getElementById('haltOverlay').style.display='none';startMode(roomAtStart==='ARENA'?'arena':'room',roomAtStart)}},
     {label:'Menu',onClick:()=>openMenu()}]);return}
  if(j.full){haltNet((roomAtStart==='ARENA'?'Arena':'Room')+' full ('+MAX_REAL+' players)');return}
- if(j.stale){syncInFlight=false;if(syncPending&&!netHalted){syncPending=false;syncNet(true)}return} // keep pendingEvents; never leave syncInFlight stuck
+ if(j.stale){if(isAck){syncInFlight=false;sentEventsBySeq.delete(seq)}if(syncPending&&!netHalted){syncPending=false;syncNet(true)}return} // keep pendingEvents; never leave syncInFlight stuck
  if(isAck){
-  appliedSeq=seq;lastSyncOkAt=performance.now();syncInFlight=false;prevSession='';netState='online';
+  appliedSeq=seq;lastSyncOkAt=performance.now();syncInFlight=false;prevSession='';NAME_DIRTY=false;netState='online';
   let sent=sentEventsBySeq.get(seq)||[];
   let sentIds=new Set(sent.map(e=>e.id));
   pendingEvents=pendingEvents.filter(e=>!sentIds.has(e.id));
   sentEventsBySeq.delete(seq);
  }
  hasNetSnap=true;if(!serverJoinTime&&j.serverTime)serverJoinTime=j.serverTime;
- if(j.renamedFrom)msg('Name "'+j.renamedFrom+'" active — joined as '+(j.you&&j.you.name));
+ let renameMsg=j.renamedFrom?'Name "'+j.renamedFrom+'" active — joined as '+(j.you&&j.you.name):'';
  if(j.you&&j.you.id&&(j.authToken||!CLIENT_ID||j.you.id!==CLIENT_ID))
-  await adoptServerIdentity(j.you.id,j.authToken||CLIENT_TOKEN,j.you.name||me.name);
- else if(j.authToken&&CLIENT_ID)await adoptServerIdentity(CLIENT_ID,j.authToken,me.name);
+  await adoptServerIdentity(j.you.id,j.authToken||CLIENT_TOKEN,j.you.name||me.name,roomAtStart,gen);
+ else if(j.authToken&&CLIENT_ID)await adoptServerIdentity(CLIENT_ID,j.authToken,me.name,roomAtStart,gen);
+ if(gen!==syncGen||room!==roomAtStart)return;
  let old={};remotes.forEach(p=>old[p.id]=p);
  needJoin=false;isHost=(j.hostId===CLIENT_ID);
  if(j.you&&j.you.name&&j.you.name!==me.name){
   // Display name only: never write the suffix back into the name input or
   // identity registry, or the next join requests the suffixed name itself.
-  me.name=j.you.name;identityHeartbeat(true);msg('Joined as '+j.you.name)}
+  me.name=j.you.name;identityHeartbeat(true);msg(renameMsg||'Joined as '+j.you.name)}
+ else if(renameMsg)msg(renameMsg);
  if(j.restore&&!spawnApplied){let q=j.restore;
   me.x=me.px=me.rx=q.x;me.y=me.py=me.ry=q.y;me.vx=q.vx;me.vy=q.vy;cam.x=me.x;cam.y=me.y;
   me.hp=q.hp;me.slots=q.slots;me.bldHp=q.bldHp;me.score=q.score;
   if(q.min!==undefined)me.min=q.min;if(q.gas!==undefined)me.gas=q.gas;
   if(q.tech)me.tech=new Set(q.tech);me.mass=q.mass||0;syncSlots(me);
   if(q.fuel!==undefined&&q.fuel!==null){fuelEndAt=performance.now()+q.fuel*1000;lastFuelShown=Infinity}
-  if(q.research){researchId=q.research;researchEndAt=performance.now()+(q.researchLeft||0)*1000;lastResearchShown=Infinity}
+  if(q.research){researchId=q.research;researchEndAt=performance.now()+(q.researchLeft||0)*1000;researchProg=Math.max(0,Math.min(1,1-(q.researchLeft||0)/45));lastResearchShown=Infinity}if(q.upg)me.upgraded=new Set(q.upg)
   mySpawnIndex=q.index;spawnApplied=true;msg('Rejoined slot '+(q.index+1)+' — planet restored');renderPanel()}
  else if(j.spawn&&(!spawnApplied||needRespawnSpawn)){let sp=j.spawn;
   me.x=me.px=me.rx=sp.x;me.y=me.py=me.ry=sp.y;me.vx=sp.vx;me.vy=sp.vy;cam.x=me.x;cam.y=me.y;
@@ -816,6 +847,8 @@ async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
   if(q.fuel!==undefined){fuelEndAt=performance.now()+q.fuel*1000;lastFuelShown=Infinity}
   researchId=q.research||0;
   researchEndAt=researchId?performance.now()+(q.researchLeft||0)*1000:0;
+  researchProg=researchId?Math.max(0,Math.min(1,1-(q.researchLeft||0)/45)):0;
+  if(q.upg)me.upgraded=new Set(q.upg);
   lastResearchShown=Infinity;renderPanel()}
  if(j.bots&&room){
   // Bots smooth exactly like remotes: keep local x/y, steer to tx/ty target.
@@ -875,7 +908,9 @@ function connectNet(){
   if(gen!==wsGen)return;
   ws=null;wsReady=false;syncInFlight=false;
   if(netHalted||room!==roomAtStart||mode==='solo'||mode==='menu')return;
-  if(ev.code===4001){haltNet('This planet was opened in another tab — this tab disconnected');return}
+  if(ev.code===4001){haltNet('This planet was opened in another tab — this tab disconnected',
+   [{label:'Join fresh',onClick:()=>{authResets=[];document.getElementById('haltOverlay').style.display='none';startMode(roomAtStart==='ARENA'?'arena':'room',roomAtStart)}},
+    {label:'Menu',onClick:()=>openMenu()}]);return}
   if(!hasNetSnap&&wsBackoff>=1000){
    // Upgrade repeatedly failing: HTTP polling fallback, same protocol.
    wsFallback=true;document.getElementById('net').textContent='WebSocket unavailable — HTTP fallback';
@@ -885,7 +920,7 @@ function connectNet(){
   // leave tombstone cannot reject the restore hello.
   prevSession=SESSION_ID; // atomic terminate on reconnect hello
   SESSION_ID='s'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
-  needJoin=true;spawnApplied=false;netState='reconnecting';
+  needJoin=true;spawnApplied=false;serverJoinTime=0;netState='reconnecting';
   let delay=Math.min(2000,wsBackoff)+Math.random()*250;
   wsBackoff=Math.min(2000,wsBackoff*2);
   document.getElementById('net').textContent='Reconnecting…';
@@ -900,19 +935,18 @@ async function syncNet(force){
   if(!ws){connectNet();syncPending=true;return}
   if(!wsReady){syncPending=true;return}
   identityHeartbeat(false);syncInFlight=true;lastSyncStartAt=performance.now();
-  let seq=++syncSeq,payload=buildPayload(seq);
-  sentEventsBySeq.set(seq,payload.events);
-  try{ws.send(JSON.stringify(payload))}
+  let seq=++syncSeq,payload;
+  try{payload=buildPayload(seq);sentEventsBySeq.set(seq,payload.events);ws.send(JSON.stringify(payload))}
   catch(e){syncInFlight=false;sentEventsBySeq.delete(seq);try{ws.close()}catch(err){}}
   return;
  }
  // HTTP fallback only when WebSocket upgrade is unavailable.
  identityHeartbeat(false);syncInFlight=true;lastSyncStartAt=performance.now();
  let gen=syncGen,roomAtStart=room;
- let seq=++syncSeq,gapAtStart=lastSyncOkAt?performance.now()-lastSyncOkAt:0;
- let payload=buildPayload(seq);
- sentEventsBySeq.set(seq,payload.events);
+ let seq=++syncSeq,gapAtStart=lastSyncOkAt?performance.now()-lastSyncOkAt:0,payload;
  try{
+  payload=buildPayload(seq);
+  sentEventsBySeq.set(seq,payload.events);
   let ctrl=('AbortController' in window)?new AbortController():null;
   syncAbort=ctrl;
   let timer=ctrl?setTimeout(()=>ctrl.abort(),3500):0;
@@ -922,10 +956,10 @@ async function syncNet(force){
     signal:ctrl?ctrl.signal:undefined,body:JSON.stringify(payload)})}
   finally{if(timer)clearTimeout(timer);if(syncAbort===ctrl)syncAbort=null}
   let j=await r.json().catch(()=>({}));
-  if(!r.ok&&!j.full&&!j.authFail&&!j.replaced&&!j.reloadRequired&&!j.nameInUse){syncInFlight=false;return}
+  if(!r.ok&&!j.full&&!j.authFail&&!j.replaced&&!j.reloadRequired&&!j.nameInUse){syncInFlight=false;sentEventsBySeq.delete(seq);return}
   await handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,true);
  }catch(e){
-  syncInFlight=false;
+  syncInFlight=false;sentEventsBySeq.delete(seq);
   if(gen===syncGen&&room===roomAtStart&&!netHalted)
    document.getElementById('net').textContent='offline (solo+bots) — retrying'}
  finally{
@@ -949,22 +983,26 @@ function step(now){requestAnimationFrame(step);advance(now,true)} // schedule fi
 let bgTicks=0;
 function bgTick(){if(document.visibilityState==='hidden'){bgTicks++;advance(performance.now(),false)}
  if(room&&syncInFlight&&performance.now()-lastSyncStartAt>4000){ // ack lost: unstick, force resync (WS close -> reconnect/fallback if still no snapshot)
-  syncInFlight=false;syncPending=false;
+  syncInFlight=false;syncPending=false;sentEventsBySeq.clear();
   if(!hasNetSnap&&ws){try{ws.close()}catch(e){}}else syncNet(true)}
- if(room&&!claimingIdentity&&!netHalted&&(CLIENT_ID||needJoin)&&performance.now()-lastSyncStartAt>600)syncNet(true)} // idle watchdog; claimingIdentity guard stops anonymous join race
+ let cad=document.visibilityState==='hidden'?3000:600;
+ if(room&&!claimingIdentity&&!netHalted&&(CLIENT_ID||needJoin)&&performance.now()-lastSyncStartAt>cad)syncNet(true)} // idle watchdog; claimingIdentity guard stops anonymous join race
 try{let bgWorker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'})));
 bgWorker.onmessage=bgTick;bgWorker.onerror=()=>setInterval(bgTick,500)}catch(e){setInterval(bgTick,500)}
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='hidden'){keys={};mouse.down=false;thrust={x:0,y:0};hiddenAt=performance.now();syncNet(true)}
  else{last=performance.now();acc=0;
   if(room&&!claimingIdentity&&!netHalted){
-   if(hiddenAt&&performance.now()-hiddenAt>30000){
+   let slept=hiddenAt?performance.now()-hiddenAt:0;hiddenAt=0;
+   if(slept>30000){
     // Idle windowed reset: stale window state discarded cleanly, reconnect
     // hello restores planet atomically via prevSession; no residual board.
     netState='idle-reset';hasNetSnap=false;lastBoardHtml='';bots=[];remotes=[];
+    syncGen++;sentEventsBySeq.clear();serverJoinTime=0;
     prevSession=SESSION_ID;
     SESSION_ID='s'+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
-    needJoin=true;spawnApplied=false;closeWs();connectNet();
+    needJoin=true;spawnApplied=false;closeWs();
+    if(wsFallback)syncNet(true);else connectNet();
    }else{if(!ws&&!wsFallback)connectNet();syncNet(true)}}}});
 function nearestTarget(range,planets){let best=null,bd=range*range;
  for(let a of asteroids){let dx=a.x-me.x,dy=a.y-me.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best={o:a,planet:false}}}
@@ -977,11 +1015,11 @@ let belt=Math.abs(Math.hypot(me.x,me.y)-BELT_R)<BELT_W/2;
 me.gas+=counts(me,4)*(belt?2.1:1.05)*eff*dt; // condenser payload 1.05 base/2.1 belt
 if((counts(me,5)||counts(me,6))&&me.gas>0){me.gas=Math.max(0,me.gas-dt*.05*eff);me.hp=Math.min(me.maxhp,me.hp+dt*6*eff);me.mass=(me.mass||0)+dt*eff*(counts(me,5)+counts(me,6)*2)/30;syncSlots(me)} // ~1 slot/30s VM
 if(counts(me,18)&&me.tech.has(16)){let dd=Math.hypot(me.x,me.y),gain=counts(me,18)*eff*dt*(dd<900?2.2:Math.abs(dd-BELT_R)<BELT_W/2?1.4:.35);fuelEndAt+=gain*1000;lastFuelShown=Infinity}
-if(researchId&&eff<1)researchEndAt+=dt*1000*(1-Math.max(0,eff)); // eff=0 pauses, never Infinity
+if(researchId){researchProg=Math.min(1,researchProg+dt*Math.max(0,eff)/45);if(eff<1)researchEndAt+=dt*1000*(1-Math.max(0,eff))} // eff=0 pauses, never Infinity
 me.score=400+me.min+me.gas*2+me.tech.size*60+countBuilt(me)*25;
 let tax=0,tay=0;if((thrust.x||thrust.y)&&me.min>0){tax=thrust.x*4.5;tay=thrust.y*4.5;me.min=Math.max(0,me.min-dt*2)}
-let d=verlet(me,dt,tax,tay);if(d<SUN_R+planetRadius(me)){me.hp-=dt*120;msg('Too close to sun!')}if(me.hp<=0||now>fuelEndAt){msg(now>fuelEndAt?'Out of fuel — respawn':'Planet destroyed — respawn');let n=me.name;reset();me.name=n;if(room){spawnApplied=false;needRespawnSpawn=true;syncNet(true)}}
-bots.forEach(b=>{
+let d=verlet(me,dt,tax,tay);if(d<SUN_R+planetRadius(me)){me.hp-=dt*120;msg('Too close to sun!')}if(me.hp<=0||now>fuelEndAt){msg(now>fuelEndAt?'Out of fuel — respawn':'Planet destroyed — respawn');let n=me.name;reset();me.name=n;if(room){bots=[];spawnApplied=false;needRespawnSpawn=true;syncNet(true)}}
+bots.forEach((b,bi)=>{
 if(room){ // server-simulated bots: extrapolate target, smooth local position, never snap
  b.rot=(b.rot||0)+dt*.122;verlet(b,dt);
  if(b.tx!==undefined){b.tx+=b.vx*dt;b.ty+=b.vy*dt;
@@ -990,8 +1028,8 @@ if(room){ // server-simulated bots: extrapolate target, smooth local position, n
 let be=energyEff(b,dt);b.rot=(b.rot||0)+dt*.122;b.min+=(1+(counts(b,2)*2.8+counts(b,3)*7.5)*be)*dt;
 let empty=b.slots.indexOf(0);if(empty>=0){let order=[7,2,1,7,5,4,2,7,10,17];let want=order[Math.min(countBuilt(b),order.length-1)],wb=BLDMAP[want];
 if(wb&&(!wb[6]||b.tech.has(wb[6]))&&b.min>=wb[3]&&b.gas>=wb[4]){b.min-=wb[3];b.gas-=wb[4];b.slots[empty]=want}}
-if(counts(b,1)){let seq=[1,2,10,3,5,4,16,8];for(let tid of seq){if(b.tech.has(tid))continue;let t=TECH.find(x=>x[0]===tid);
-if(t[4].every(x=>b.tech.has(x))&&b.min>=t[2]&&b.gas>=t[3]){b.min-=t[2];b.gas-=t[3];b.tech.add(tid)}break}}
+if(counts(b,1)){let seq=[1,2,10,3,5,4,16,8];seq=seq.slice(bi).concat(seq.slice(0,bi));for(let tid of seq){if(b.tech.has(tid))continue;let t=TECH.find(x=>x[0]===tid);
+if(t[4].every(x=>b.tech.has(x))&&b.min>=t[2]&&b.gas>=t[3]){b.min-=t[2];b.gas-=t[3];b.tech.add(tid);break}}}
 let bb=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;b.gas+=counts(b,4)*(bb?2.1:1.05)*be*dt;b.fuel-=dt;grav(b,dt);let bd=Math.hypot(b.x,b.y);if(bd<SUN_R+planetRadius(b))b.hp-=dt*120;
 if((counts(b,5)||counts(b,6))&&b.gas>0){b.gas=Math.max(0,b.gas-dt*.05*be);b.hp=Math.min(b.maxhp,b.hp+dt*6*be);b.mass=(b.mass||0)+dt*be*(counts(b,5)+counts(b,6)*2)/30;syncSlots(b)}
 if(b.hp<=0||b.fuel<=0){let nb=newPlanet(b.name,Math.atan2(me.y,me.x)+2.1+Math.random()*2,1600,true);nb.fuel=1800;Object.assign(b,nb)}
@@ -1058,7 +1096,7 @@ satellites=satellites.filter(q=>{
    bullets.push({owner:q.owner,dmg:15,src:'satellite',x:q.x,y:q.y,px:q.x,py:q.y,
     vx:q.owner.vx+Math.cos(a)*320,vy:q.owner.vy+Math.sin(a)*320,life:1.6})}}
  return q.life>0});
-if(researchId&&now>=researchEndAt){me.tech.add(researchId);msg(TECH.find(t=>t[0]===researchId)[1]+' complete');let rb=document.getElementById('resBtn');rb.classList.remove('shake');void rb.offsetWidth;rb.classList.add('shake');setTimeout(()=>rb.classList.remove('shake'),1800);researchId=0;researchEndAt=0;lastResearchShown=Infinity;renderPanel()}
+if(researchId&&now>=researchEndAt){me.tech.add(researchId);msg(TECH.find(t=>t[0]===researchId)[1]+' complete');let rb=document.getElementById('resBtn');rb.classList.remove('shake');void rb.offsetWidth;rb.classList.add('shake');setTimeout(()=>rb.classList.remove('shake'),1800);researchId=0;researchEndAt=0;researchProg=1;lastResearchShown=Infinity;renderPanel()}
 netCd-=dt;if(netCd<=0){netCd=.25;syncNet()}}
 const hudEls={min:document.getElementById('min'),gas:document.getElementById('gas'),
 energy:document.getElementById('energy'),fuelBar:document.querySelector('#fuel i'),
@@ -1134,7 +1172,7 @@ hudEls.fuelBar.style.width=(fuelLeft/1800*100)+'%';
 hudEls.fuelTxt.textContent='Fuel - '+Math.floor(fuelLeft/60)+':'+String(fuelLeft%60).padStart(2,'0');
 hudEls.hpBar.style.width=Math.max(0,me.hp/me.maxhp*100)+'%';hudEls.hpTxt.textContent=me.name;hudEls.hpBar.style.background=me.hp<300?'#e5484d':me.hp<600?'#f5a623':'#35c759';
 if(researchId){let rl=Math.max(0,Math.ceil((researchEndAt-now)/1000));if(rl>lastResearchShown)rl=lastResearchShown;lastResearchShown=rl;
-let el=document.querySelector('.researchTimer');if(el)el.textContent='Researching '+rl+'s'}
+let el=document.querySelector('.researchTimer');if(el)el.textContent='Researching '+rl+'s';let pf=document.querySelector('.progFill');if(pf)pf.style.width=Math.round(researchProg*100)+'%'}
 boardCd-=frameDt;if(boardCd<=0){boardCd=.25;
 if(mode==='menu'||(room&&!hasNetSnap)){
  // No residual board: empty rows + Connecting/Menu until first snapshot.
