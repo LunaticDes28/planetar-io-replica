@@ -1,6 +1,6 @@
-const BUILD='2026-12-25-quantum-card-no-bldhp';
+const BUILD='2026-12-25-thrust-banner-idle';
 const PROTO_VER=2,MIN_PROTO_VER=2;
-const MAX_REAL=12,MU=5184000,ACTIVE_MS=15000,RESTORE_MS=120000,BELT_R=2600,BELT_W=380; // parity with client big map
+const MAX_REAL=12,MU=5184000,ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380; // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 function spawnFor(index,others,seed=0){
  let best=null;
@@ -32,13 +32,13 @@ function energyEffOf(slots){
 function publicPlayer(v){
  return{id:v.id,name:v.name,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
   hp:v.hp,slots:v.slots,bldHp:v.bldHp,min:v.min,gas:v.gas,tech:v.tech,upg:v.upg||[],mass:v.mass,
-  fuel:v.fuel,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,score:scoreOf(v)};
+  fuel:v.fuel,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,idle:!!v.idle,score:scoreOf(v)};
 }
 function extrapolated(v,now){
- let age=Math.min(15,Math.max(0,(now-v.t)/1000));
+ let age=Math.min(IDLE_MS/1000,Math.max(0,(now-v.t)/1000)); // idle planet keeps orbiting server-side, not frozen after 15s
  let pub=publicPlayer(v);
  if(age<.05){pub.age=age;return pub}
- let x=v.x,y=v.y,vx=v.vx,vy=v.vy,steps=Math.ceil(age/.25),h=age/steps;
+ let x=v.x,y=v.y,vx=v.vx,vy=v.vy,steps=Math.min(7200,Math.ceil(age/.25)),h=age/steps;
  for(let i=0;i<steps;i++){let d2=x*x+y*y||1,d=Math.sqrt(d2),k=-MU/(d2*d);vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h}
  let out={...pub,x,y,vx,vy,age};
  let eff=energyEffOf(v.slots);
@@ -63,7 +63,7 @@ function stateFromPayload(p){
   vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
   mass:clamp(p.mass,0,20,0),fuel:clamp(p.fuel,0,3600,1800),
-  research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
+  research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
   slots,bldHp:Array.isArray(p.bldHp)?p.bldHp.slice(0,12).map(v=>clamp(v,0,100,100)):slots.map(()=>100)};
 }
 function b64url(bytes){let s='';for(let b of bytes)s+=String.fromCharCode(b);
@@ -141,7 +141,7 @@ export class Room{
   for(let row of this.sql.exec("SELECT val FROM room_meta WHERE key='room'")){
    try{this.room=JSON.parse(row.val)||this.room;this.persistedRoom=this.room}catch(e){}
   }
-  for(let row of this.sql.exec('SELECT * FROM players WHERE last_seen>?',now-RESTORE_MS)){
+  for(let row of this.sql.exec('SELECT * FROM players WHERE last_seen>?',now-IDLE_MS)){
    try{
     let s=JSON.parse(row.state_json);
     let p={...s,id:row.id,name:row.name,spawnIndex:row.spawn_idx,t:row.last_seen,
@@ -207,7 +207,7 @@ export class Room{
       JSON.stringify({bots:this.bots,botsT:this.botsT,build:BUILD}),now);
     this.stats.dbWrites++;
    }
-   this.sql.exec('DELETE FROM players WHERE last_seen<?',now-RESTORE_MS);
+   this.sql.exec('DELETE FROM players WHERE last_seen<?',now-IDLE_MS);
    this.sql.exec('DELETE FROM events WHERE created_at<?',now-EVENT_TTL_MS);
    this.sql.exec('DELETE FROM closed_sessions WHERE expires_at<?',now);
   };
@@ -227,9 +227,8 @@ export class Room{
    if(this.dirty.size||this.dirtyBots)candidates.push(now+5000); // checkpoint flush
    let hasActive=this.active(now).length>0||this.wsSockets().length>0;
    if(hasActive)candidates.push(Math.max(now+1000,(this.lastRollup||now)+ROLLUP_MS));
-   let tomb=[...this.players.values()].filter(v=>now-v.t<=RESTORE_MS)
-    .sort((a,b)=>a.t-b.t)[0];
-   if(tomb)candidates.push(tomb.t+RESTORE_MS);
+   let tomb=[...this.players.values()].map(v=>v.t+(v.leftAt?RESTORE_MS:IDLE_MS)).filter(t=>t>now).sort((a,b)=>a-b)[0];
+   if(tomb)candidates.push(tomb);
    for(let exp of this.closedSessions.values())candidates.push(exp);
    if(!candidates.length){
     if(this.alarmAt&&this.state.storage.deleteAlarm){
@@ -253,15 +252,20 @@ export class Room{
   await this.scheduleAlarm(now);
  }
  cleanup(now){
-  for(let[k,v]of this.players)if(now-v.t>RESTORE_MS){
-   this.players.delete(k);this.dirty.add(k);this.log('expire',{id:k,activeN:this.active(now).length})}
+  let sockIds=this.socketIds();
+  for(let[k,v]of this.players){
+   let limit=v.leftAt?RESTORE_MS:(v.idle||sockIds.has(k)?IDLE_MS:RESTORE_MS);
+   if(now-v.t>limit){
+    this.players.delete(k);this.dirty.add(k);this.log('expire',{id:k,idle:!!v.idle,activeN:this.active(now).length})}}
   this.events=this.events.filter(e=>now-e.t<EVENT_TTL_MS);
   if(this.events.length>MAX_EVENTS)this.events=this.events.slice(-MAX_EVENTS);
   this.eventKeys=new Set(this.events.map(e=>e.from+'\0'+e.id));
   for(let[k,v]of this.rate)if(now-v.t>60000)this.rate.delete(k);
   for(let[k,exp]of this.closedSessions)if(now>exp)this.closedSessions.delete(k);
  }
- active(now){return[...this.players.values()].filter(v=>now-v.t<=ACTIVE_MS&&!v.leftAt)}
+ socketIds(){let ids=new Set();for(let ws of this.wsSockets()){try{let a=ws.deserializeAttachment();if(a&&a.id)ids.add(a.id)}catch(e){}}return ids}
+ active(now){let sockIds=this.socketIds();return[...this.players.values()].filter(v=>!v.leftAt&&
+  (now-v.t<=ACTIVE_MS||((v.idle||sockIds.has(v.id))&&now-v.t<=IDLE_MS)))} // idle/open-socket tab stays on leaderboard+arena
  maybeRollup(now){
   if(!this.lastRollup){this.lastRollup=now;return}
   if(now-this.lastRollup<ROLLUP_MS)return;
@@ -317,7 +321,7 @@ export class Room{
   // Only ACTIVE connections reserve a name. A left/inactive restore tombstone
   // keeps its planet for 120s but must not force AKSFSW -> AKSFSW 2/3.
   let taken=new Set([...this.players.values()]
-   .filter(v=>v.id!==selfId&&now-v.t<=ACTIVE_MS&&!v.leftAt).map(v=>v.name));
+   .filter(v=>v.id!==selfId&&this.active(now).includes(v)).map(v=>v.name));
   if(!taken.has(base))return base;
   let m=base.match(/^(.*?)\s+(\d+)$/),stem=(m&&m[1])?m[1]:base,n=(m&&m[1])?+m[2]+1:2;
   while(true){let suffix=' '+n,cand=stem.slice(0,32-suffix.length).trimEnd()+suffix;
@@ -342,7 +346,7 @@ export class Room{
    if(this.eventKeys.has(key)){drop('dup');continue}
    if(targetId===attacker.id){drop('self');continue}
    let target=this.players.get(targetId);
-   if(!target||now-target.t>ACTIVE_MS||target.leftAt){drop('target_inactive');continue}
+   if(!target||!this.active(now).includes(target)){drop('target_inactive');continue}
    if(rule.slots&&!rule.slots.some(id=>attacker.slots.includes(id))){drop('no_weapon');continue}
    let dmg=clamp(ev.dmg,0,rule.cap,0);
    if(dmg<=0){drop('dmg');continue}
@@ -524,7 +528,7 @@ export class Room{
   let isNew=!existing;
   let id=existing?existing.id:null;
   let activeNow=this.active(now);
-  let existingActive=existing&&now-existing.t<=ACTIVE_MS&&!existing.leftAt;
+  let existingActive=existing&&this.active(now).includes(existing);
   if((isNew||(p.join&&!existingActive))&&activeNow.length>=MAX_REAL){
    this.log('full',{id:id||'',activeN:activeNow.length});
    return{status:409,body:this.snapshot(now,id,{full:true,spawn:null,restore:null,
@@ -588,7 +592,7 @@ export class Room{
    else existing.name=this.uniqueName(existing.name,id,now);
    if(existing.name!==oldRestoreName){renamedFrom=oldRestoreName;
     this.log('rename',{id,seq,cause:p.nameDirty?'dirty_collision':'restore_collision'})}
-   existing.t=now;existing.session=session;existing.seq=seq;
+   existing.t=now;existing.session=session;existing.seq=seq;existing.idle=!!p.idle;
    existing.leftAt=0;existing.closedSession='';
    restore={...extrapolated(existing,now),index:idx,name:existing.name};
    this.log('restore',{id,seq,sessTag:sessTag(session),activeN:this.active(now).length});
@@ -706,7 +710,14 @@ export class Room{
    let p=this.players.get(att.id);
    // Only the current session's socket closing marks the player left; a
    // replaced old socket must not kill the new connection.
-   if(p&&p.session===att.session&&!p.leftAt){
+   if(p&&p.session===att.session&&!p.leftAt&&p.idle){
+    // Background/idle tab: Safari may suspend/kill the socket, but the
+    // planet remains in the arena and on the leaderboard (IDLE_MS grace).
+    // Explicit leave/terminate/pagehide-unload still removes it at once.
+    this.dirty.add(p.id);this.flushSql(true);
+    this.log('idle_socket_close',{id:p.id,code,activeN:this.active(now).length});
+    this.broadcastPresence('idle',ws);
+   }else if(p&&p.session===att.session&&!p.leftAt){
     p.leftAt=now;p.closedSession=att.session;
     p.t=Math.min(p.t,now-ACTIVE_MS-1);
     this.recordClosed(p.id+'\0'+att.session,now+RESTORE_MS);
