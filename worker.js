@@ -1,9 +1,11 @@
-const BUILD='2026-12-26-turret-aim-arc-proto5';
+const BUILD='2026-12-26-turret-inertia-proto5';
 const PROTO_VER=5,MIN_PROTO_VER=5; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=12,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 function gravG(r){r=Math.max(1,r);return 430/Math.pow(r,.7)+7*Math.exp(-Math.max(0,r-575)/420)}
 function circVel(r){return Math.sqrt(gravG(r)*r)}
-function thrustAccel(x,y,count){let r=Math.max(575,Math.hypot(x,y));return 7.2*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))} // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
+function thrustAccel(x,y,count,mass){let r=Math.max(575,Math.hypot(x,y));
+ let R=radiusOf({mass:mass||0}),inertia=Math.pow(Math.max(.6,R*R/2500),-.25);
+ return 6.6*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))*inertia} // parity client peak+inertia; spool at call site // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 // Spawn crowding design: controlled annulus, multiple radius lanes scaled by
 // population (not one narrow orbit), golden-angle candidate search maximising
@@ -101,7 +103,7 @@ function constEq(a,b){a=String(a||'');b=String(b||'');let d=a.length^b.length;
 
 const BOT_NAMES=["Orbitalis","Kite","Drifter","Vesper","Comet","Nebula","Zenith","Aurora","Pulsar","Quasar","Eclipse","Solstice","Perihelion","Aphelion","Umbra","Corona","Meteor","Aster","Lyra","Vega","Orion","Cygnus","Kepler","Halley"];
 function pickBotDefs(){let p=[...BOT_NAMES];for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,3).map((nm,i)=>[nm,[2.2,3.8,5.4][i],[1750,1400,2000][i]])}
-const BLD_COST={1:[50,0,0],2:[50,0,0],4:[75,0,2],5:[75,0,1],7:[25,0,0],10:[125,0,3],17:[250,0,10]};
+const BLD_COST={1:[50,0,0],2:[50,0,0],4:[75,0,2],5:[75,0,1],7:[25,0,0],10:[125,0,3],17:[250,0,10],18:[250,0,16]};
 const UPGRADE={2:3,5:6,7:8,8:9,10:11},UPGRADE_COST={2:[450,375],5:[1350,250],7:[450,0],8:[675,0],10:[1575,125]}; // 9x mineral/2.5x gas
 const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50,[2]],16:[50,50,[2]],8:[100,50,[5]],10:[125,50,[1]]};
 
@@ -112,7 +114,11 @@ function turretInArc(p,aim){for(let i=0;i<(p.slots||[]).length;i++){let id=p.slo
  if(id!==10&&id!==11&&id!==12)continue;
  if(Math.abs(wrapAng(aim-slotAngleOf(p,i)))<=TURRET_ARC)return true}return false}
 function hitMomentumDv(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1,R=radiusOf(p);
- let dv=Math.min(cap,dmg*.06/Math.max(.6,R*R/2500));return{dvx:dx/l*dv,dvy:dy/l*dv}}
+ let dv=Math.min(cap,dmg*.06/Math.pow(Math.max(.6,R*R/2500),1.15));return{dvx:dx/l*dv,dvy:dy/l*dv}}
+const COLLECTOR_RANGE=2200;
+function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
+ let taper=d<=1800?1:1-Math.pow((d-1800)/400,2)*(3-2*(d-1800)/400);
+ return 2.6*Math.exp(-Math.max(0,d-700)/800)*taper} // parity client: r700 2.60 r900 2.03 r1250 1.31 r1750 .70 >=2200 0
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
 function freshBot(name,a,r){
@@ -330,7 +336,7 @@ export class Room{
    b.rot=(b.rot||0)+h*.122;
    b.min+=(1+(countId(b.slots,2)*2.8+countId(b.slots,3)*7.5)*eff)*h;
    let empty=b.slots.indexOf(0);
-   if(empty>=0){let order=[7,2,1,7,10,5,4,2,7,10,17];
+   if(empty>=0){let order=[7,2,1,7,10,5,4,2,7,10,17,18];
     let want=order[Math.min(builtCount(b.slots),order.length-1)],wb=BLD_COST[want];
     if(wb&&(!wb[2]||b.tech.includes(wb[2]))&&b.min>=wb[0]+60&&b.gas>=wb[1]){
      b.min-=wb[0];b.gas-=wb[1];b.slots[empty]=want}}
@@ -349,7 +355,7 @@ export class Room{
    b.upg=b.upg||[];
    if(b.upgFrom){b.upgLeft=(b.upgLeft||0)-h*Math.max(.15,eff);if(b.upgLeft<=0){let from=b.upgFrom;b.slots=b.slots.map(id=>id===from?UPGRADE[from]:id);if(!b.upg.includes(from))b.upg.push(from);b.upgFrom=0}}
    else for(let from of[7,2,10,5,8]){if(!countId(b.slots,from)||b.upg.includes(from))continue;let c=UPGRADE_COST[from];if(b.min>=c[0]+220&&b.gas>=c[1]+30){b.min-=c[0];b.gas-=c[1];b.upgFrom=from;b.upgLeft=40;break}}
-   b.fuel-=h;
+   b.fuel-=h;if(countId(b.slots,18)&&b.tech.includes(16))b.fuel+=countId(b.slots,18)*eff*h*collectorGain(Math.hypot(b.x,b.y));
    // Battle AI: fight/truce/flee by strength, health, range, energy, sun LOS.
    let tur=countId(b.slots,10)+countId(b.slots,11)*2+countId(b.slots,12)*2;
    b.fireCd=(b.fireCd||0)-h;
@@ -368,13 +374,13 @@ export class Room{
      b.shotAt=now;b.shotTx=tx;b.shotTy=ty;
      let hitP=Math.max(.25,Math.min(.92,.88-dd/1800-Math.hypot(cand.vx-b.vx,cand.vy-b.vy)/900));
      if(Math.random()<hitP){let dmg=countId(b.slots,11)?18:22;
-      let mom=hitMomentumDv(cand,tx-b.x,ty-b.y,dmg,2.5),tr=radiusOf(cand),tl=Math.hypot(tx-b.x,ty-b.y)||1;
+      let mom=hitMomentumDv(cand,tx-b.x,ty-b.y,dmg,2),tr=radiusOf(cand),tl=Math.hypot(tx-b.x,ty-b.y)||1;
       let hx=cand.x-(tx-b.x)/tl*tr,hy=cand.y-(ty-b.y)/tl*tr; // exact surface point facing shooter
       if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src:'bullet',hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
       else{cand.hp=Math.max(0,cand.hp-dmg);cand.vx+=mom.dvx;cand.vy+=mom.dvy}}}
     if(countId(b.slots,17)&&b.min>0){let want=null;
      if(b.stance==='flee')want=[-ux,-uy];else if(fight||(tur>0&&bd<620)){let radial=dd>500?1:dd<360?-1:0;let strafe=inArc?.55:1.1;want=[ux*radial-uy*strafe,uy*radial+ux*strafe]} // out of arc: orbit until turret bears, never fireelse if(dd<650)want=[-ux*.6-uy*.4,-uy*.6+ux*.4];
-     if(want){let wl=Math.hypot(want[0],want[1])||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17))*.72;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.min=Math.max(0,b.min-h*2.5)}}}
+     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.72*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.min=Math.max(0,b.min-h*2.2*b.spool)}else b.spool=Math.max(0,(b.spool||0)-.9*h)}}
    else b.stance='truce';
    let d=Math.hypot(b.x,b.y)||1,k=-gravG(d)/d;
    b.vx+=(k*b.x+moveX)*h;b.vy+=(k*b.y+moveY)*h;b.x+=b.vx*h;b.y+=b.vy*h;
