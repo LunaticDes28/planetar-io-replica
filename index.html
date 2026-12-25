@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-gemini-phase1">
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>planetar.io</title><meta name=build-id content="2026-12-25-turret-converter-fix">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@700&display=swap" rel=stylesheet>
 <style>#thrPad{border-radius:50%!important}
 :root{--safe-top:86px;--safe-left:16px;--safe-right:204px;--safe-bottom:118px}
@@ -87,7 +87,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:8px;border:3px solid #454c5
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-25-gemini-phase1';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-25-turret-converter-fix';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',rs);rs();
 const MU=1152000,SUN_R=70,PLANET_R=50,BELT_R=1650,BELT_W=260; // spawn planet R50 (105px screen at z1.05, vanilla ~110px); building ~47 wide =45% of diameter (vanilla), earth was too small, not builds too big
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/3800,1024/3800);
@@ -163,14 +163,18 @@ function extractor(g,u){let f=u?'#7d8b96':'#a86a38',d='#c3ccd4',w=u?24:17; // ul
  [[-.76,-2],[-.53,16],[-.29,32]].forEach(l=>{g.beginPath();g.moveTo(l[0]*w,l[1]);g.lineTo(-l[0]*w,l[1]);g.stroke()})}
 sprite('b2',g=>extractor(g,false));sprite('b3',g=>extractor(g,true));
 sprite('b4',g=>{poly(g,'#9aa7b1',[[-38,50],[-15,-28],[15,-28],[38,50]]);poly(g,'#62e05a',[[-15,-28],[15,-28],[11,-47],[-11,-47]])});
-function converter(g,q){let m=q?'#7d8b96':'#9aa7b1';
- poly(g,m,[[-30,50],[-18,24],[18,24],[30,50]]);
- g.lineWidth=12;g.strokeStyle=m;g.beginPath();g.arc(0,-10,34,0,6.29);g.stroke();
- // ring boundary stroke: inner + outer edge of the ring band, and the
- // base/ring boundary where the ring band crosses the base trapezoid
- g.lineWidth=4;g.strokeStyle=shade(m,.55);
- [40,28].forEach(r=>{g.beginPath();g.arc(0,-10,r,0,6.29);g.stroke()});
- g.lineWidth=5;g.beginPath();g.moveTo(-19,24);g.lineTo(19,24);g.stroke(); // base top edge vs ring
+function converter(g,q){let m=q?'#7d8b96':'#9aa7b1',edge=shade(m,.45);
+ poly(g,shade(m,.82),[[-30,50],[-18,24],[18,24],[30,50]]); // base trapezoid, darker tone than ring so parts read separately
+ g.lineWidth=12;g.strokeStyle=m;g.beginPath();g.arc(0,-10,34,0,Math.PI*2);g.stroke(); // ring band
+ // ring boundary strokes: inner + outer edge, one continuous circle each
+ g.lineWidth=5;g.strokeStyle=edge;
+ [40,28].forEach(r=>{g.beginPath();g.arc(0,-10,r,0,Math.PI*2);g.stroke()});
+ // VISIBLE ring/base boundary: thick chord across the FULL ring width where
+ // the ring band meets the base top (y=24), extending past the base edges
+ // to the outer ring edge (x=+-21 at y=24) so ring and base read as two parts
+ g.lineWidth=9;g.lineCap='square';g.strokeStyle=shade(m,.35);g.beginPath();g.moveTo(-24,24);g.lineTo(24,24);g.stroke();
+ g.lineWidth=5;g.strokeStyle=edge; // base outline below the boundary
+ g.beginPath();g.moveTo(-18,24);g.lineTo(-30,50);g.lineTo(30,50);g.lineTo(18,24);g.stroke();
  g.lineCap='square';g.lineJoin='miter'; // vibrant lightning: halo + saturated core + bright centre
  [[9,q?'rgba(196,77,255,.35)':'rgba(0,229,255,.35)'],[5,q?'#c44dff':'#00e5ff'],[2,q?'#f3e8ff':'#e8fbff']].forEach(s=>{
   g.lineWidth=s[0];g.strokeStyle=s[1];
@@ -181,19 +185,21 @@ sprite('b5',g=>converter(g,false));sprite('b6',g=>converter(g,true));
 sprite('b7',g=>poly(g,'#8b98a3',[[-3,-14],[3,-14],[7,50],[-7,50]])); // thin pole + rotor3 = 4 polygons
 sprite('b8',g=>poly(g,'#7d8b96',[[-3,-14],[3,-14],[8,50],[-8,50]]));
 sprite('b9',g=>poly(g,'#6b7885',[[-4,-14],[4,-14],[9,50],[-9,50]]));
-function turret(g,k){ // clean redraw: ONE ball base + barrel rectangle(s), one colour, no black second base
+function turret(g,k){ // ONE ball base + short barrel rectangle(s); ball stroke = ONE continuous full circle
  let col='#7d8b96',edge=shade(col,.55);
- let barrels=k===11?[[-23,-30,18,58],[5,-30,18,58]]:k===12?[[-17,-38,34,66]]:[[-12,-36,24,64]];
- barrels.forEach(b=>rect(g,col,b[0],b[1],b[2],b[3])); // roots deep into ball: fully attached
- circ(g,col,0,28,24); // the single ball base
- // boundary stroke: ball arc across each barrel root + ball outline
- g.lineWidth=5;g.lineCap='square';g.strokeStyle=edge;
- barrels.forEach(b=>{
-  let x1=Math.max(-24,b[0]),x2=Math.min(24,b[0]+b[2]);
-  g.beginPath();
-  for(let x=x1;x<=x2;x+=2){let y=28-Math.sqrt(Math.max(0,24*24-x*x));x===x1?g.moveTo(x,y):g.lineTo(x,y)}
-  g.stroke()});
- g.lineWidth=4;g.beginPath();g.arc(0,28,24,-.34,Math.PI+.34);g.stroke()}
+ if(k===12){ // laser: OLD emitter design restored (trapezoid housing, coil band, cyan lens) on ball base
+  poly(g,col,[[-18,-40],[18,-40],[14,16],[-14,16]]); // emitter housing
+  rect(g,'#59636f',-16,-24,32,8); // coil band
+  circ(g,'#59d7f2',0,-44,12);circ(g,'#d9f6ff',0,-44,5,0,'rgba(0,0,0,0)'); // cyan lens + bright core
+  P(g,col,c=>c.arc(0,28,24,0,Math.PI*2),0,'rgba(0,0,0,0)'); // ball fill covers housing root
+  g.lineWidth=5;g.strokeStyle=edge;g.beginPath();g.arc(0,28,24,0,Math.PI*2);g.stroke();return} // one continuous circle: housing/ball boundary + ball outline, 1 colour
+ // short barrels, roots deep into ball (fully attached, no gap, no second base)
+ let barrels=k===11?[[-23,-18,18,46],[5,-18,18,46]]:[[-12,-24,24,52]];
+ barrels.forEach(b=>rect(g,col,b[0],b[1],b[2],b[3]));
+ P(g,col,c=>c.arc(0,28,24,0,Math.PI*2),0,'rgba(0,0,0,0)'); // ball fill covers barrel roots + their inner outlines
+ // ONE continuous full-circle stroke, single colour/width: the arc crossing
+ // the barrel roots IS the barrel/ball boundary; no segmented partial arcs
+ g.lineWidth=5;g.strokeStyle=edge;g.beginPath();g.arc(0,28,24,0,Math.PI*2);g.stroke()}
 sprite('b10',g=>turret(g,10));sprite('b11',g=>turret(g,11));sprite('b12',g=>turret(g,12));
 sprite('b13',g=>{ // magnet: curved U, thick strand, red/blue heads
  P(g,'#9aa7b1',c=>{c.moveTo(-38,-36);c.arc(-30,-36,8,Math.PI,Math.PI*1.5);c.lineTo(-16,-44);
