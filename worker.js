@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-spawn';
+const BUILD='2026-12-26-proto8-collector3';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+55*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
@@ -146,10 +146,10 @@ function collidePair(a,b,h,fixedA,positionalOnly){
    let jt=Math.max(-0.25*load,Math.min(0.25*load,-vt*0.2/invSum));
    a.vx-=jt*invA*txv;a.vy-=jt*invA*tyv;b.vx+=jt*invB*txv;b.vy+=jt*invB*tyv}}
  return impact}
-const COLLECTOR_RANGE=1100; // parity: zero fuel + no beam at r>=1100
+const COLLECTOR_RANGE=1600; // parity: zero fuel + no beam at r>=1600
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
- let taper=d<=1000?1:1-Math.pow((d-1000)/100,2)*(3-2*(d-1000)/100); // smoothstep to exactly 0 at 1100
- return 12*Math.exp(-Math.max(0,d-(SUN_R+125))/140)*taper} // steeper exponential: gain 700=8.40 800=4.11 850=2.88 900=2.01 1000=0.99 zero>=1100; R150 drain2.16: 2coll +14.63@700/+6.06@800/+1.86@900 huge gain close
+ let taper=d<=1400?1:1-Math.pow((d-1400)/200,2)*(3-2*(d-1400)/200); // smoothstep to exactly 0 at 1600
+ return 7.2*Math.exp(-Math.max(0,d-(SUN_R+125))/340)*taper} // loosened gentler exponential, wider range: gain 700=6.22 900=3.45 1000=2.57 1100=1.91 1200=1.42 1300=1.06 zero>=1600; R150 drain2.16: 1coll balances ~1060, slow loss beyond; 2coll gain to ~1290 at safer escape distance
 function fuelDrainOf(p){let R=radiusOf(p);return Math.pow(Math.max(1,R*R/2500),.35)}function fuelCapOf(p){return 1800*fuelDrainOf(p)}
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
@@ -202,13 +202,13 @@ function botNavWant(b,eff,battleWant,stance){
  let cap=fuelCapOf(b),frac=(b.fuel??cap)/cap;
  if(b.collect===1){if(frac>.85||b.hp<300||b.gas<8)b.collect=2}
  else if(b.collect===2){if(r>1350)b.collect=0}
- else if(countId(b.slots,18)&&b.tech.includes(16)&&frac<.55&&b.hp>350&&b.gas>30&&eff>=.65&&collectorGain(850)*countId(b.slots,18)*eff>=fuelDrainOf(b)*.95)b.collect=1;
+ else if(countId(b.slots,18)&&b.tech.includes(16)&&frac<.55&&b.hp>350&&b.gas>30&&eff>=.65&&collectorGain(1100)*countId(b.slots,18)*eff>=fuelDrainOf(b)*.95)b.collect=1;
  let targetR=null;
  if(r<SUN_R+radiusOf(b)+160||(r<1000&&vr<-24)||botPeriapsis(b)<SUN_R+radiusOf(b)+(b.collect===1?55:190)){targetR=1500;if(b.collect===1)b.collect=2;b.stance='sun-escape'}
  else if(stance==='flee'&&battleWant)return battleWant;
  else if(b.collect===1){
-  let need=fuelDrainOf(b)/(countId(b.slots,18)*Math.max(.3,eff))+.15;targetR=740;
-  for(let rr=1050;rr>=740;rr-=10){if(collectorGain(rr)>=need){targetR=rr;break}}
+  let need=fuelDrainOf(b)/(countId(b.slots,18)*Math.max(.3,eff))+.15;targetR=900;
+  for(let rr=1450;rr>=900;rr-=10){if(collectorGain(rr)>=need){targetR=rr;break}}
   b.stance='collect'}
  else if(b.collect===2){targetR=1550;b.stance='collect-return'}
  else if(battleWant){if(r<1400){let inw=-(battleWant[0]*ux+battleWant[1]*uy);if(inw>0){battleWant=[battleWant[0]+ux*inw,battleWant[1]+uy*inw];if(Math.hypot(battleWant[0],battleWant[1])<.25)targetR=1500;else return battleWant}else return battleWant}else return battleWant}
