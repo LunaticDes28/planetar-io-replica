@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-collector';
+const BUILD='2026-12-26-proto8-redesign';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+15*Math.exp(-Math.max(0,r-575)/300)}
@@ -112,11 +112,11 @@ const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50
 const TURRET_ARC=80*Math.PI/180; // parity client: +-80deg from slot outward normal, outside = no fire
 function wrapAng(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 function slotAngleOf(p,i){let nn=Math.max(1,(p.slots||[]).length);return -Math.PI/2+i*6.283185307179586/nn+(p.rot||0)}
-function turretInArc(p,aim){for(let i=0;i<(p.slots||[]).length;i++){let id=p.slots[i];
- if(id!==10&&id!==11&&id!==12)continue;
+function turretInArc(p,aim,ids=[10,11,12]){for(let i=0;i<(p.slots||[]).length;i++){let id=p.slots[i];
+ if(!ids.includes(id))continue;
  if(Math.abs(wrapAng(aim-slotAngleOf(p,i)))<=TURRET_ARC)return true}return false}
 function hitMomentumDv(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1,R=radiusOf(p);
- let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,R*R/2500),1.15));return{dvx:dx/l*dv,dvy:dy/l*dv}}
+ let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,R*R/2500),1.15));let rr=Math.hypot(p.x,p.y)||1;if(p.bot&&(dx*p.x+dy*p.y)/(l*rr)<0&&rr<1350)dv*=Math.max(.12,Math.min(1,(rr-680)/670));return{dvx:dx/l*dv,dvy:dy/l*dv}} // bot sunward impact capped
 function planetMassOf(p){let R=radiusOf(p);return R*R/2500}
 // Planet-planet contact, parity with client collidePlanets. Worker bots had
 // NO collision: snapshots reset client tx/ty into interpenetration every
@@ -191,6 +191,8 @@ function botEconomyTick(b,h,eff){
    let bc=BLD_COST[tier];
    if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tier}
    return}}}
+function botPeriapsis(b){let x=b.x,y=b.y,vx=b.vx,vy=b.vy,min=Math.hypot(x,y);for(let i=0;i<56;i++){let r=Math.hypot(x,y)||1,k=-gravG(r)/r;vx+=k*x*.25;vy+=k*y*.25;x+=vx*.25;y+=vy*.25;min=Math.min(min,Math.hypot(x,y));if(min<SUN_R+radiusOf(b))break}return min}
+function botRecoil(b,ang,dv){let r=Math.hypot(b.x,b.y)||1,f=1;if((-Math.cos(ang)*b.x-Math.sin(ang)*b.y)/r<0&&r<1350)f=Math.max(.12,Math.min(1,(r-680)/670));let k=dv*.65/Math.pow(Math.max(.6,planetMassOf(b)),.8)*f;b.vx-=Math.cos(ang)*k;b.vy-=Math.sin(ang)*k} // only on actual spawned shot
 function botNavWant(b,eff,battleWant,stance){
  if(!countId(b.slots,17)||b.gas<=0)return null;
  let r=Math.hypot(b.x,b.y)||1,ux=b.x/r,uy=b.y/r;
@@ -200,14 +202,14 @@ function botNavWant(b,eff,battleWant,stance){
  else if(b.collect===2){if(r>1350)b.collect=0}
  else if(countId(b.slots,18)&&b.tech.includes(16)&&frac<.55&&b.hp>350&&b.gas>30&&eff>=.65)b.collect=1;
  let targetR=null;
- if(r<SUN_R+radiusOf(b)+110||(r<900&&vr<-28)){targetR=1250;if(b.collect===1)b.collect=2}
+ if(r<SUN_R+radiusOf(b)+160||(r<1000&&vr<-24)||botPeriapsis(b)<SUN_R+radiusOf(b)+190){targetR=1500;if(b.collect===1)b.collect=2;b.stance='sun-escape'}
  else if(stance==='flee'&&battleWant)return battleWant;
  else if(b.collect===1){
   let need=fuelDrainOf(b)/(countId(b.slots,18)*Math.max(.3,eff))+1.4;targetR=720;
   for(let rr=1000;rr>=700;rr-=10){if(collectorGain(rr)>=need){targetR=rr;break}}
   b.stance='collect'}
  else if(b.collect===2){targetR=1550;b.stance='collect-return'}
- else if(battleWant)return battleWant;
+ else if(battleWant){if(r<1400){let inw=-(battleWant[0]*ux+battleWant[1]*uy);if(inw>0){battleWant=[battleWant[0]+ux*inw,battleWant[1]+uy*inw];if(Math.hypot(battleWant[0],battleWant[1])<.25)targetR=1500;else return battleWant}else return battleWant}else return battleWant}
  else if(r>2350)targetR=1750;
  else if(r<1080)targetR=1450;
  else if(Math.abs(vr)>22)targetR=r;
@@ -221,7 +223,7 @@ function botNavWant(b,eff,battleWant,stance){
 
 function freshBot(name,a,r){
  let x=Math.cos(a)*r,y=Math.sin(a)*r;
- return{name,x,y,vx:-Math.sin(a)*circVel(r),vy:Math.cos(a)*circVel(r),
+ return{bot:true,name,x,y,vx:-Math.sin(a)*circVel(r),vy:Math.cos(a)*circVel(r),
   hp:1000,slots:Array(5).fill(0),bldHp:Array(5).fill(100),min:130,gas:25,
   tech:[],upg:[],mass:0,rot:Math.random()*6,fuel:1800,score:580,stance:'truce',fireCd:0,burst:0};
 }
@@ -465,26 +467,29 @@ export class Room{
     let dx=cand.x-b.x,dy=cand.y-b.y,dd=Math.hypot(dx,dy)||1,ux=dx/dd,uy=dy/dd;
     if(fight&&b.fireCd<=0){let burst=b.burst||0;b.fireCd=(burst>=3?1.4:.62)/(tur*Math.max(.35,eff));b.burst=burst>=3?0:burst+1;
      let tof=dd/340,tx=cand.x+(cand.vx||0)*tof,ty=cand.y+(cand.vy||0)*tof; // aim lead
-     b.shotAt=now;b.shotTx=tx;b.shotTy=ty;
+     if(!turretInArc(b,Math.atan2(ty-b.y,tx-b.x),[10,11])){b.fireCd=.3}else{ // arc gate: no phantom tracer/recoil/momentum
+     b.shotAt=now;b.shotTx=tx;b.shotTy=ty;botRecoil(b,Math.atan2(ty-b.y,tx-b.x),.35);
      let hitP=Math.max(.25,Math.min(.92,.88-dd/1800-Math.hypot(cand.vx-b.vx,cand.vy-b.vy)/900));
      if(Math.random()<hitP){let dmg=countId(b.slots,11)?18:22;
       let mom=hitMomentumDv(cand,tx-b.x,ty-b.y,dmg,1.3),tr=radiusOf(cand),tl=Math.hypot(tx-b.x,ty-b.y)||1;
       let hx=cand.x-(tx-b.x)/tl*tr,hy=cand.y-(ty-b.y)/tl*tr; // exact surface point facing shooter
       if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src:'bullet',hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-      else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);cand.vx+=mom.dvx;cand.vy+=mom.dvy}}}
+      else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);cand.vx+=mom.dvx;cand.vy+=mom.dvy}}}}
     // Higher weapons: laser (instant, arc), rocket (heavy, cd), satellite (orbit gun)
-    let botHit=(dmg,src,hitP)=>{if(Math.random()>=hitP)return;
+    let botHit=(dmg,src,hitP)=>{botRecoil(b,Math.atan2(dy,dx),src==='rocket'?2.2:.5);if(Math.random()>=hitP)return; // recoil only when weapon actually fired (callers arc/range-gated)
      let mom=hitMomentumDv(cand,dx,dy,dmg,src==='rocket'?2.6:1.3),tr=radiusOf(cand);
      let hx=cand.x-ux*tr,hy=cand.y-uy*tr;b.shotAt=now;b.shotTx=hx;b.shotTy=hy;
      if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
      else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);cand.vx+=mom.dvx;cand.vy+=mom.dvy}};
     if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0&&turretInArc(b,b.aimAng)){b.laserCd=2.2/Math.max(eff,.1);botHit(18,'laser',.95)}
-    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){b.rocketCd=6;botHit(90,'rocket',.7)}
+    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900&&turretInArc(b,b.aimAng,[20])){b.rocketCd=6;botHit(90,'rocket',.7)}else if(b.rocketCd<=0)b.rocketCd=.4
     if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.9;botHit(15,'satellite',.8)}
     let battleWant=null;
+    let botR=Math.hypot(b.x,b.y),tgtR=Math.hypot(cand.x,cand.y);
     if(b.stance==='flee')battleWant=[-ux,-uy];
-    else if(fight||(tur>0&&bd<620)){let radial=dd>500?1:dd<360?-1:0;let strafe=inArc?.55:1.1;battleWant=[ux*radial-uy*strafe,uy*radial+ux*strafe]}
-    else if(dd<650)battleWant=[-ux*.6-uy*.4,-uy*.6+ux*.4];
+    else if(fight){let radial=dd>500?1:dd<360?-1:0;if(radial>0&&(botR<1050||tgtR<botR-160))radial=0;let strafe=inArc?.55:1.1;battleWant=[ux*radial-uy*strafe,uy*radial+ux*strafe]}
+    else if(dd<520)battleWant=[-ux*.6-uy*.4,-uy*.6+ux*.4];
+    else battleWant=null;
     let want=botNavWant(b,eff,battleWant,b.stance);
     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool*power)}
     else b.spool=Math.max(0,(b.spool||0)-.9*h)}

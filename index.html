@@ -106,7 +106,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-proto8-collector';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-proto8-redesign';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2]; // cumulative mass slots 5..15; increments .6/.9/1.3/1.8/2.4/3.2/4.2/5.5/7.1/9.2 (converter 1x total 1086s to 15; quantum 2x rate) // Gravity OVERRIDE held: g(r)=470/r^0.7 + 15*exp(-(r-575)/300), steeper exponential close (g600=19.14,g700=14.68,g900=9.10) gentler far (g1750=2.82,g2600=1.93). circVel=sqrt(g*r); trajectory/physics/spawn/respawn/worker share gravG().
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/6400,1024/6400);
@@ -232,7 +232,25 @@ sprite('b14',g=>{ // battery: thinner tank, pale interior; green fill drawn dyna
  rect(g,'#7d8b96',-11,-52,22,12,4);
  rect(g,'#aebfca',-24,-40,48,90,4);
  rect(g,'#eef3f7',-17,-33,34,76,4)});
-sprite('b15',g=>{poly(g,'#aebfca',[[-42,50],[-36,14],[-18,-2],[18,-2],[36,14],[42,50]])}); // dome only: telescope strand sways dynamically (drawPlanet/paintCardSprites)
+sprite('b15',g=>{ // observatory: grounded dome + mount; telescope TUBE drawn dynamically (sway) in drawPlanet/paintCardSprites
+ rect(g,'#7d8b96',-46,38,92,12);
+ P(g,'#aebfca',c=>{c.moveTo(-42,38);c.arc(0,38,42,Math.PI,0);c.closePath()});
+ g.strokeStyle=shade('#aebfca');g.lineWidth=3;[-24,0,24].forEach(x=>{g.beginPath();g.moveTo(x,38-Math.sqrt(42*42-x*x));g.lineTo(x,38);g.stroke()});
+ poly(g,'#59636f',[[-16,38],[-7,8],[7,8],[16,38]]);circ(g,'#7d8b96',0,6,9)}); // fork mount + pivot
+sprite('techGeo',g=>{ // geothermal: symmetrical volcano, lava crater/flows, twin heat vents
+ poly(g,'#8a6a4a',[[-52,50],[-20,-34],[20,-34],[52,50]]);
+ poly(g,'#6e543a',[[-52,50],[-20,-34],[-6,-34],[-18,50]]);poly(g,'#6e543a',[[52,50],[20,-34],[6,-34],[18,50]]);
+ poly(g,'#e5484d',[[-20,-34],[20,-34],[13,-20],[-13,-20]]);poly(g,'#ffd83d',[[-11,-33],[11,-33],[7,-24],[-7,-24]]);
+ poly(g,'#ff8c42',[[-6,-20],[6,-20],[3,18],[-3,18]]);poly(g,'#ff8c42',[[-22,-6],[-14,-8],[-18,30],[-26,30]]);poly(g,'#ff8c42',[[22,-6],[14,-8],[18,30],[26,30]]);
+ rect(g,'#7d8b96',-58,18,14,32);rect(g,'#7d8b96',44,18,14,32);rect(g,'#59636f',-60,10,18,10);rect(g,'#59636f',42,10,18,10);
+ circ(g,'rgba(238,243,247,.85)',-51,-2,8,0,'rgba(0,0,0,0)');circ(g,'rgba(238,243,247,.85)',51,-2,8,0,'rgba(0,0,0,0)')});
+sprite('techShield',g=>{ // shield generator: grounded base, pylons, core orb, cyan dome
+ rect(g,'#7d8b96',-46,38,92,12);poly(g,'#59636f',[[-34,38],[-22,12],[22,12],[34,38]]);
+ poly(g,'#7d8b96',[[-44,38],[-38,-6],[-28,-6],[-28,38]]);poly(g,'#7d8b96',[[44,38],[38,-6],[28,-6],[28,38]]);
+ circ(g,'#59d7f2',-33,-14,8);circ(g,'#59d7f2',33,-14,8);circ(g,'#59d7f2',0,-8,17);circ(g,'#d9f6ff',0,-8,8,0,'rgba(0,0,0,0)');
+ g.beginPath();g.arc(0,38,54,Math.PI,0);g.closePath();g.fillStyle='rgba(89,215,242,.20)';g.fill();
+ g.strokeStyle='#59d7f2';g.lineWidth=5;g.beginPath();g.arc(0,38,54,Math.PI,0);g.stroke();
+ g.lineWidth=3;g.strokeStyle='rgba(89,215,242,.65)';g.beginPath();g.arc(0,38,42,Math.PI,0);g.stroke()});
 sprite('b16',g=>{ // solar: navy panel, grid strokes, double-foot stand
  poly(g,'#7d8b96',[[-36,4],[-22,4],[-26,40],[-40,40]]);
  poly(g,'#7d8b96',[[22,4],[36,4],[40,40],[26,40]]);
@@ -636,7 +654,8 @@ function sweptHit(b,o,surfaceR,bulletR=4){let cx0=Number.isFinite(o.px)?o.px:o.x
 function dropPlan(a){if(a&&a.massive)return Array.from({length:12},(_,i)=>({kind:i%3===2?'gas':'min',amt:i%3===2?32:48}));let r=a?a.r:20,n=Math.max(3,Math.min(10,Math.round(r/9)));return Array.from({length:n},(_,i)=>({kind:i%3===2?'gas':'min',amt:i%3===2?6:8}))}
 function spawnDrops(a,frac=1){let plan=dropPlan(a),n=Math.max(1,Math.round(plan.length*frac));for(let i=0;i<n;i++){let d=plan[i],ang=Math.random()*6.28,sp=(a.massive?18:12)+Math.random()*(a.massive?42:28);shards.push({x:a.x,y:a.y,px:a.x,py:a.y,rx:a.x,ry:a.y,vx:a.vx+Math.cos(ang)*sp,vy:a.vy+Math.sin(ang)*sp,kind:d.kind,amt:d.amt,life:a.massive?240:120})}}
 function damageAsteroid(a,dmg,weapon){if(a.dead)return true;if(a.massive){let mult=weapon==='laser'?3:weapon==='rocket'?2:weapon==='satellite'?2:weapon==='bullet'?2.5:1;a.hp-=dmg*mult;if(Math.random()<.35)spawnDrops(a,.12);if(a.hp<=0){a.dead=true;spawnDrops(a,1);addBurst(a.x,a.y,a.vx,a.vy,54,['#ffd83d','#c9a26a','#59d7f2','#62e05a'],95,1.1,4.5);msg('Massive asteroid destroyed — large mineral/gas pieces dropped');return true}return false}a.r-=dmg;if(a.r<14){a.dead=true;spawnDrops(a,1);return true}if(Math.random()<.45)spawnDrops(a,.25);return false}
-function recoil(p,ang,dv){let k=dv*.65/Math.pow(Math.max(.6,planetMass(p)),.8);p.vx-=Math.cos(ang)*k;p.vy-=Math.sin(ang)*k} // small shooter recoil, heavier planet recoils less
+function sunwardCap(p,dx,dy){if(!p.bot)return 1;let r=Math.hypot(p.x,p.y)||1;if((dx*p.x+dy*p.y)/r>=0||r>=1350)return 1;return Math.max(.12,Math.min(1,(r-680)/670))} // bot pushback toward sun capped near sun
+function recoil(p,ang,dv){let k=dv*.65/Math.pow(Math.max(.6,planetMass(p)),.8)*sunwardCap(p,-Math.cos(ang),-Math.sin(ang));p.vx-=Math.cos(ang)*k;p.vy-=Math.sin(ang)*k} // small shooter recoil, heavier planet recoils less
 // Exact-surface impact: sparks/debris along outward normal cone, flash+ring,
 // cyan shield ripple when shielded, scaled by damage, hard-capped (no lag/leak).
 function impactFx(hx,hy,nx,ny,dmg,shielded,bvx=0,bvy=0,anchor=null){let anch=anchor?{anchor,ox:hx-anchor.x,oy:hy-anchor.y}:{};
@@ -650,7 +669,7 @@ function impactFx(hx,hy,nx,ny,dmg,shielded,bvx=0,bvy=0,anchor=null){let anch=anc
  effects.push({...anch,x:hx,y:hy,vx:bvx,vy:bvy,t:0,fresh:1,life:.14,size:4+Math.min(6,dmg/12),col:'#ffffff'})} // flash
 // Projectile momentum: dv along projectile dir, scaled dmg/planet mass, capped (no catapult).
 function hitMomentum(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1;
- let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,planetMass(p)),1.15)); // nerfed 37%: R50 .95, R90 .25, R120 .13 (dmg25)
+ let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,planetMass(p)),1.15))*sunwardCap(p,dx/l,dy/l); // nerfed; bot sunward impact capped near sun
  return{dvx:dx/l*dv,dvy:dy/l*dv,dv}}
 let respawnGuardUntil=0;let pendingEvents=[],seenEvents=new Map(),spawnApplied=false,needRespawnSpawn=false,needJoin=false,isHost=true,mySpawnIndex=null,syncInFlight=false,syncPending=false,syncSeq=0,appliedSeq=0,lastSyncOkAt=0,lastSyncStartAt=0;
 function damagePlanet(p,dmg,src,hx,hy){if(!p||p.hp<=0)return 0;let shield=(p.tech&&p.tech.has&&p.tech.has(12))?.5:1;dmg*=shield; // vanilla: buildings have no health of their own (Building = type/slot/power only), all damage hits the planet
@@ -713,13 +732,14 @@ function buildNow(id,slot){let b=BLD.find(x=>x[0]===id);if(b[6]===-1&&!(me.upgra
 me.min-=bc[0];me.gas-=bc[1];me.slots[slot]=id;me.bldHp[slot]=100;syncSlots(me);selBuild=null;selSlot=null;msg(b[1]+' built in slot '+(slot+1)+' · '+me.slots.length+' slots');renderPanel()}
 function demolish(slot){let id=me.slots[slot];if(!id)return;selOcc=null;hoverSlot=null;document.getElementById('destroyBox').style.display='none';document.getElementById('slotTip').style.display='none';let b=BLD.find(x=>x[0]===id);let bc=buildCost(id),rm=Math.floor(bc[0]/4),rg=Math.floor(bc[1]/4);me.min+=rm;me.gas+=rg;me.slots[slot]=0;syncSlots(me);selSlot=Math.min(slot,me.slots.length-1);msg('Demolished '+b[1]+' +'+rm+' minerals'+(rg?' +'+rg+' gas':''));renderPanel()}
 const TREE={1:[0,120],2:[0,300],3:[210,10],10:[210,100],4:[210,190],16:[210,280],5:[210,460],6:[420,190],8:[420,370],15:[420,460],7:[630,10],11:[630,100],9:[630,280],12:[840,10],13:[840,190],14:[840,100]}; // vanilla research layout live_430: name/icon/costs only, no descriptions; late techs right column so everything visible
-const TECH_SPR={1:'b5',2:'b4',3:'b10',4:'b13',5:'b14',6:'b15',7:'b12',8:'b16',9:'b19',10:'b17',11:'b20',12:'b15',13:'droneMine',14:'droneFight',15:'b4',16:'b18'};
+const TECH_SPR={1:'b5',2:'b4',3:'b10',4:'b13',5:'b14',6:'b15',7:'b12',8:'b16',9:'b19',10:'b17',11:'b20',12:'techShield',13:'droneMine',14:'droneFight',15:'techGeo',16:'b18'};
 function name2(n){let w=n.split(' ');return w.length>2?w.slice(0,-1).join(' ')+'<br>'+w[w.length-1]:n} // two-line titles, never three
 function bldName(n,big){let lines=name2(n).split('<br>'),long=Math.max(...lines.map(x=>x.length))>11;return `<b class="out bldName${big?' big':''}${long?' long':''}">${name2(n)}</b>`}
 function paintCardSprites(root){root.querySelectorAll('canvas[data-spr]').forEach(c=>{let sp=SPR[c.dataset.spr];if(!sp)return;let g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(ATLAS,sp.x,sp.y,256,256,0,0,c.width,c.height);let id=+c.dataset.spr.slice(1);if(id===14){g.fillStyle='#3cb54a';g.fillRect(c.width*.37,c.height*.52,c.width*.26,c.height*.30)}if(id===7||id===8||id===9){let r=SPR['rotor'+(id-4)];g.drawImage(ATLAS,r.x,r.y,256,256,c.width*.16,c.height*.02,c.width*.68,c.height*.68)}
-if(id===15){g.strokeStyle='#7d8b96';g.lineWidth=c.width*.11;g.lineCap='butt';g.beginPath();g.moveTo(c.width*.5,c.height*.52);g.lineTo(c.width*.62,c.height*.08);g.stroke();
- g.strokeStyle='#aebfca';g.lineWidth=c.width*.05;g.beginPath();g.moveTo(c.width*.5,c.height*.52);g.lineTo(c.width*.62,c.height*.08);g.stroke();
- g.fillStyle='#59d7f2';g.beginPath();g.arc(c.width*.62,c.height*.08,c.width*.045,0,6.29);g.fill()}})}
+if(id===15){let W=c.width,H=c.height,px=W*.5,py=H*.55,ang=-.62,dx=Math.sin(-ang),dy=-Math.cos(ang),nx=-dy,ny=dx,L=H*.46;
+ let tube=(t0,t1,w0,w1,col)=>{g.beginPath();g.moveTo(px+dx*L*t0+nx*w0,py+dy*L*t0+ny*w0);g.lineTo(px+dx*L*t1+nx*w1,py+dy*L*t1+ny*w1);g.lineTo(px+dx*L*t1-nx*w1,py+dy*L*t1-ny*w1);g.lineTo(px+dx*L*t0-nx*w0,py+dy*L*t0-ny*w0);g.closePath();g.fillStyle=col;g.fill();g.lineWidth=2;g.strokeStyle='rgba(0,0,0,.25)';g.stroke()};
+ tube(-.18,1,W*.055,W*.075,'#aebfca');tube(.78,1,W*.082,W*.082,'#59636f');tube(-.30,-.16,W*.03,W*.04,'#59636f'); // tube + lens rim + eyepiece
+ g.beginPath();g.arc(px+dx*L,py+dy*L,W*.055,0,6.29);g.fillStyle='#59d7f2';g.fill();g.beginPath();g.arc(px+dx*L,py+dy*L,W*.028,0,6.29);g.fillStyle='#d9f6ff';g.fill()}})}
 function fitFonts(root){(root||document).querySelectorAll('.fit').forEach(el=>{
  let size=parseFloat(getComputedStyle(el).fontSize)||14,guard=0;
  while(size>8&&guard++<24&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)){
@@ -891,10 +911,10 @@ if(id){ctx.translate(0,groundSink(id,p)/(ss/38));let tNow=performance.now(),powe
   ctx.strokeStyle='rgba(30,90,45,.55)';ctx.lineWidth=1.4;
   for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo(-10,25-11.25*k);ctx.lineTo(10,25-11.25*k);ctx.stroke()}}
  if(id===7||id===8||id===9)drawSpr('rotor'+(id-4),0,-8,64,tNow/900+i);
- if(id===15){let sway=Math.sin(tNow/1100+i*1.3)*.38,tx=Math.sin(sway)*31,ty=-Math.cos(sway)*31; // telescope strand swaying
-  ctx.lineCap='butt';ctx.strokeStyle='#7d8b96';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(0,2);ctx.lineTo(tx,ty);ctx.stroke();
-  ctx.strokeStyle='#aebfca';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(0,2);ctx.lineTo(tx,ty);ctx.stroke();
-  ctx.fillStyle='#59d7f2';ctx.beginPath();ctx.arc(tx,ty,3.2,0,6.29);ctx.fill()}
+ if(id===15){let sway=.55+Math.sin(tNow/1100+i*1.3)*.22,dx=Math.sin(sway),dy=-Math.cos(sway),nx=-dy,ny=dx,L=40,px=0,py=4; // telescope TUBE on mount, gentle sway
+  let tube=(t0,t1,w0,w1,col)=>{ctx.beginPath();ctx.moveTo(px+dx*L*t0+nx*w0,py+dy*L*t0+ny*w0);ctx.lineTo(px+dx*L*t1+nx*w1,py+dy*L*t1+ny*w1);ctx.lineTo(px+dx*L*t1-nx*w1,py+dy*L*t1-ny*w1);ctx.lineTo(px+dx*L*t0-nx*w0,py+dy*L*t0-ny*w0);ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='rgba(0,0,0,.28)';ctx.stroke()};
+  tube(-.20,1,4.2,5.8,'#aebfca');tube(.76,1,6.4,6.4,'#59636f');tube(.30,.42,5.2,5.5,'#7d8b96');tube(-.34,-.18,2.4,3.2,'#59636f');
+  ctx.beginPath();ctx.arc(px+dx*L,py+dy*L,4.2,0,6.29);ctx.fillStyle='#59d7f2';ctx.fill();ctx.beginPath();ctx.arc(px+dx*L,py+dy*L,2,0,6.29);ctx.fillStyle='#d9f6ff';ctx.fill()}
  if(powered&&id===1){let pu=.5+.5*Math.sin(tNow/500+i);ctx.beginPath();ctx.arc(0,-6,20+pu*5,0,6.29);
   ctx.strokeStyle=`rgba(89,183,232,${.38-pu*.18})`;ctx.lineWidth=2.5;ctx.stroke()}
  if(powered&&id===4){ctx.fillStyle='rgba(98,224,90,.75)';for(let k=0;k<3;k++){let ph=(tNow/1400+k/3)%1;
@@ -1343,6 +1363,7 @@ function botEconomyTick(b,dt,eff){
 // Collect: fuel<55% + Collector + Thruster -> dive to break-even radius
 // (collector gain beats fuel drain), controlled unstable orbit there,
 // exit fuel>85%/hp<300/gas<3, thrust back out to safe radius.
+function botPeriapsis(b){let x=b.x,y=b.y,vx=b.vx,vy=b.vy,min=Math.hypot(x,y);for(let i=0;i<56;i++){let r=Math.hypot(x,y)||1,k=-gravG(r)/r;vx+=k*x*.25;vy+=k*y*.25;x+=vx*.25;y+=vy*.25;min=Math.min(min,Math.hypot(x,y));if(min<SUN_R+planetRadius(b))break}return min}
 function botNavWant(b,eff,battleWant,stance){
  if(!counts(b,17)||b.gas<=0)return null;
  let r=Math.hypot(b.x,b.y)||1,ux=b.x/r,uy=b.y/r;
@@ -1352,14 +1373,14 @@ function botNavWant(b,eff,battleWant,stance){
  else if(b.collect===2){if(r>1350)b.collect=0}
  else if(counts(b,18)&&b.tech.has(16)&&frac<.55&&b.hp>350&&b.gas>30&&eff>=.65)b.collect=1;
  let targetR=null;
- if(r<SUN_R+planetRadius(b)+110||(r<900&&vr<-28)){targetR=1250;if(b.collect===1)b.collect=2} // sun danger: abort dive
+ if(r<SUN_R+planetRadius(b)+160||(r<1000&&vr<-24)||botPeriapsis(b)<SUN_R+planetRadius(b)+190){targetR=1500;if(b.collect===1)b.collect=2;b.stance='sun-escape'} // sun danger overrides battle/collect/flee: counter-thrust to safe orbit // sun danger: abort dive
  else if(stance==='flee'&&battleWant)return battleWant;
  else if(b.collect===1){
   let need=fuelDrain(b)/(counts(b,18)*Math.max(.3,eff))+1.4;targetR=720;
   for(let rr=1000;rr>=700;rr-=10){if(collectorGain(rr)>=need){targetR=rr;break}}
   b.stance='collect'}
  else if(b.collect===2){targetR=1550;b.stance='collect-return'}
- else if(battleWant)return battleWant;
+ else if(battleWant){if(r<1400){let inw=-(battleWant[0]*ux+battleWant[1]*uy);if(inw>0){battleWant=[battleWant[0]+ux*inw,battleWant[1]+uy*inw];if(Math.hypot(battleWant[0],battleWant[1])<.25){targetR=1500}else return battleWant}else return battleWant}else return battleWant}
  else if(r>2350)targetR=1750;
  else if(r<1080)targetR=1450;
  else if(Math.abs(vr)>22)targetR=r; // orbit correction only when drifting
@@ -1406,13 +1427,15 @@ function botBattleTick(b,dt,eff,targets){let tur=counts(b,10)+counts(b,11)*2+cou
     damagePlanet(cand,18,'laser',hx,hy)}else b.laserCd=.3}
   // Rocket launcher: homing rocket at fight target
   if(fight&&counts(b,20)&&b.tech.has(11)&&b.rocketCd<=0&&bd<900){
-   b.rocketCd=6;let a=Math.atan2(cand.y-b.y,cand.x-b.x);
-   let ri=nearestTurret(b,a,[20]),rm=ri>=0?turretMuzzle(b,ri,a):{x:b.x,y:b.y};
+   let a=Math.atan2(cand.y-b.y,cand.x-b.x);let ri=pickTurret(b,a,[20]);
+   if(ri<0){b.rocketCd=.4}else{b.rocketCd=6;let rm=turretMuzzle(b,ri,a);
    recoil(b,a,2.2);
-   rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:b.vx+Math.cos(a)*60,vy:b.vy+Math.sin(a)*60,head:a,tgt:cand,owner:b,life:12})}
+   rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:b.vx+Math.cos(a)*60,vy:b.vy+Math.sin(a)*60,head:a,tgt:cand,owner:b,life:12})}}
+  let botR=Math.hypot(b.x,b.y),tgtR=Math.hypot(cand.x,cand.y);
   if(b.stance==='flee')battleWant=[-ux,-uy];
-  else if(fight||(tur>0&&bd<620)){let radial=d>500?1:d<360?-1:0;let strafe=inArc?.55:1.1;battleWant=[ux*radial-uy*strafe,uy*radial+ux*strafe]}
-  else if(d<650)battleWant=[-ux*.6-uy*.4,-uy*.6+ux*.4];
+  else if(fight){let radial=d>500?1:d<360?-1:0;if(radial>0&&(botR<1050||tgtR<botR-160))radial=0;let strafe=inArc?.55:1.1;battleWant=[ux*radial-uy*strafe,uy*radial+ux*strafe]} // chase leash: never close sunward / below safe radius
+  else if(d<520)battleWant=[-ux*.6-uy*.4,-uy*.6+ux*.4]; // not firing (arc/range/strength): no chase, only keep distance
+  else battleWant=null; // out of fire range: return to safe orbit, do not thruster-chase
  }else b.stance='truce';
  // Thruster: nav (sun/collect/orbit) + battle, gas-burning, spool/inertia
  let want=botNavWant(b,eff,battleWant,b.stance);
@@ -1560,8 +1583,8 @@ bullets=bullets.filter(b=>{verlet(b,dt);b.life-=dt;b.age=(b.age||0)+dt;
  return b.life>0&&Math.hypot(b.x,b.y)>SUN_R});
 rocketCd-=dt;
 if(counts(me,20)&&me.tech.has(11)&&rocketCd<=0){let _t=nearestTarget(950,true);let tgt=_t?_t.o:null;
-if(tgt&&eff>0){rocketCd=4/Math.max(eff,.05);let a=Math.atan2(tgt.y-me.y,tgt.x-me.x);
-recoil(me,a,2.2);let ri=nearestTurret(me,a,[20]),rm=ri>=0?turretMuzzle(me,ri,a):{x:me.x,y:me.y};rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:me.vx+Math.cos(a)*60,vy:me.vy+Math.sin(a)*60,head:a,tgt,life:12})}}
+if(tgt&&eff>0){let a=Math.atan2(tgt.y-me.y,tgt.x-me.x);let ri=pickTurret(me,a,[20]);if(ri>=0){rocketCd=4/Math.max(eff,.05);
+recoil(me,a,2.2);let rm=turretMuzzle(me,ri,a);rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:me.vx+Math.cos(a)*60,vy:me.vy+Math.sin(a)*60,head:a,tgt,life:12})}}}
 rockets=rockets.filter(r=>{let want=Math.atan2(r.tgt.y-r.y,r.tgt.x-r.x),diff=((want-r.head+Math.PI*3)%(Math.PI*2))-Math.PI;
 r.head+=Math.max(-1.8*dt,Math.min(1.8*dt,diff));verlet(r,dt,Math.cos(r.head)*55,Math.sin(r.head)*55);r.life-=dt;
 {let rh=sweptHit(r,r.tgt,(r.tgt.r||planetRadius(r.tgt)+(r.tgt.tech&&r.tgt.tech.has&&r.tgt.tech.has(12)?6:0)));
