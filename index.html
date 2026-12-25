@@ -107,7 +107,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-proto8-crash';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-proto8-bullet';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // leaving system: smoothstep 0@6000 -> 50@6750 -> 100@7500+, derivative 0 at boundary/cap, no instant 0->100 step
@@ -615,7 +615,7 @@ function nearestTurret(p,aim,ids){let best=-1,bd=1e9;
 // recoil escape. Transition to sway slews smooth.
 function barrelDelta(p,i,render){
  let target=Math.sin(performance.now()/750+i*1.93)*.45,aiming=false; // idle sway
- if(Number.isFinite(p.aimAng)&&pickTurret(p,p.aimAng,[10,11,12])===i){
+ if(Number.isFinite(p.aimAng)&&[10,11,12].includes(p.slots[i])&&Math.abs(wrapAng(p.aimAng-slotAngle(p,i,render)))<=TURRET_ARC){
   target=wrapAng(p.aimAng-slotAngle(p,i,render));aiming=true} // pickTurret guarantees |target|<=TURRET_ARC, never clamped
  if(!render)return target;
  p._barrelDisp=p._barrelDisp||[];
@@ -627,7 +627,7 @@ function barrelDelta(p,i,render){
 function fireBullet(p,aim,opts={}){let idx=Number.isInteger(opts.slot)?opts.slot:pickTurret(p,aim,opts.ids||[10,11]); // opts.slot: server already arc-gated at fire time, visual must spawn
  if(idx<0)return null; // never writes p.aimAng: single aim owner (manual/auto/cursor) slews barrel, shot itself is exact aim // outside every turret arc: no shot at all
  let m=turretMuzzle(p,idx,aim),sp=opts.speed||340;
- let b={owner:p,slot:idx,dmg:opts.dmg,src:opts.src||'bullet',visualOnly:!!opts.visualOnly,
+ let b={owner:p,slot:idx,dmg:opts.dmg,src:opts.src||'bullet',visualOnly:!!opts.visualOnly,shotId:opts.shotId||null,
   x:m.x+Math.cos(aim)*3,y:m.y+Math.sin(aim)*3,px:m.x,py:m.y,rx:m.x,ry:m.y,
   vx:p.vx+Math.cos(aim)*sp,vy:p.vy+Math.sin(aim)*sp,life:opts.life||2.2,age:0};
  bullets.push(b);
@@ -687,10 +687,10 @@ function impactFx(hx,hy,nx,ny,dmg,shielded,bvx=0,bvy=0,anchor=null){let anch=anc
 function hitMomentum(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1;
  let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,planetMass(p)),1.15))*sunwardCap(p,dx/l,dy/l); // nerfed; bot sunward impact capped near sun
  return{dvx:dx/l*dv,dvy:dy/l*dv,dv}}
-let respawnGuardUntil=0;let pendingEvents=[],seenEvents=new Map(),spawnApplied=false,needRespawnSpawn=false,needJoin=false,isHost=true,mySpawnIndex=null,syncInFlight=false,syncPending=false,syncSeq=0,appliedSeq=0,lastSyncOkAt=0,lastSyncStartAt=0;
+let respawnGuardUntil=0;let appliedShotIds=new Map();let pendingEvents=[],seenEvents=new Map(),spawnApplied=false,needRespawnSpawn=false,needJoin=false,isHost=true,mySpawnIndex=null,syncInFlight=false,syncPending=false,syncSeq=0,appliedSeq=0,lastSyncOkAt=0,lastSyncStartAt=0;
 function damagePlanet(p,dmg,src,hx,hy,noShake){if(!p||p.hp<=0)return 0;let shield=(p.tech&&p.tech.has&&p.tech.has(12))?.5:1;dmg*=shield;if(p===me&&dmg>0&&!noShake)hitShake(dmg); // shake proportional actual (shielded) damage; noShake only when visual tracer/rocket already shook at surface // vanilla: buildings have no health of their own (Building = type/slot/power only), all damage hits the planet
- p.hp=Math.max(0,p.hp-dmg);p.flash=performance.now();p.flashAmp=Math.min(1,.35+dmg/55);if(p===me&&dmg>0)lastDamageSrc=src||lastDamageSrc;if(hx!==undefined&&dmg>=8&&!['bullet','laser','rocket','satellite'].includes(src))addBurst(hx,hy,p.vx||0,p.vy||0,Math.min(16,4+dmg/6|0),['#ffd83d','#ff8c42','#e8eef4'],55,.5,3);return dmg}
-function sendDamage(target,dmg,src,hx,hy,dvx=0,dvy=0){damagePlanet(target,dmg,src,hx,hy);if(target.id&&room)pendingEvents.push({id:CLIENT_ID+Date.now()+Math.random(),type:'damage',target:target.id,dmg,src,hx,hy,dvx,dvy})}
+ p.hp=Math.max(0,p.hp-dmg);p.flash=performance.now();p.flashAmp=Math.min(1,.55+dmg/55);if(p===me&&dmg>0)lastDamageSrc=src||lastDamageSrc;if(hx!==undefined&&dmg>=8&&!['bullet','laser','rocket','satellite'].includes(src))addBurst(hx,hy,p.vx||0,p.vy||0,Math.min(16,4+dmg/6|0),['#ffd83d','#ff8c42','#e8eef4'],55,.5,3);return dmg}
+function sendDamage(target,dmg,src,hx,hy,dvx=0,dvy=0){damagePlanet(target,dmg,src,hx,hy);let tid=target.id||(target.bot&&room?'bot:'+target.name:null);if(tid&&room)pendingEvents.push({id:CLIENT_ID+Date.now()+Math.random(),type:'damage',target:tid,dmg,src,hx,hy,dvx,dvy})}
 function planetMass(p){let R=planetRadius(p);return R*R/2500}
 function crashFx(hx,hy,nx,ny,impact,a,b){ // collision crash: white flash BOTH earths + explosion at exact contact point, scaled by impact
  let now=performance.now(),amp=Math.min(1,.45+impact/28);
@@ -1229,9 +1229,9 @@ async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
  (j.events||[]).forEach(ev=>{
   if(ev.t&&serverJoinTime&&ev.t<serverJoinTime)return;
   if(seenEvents.has(ev.id))return;seenEvents.set(ev.id,nowMs);
-  if(ev.type==='damage'){damagePlanet(me,ev.dmg,ev.src,ev.hx,ev.hy,(ev.src==='bullet'||ev.src==='rocket')&&String(ev.from||'').startsWith('bot:')); // visual tracer/rocket already shook at surface impact
+  if(ev.type==='damage'){if(ev.shotId&&appliedShotIds.has(ev.shotId))return;damagePlanet(me,ev.dmg,ev.src,ev.hx,ev.hy,(ev.src==='bullet'||ev.src==='rocket'||ev.src==='satellite')&&String(ev.from||'').startsWith('bot:')); // visual tracer/rocket already shook at surface impact
    if(Number.isFinite(ev.dvx))queueKick(me,ev.dvx,ev.dvy||0) // surface-hit momentum, smooth release not jump
-   if(Number.isFinite(ev.hx)&&!(ev.src==='bullet'&&String(ev.from||'').startsWith('bot:'))){let nl=Math.hypot(ev.hx-me.x,ev.hy-me.y)||1; // bot bullet FX already spawned same frame by tracer hit; no delayed duplicate
+   if(Number.isFinite(ev.hx)&&!((ev.src==='bullet'||ev.src==='satellite')&&String(ev.from||'').startsWith('bot:'))){let nl=Math.hypot(ev.hx-me.x,ev.hy-me.y)||1; // bot bullet FX already spawned same frame by tracer hit; no delayed duplicate
     let sR=planetRadius(me)+(me.tech.has(12)?6:0);impactFx(me.x+(ev.hx-me.x)/nl*sR,me.y+(ev.hy-me.y)/nl*sR,(ev.hx-me.x)/nl,(ev.hy-me.y)/nl,ev.dmg,me.tech.has(12),me.vx,me.vy,me)}}});
  for(let[k,t]of seenEvents)if(nowMs-t>60000)seenEvents.delete(k);
  while(seenEvents.size>500)seenEvents.delete(seenEvents.keys().next().value);
@@ -1538,7 +1538,7 @@ else me.rot=(me.rot||0)+dt*.122;
 me.min+=(1+(counts(me,2)*2.8+counts(me,3)*7.5)*eff)*dt; // passive ~1/s; extractor +2.8/s VM (payload 3.0), ultra 7.5 decompile
 let belt=Math.abs(Math.hypot(me.x,me.y)-BELT_R)<BELT_W/2;
 me.gas+=counts(me,4)*(belt?2.1:1.05)*eff*dt; // condenser payload 1.05 base/2.1 belt
-if((counts(me,5)||counts(me,6))&&me.gas>0){me.gas=Math.max(0,me.gas-dt*.05*eff);me.hp=Math.min(me.maxhp,me.hp+dt*6*eff);me.mass=(me.mass||0)+dt*eff*(counts(me,5)+counts(me,6)*2)/30;syncSlots(me)} // ~1 slot/30s VM
+if((counts(me,5)||counts(me,6))&&me.gas>0){me.gas=Math.max(0,me.gas-dt*.05*eff);me.hp=Math.min(me.maxhp,me.hp+dt*5*eff);me.mass=(me.mass||0)+dt*eff*(counts(me,5)+counts(me,6)*2)/30;syncSlots(me)} // ~1 slot/30s VM
 fuelEndAt-=(fuelDrain(me)-1)*dt*1000;if(counts(me,18)&&me.tech.has(16)){let gain=counts(me,18)*eff*dt*collectorGain(Math.hypot(me.x,me.y));if(gain>0){fuelEndAt=Math.min(performance.now()+fuelCap(me)/fuelDrain(me)*1000,fuelEndAt+gain/fuelDrain(me)*1000);lastFuelShown=Infinity}}
 if(upgradeFrom){if(eff<1)upgradeEndAt+=dt*1000*(1-Math.max(0,eff));upgradeProg=Math.max(0,Math.min(1,1-(upgradeEndAt-now)/40000));let ur=document.getElementById('upgClipRect');if(ur)ur.setAttribute('width',upgradeProg*96);let utm=document.getElementById('upgTime');if(utm)utm.textContent=Math.ceil(Math.max(0,upgradeEndAt-now)/1000)+'s'}
 if(researchId){researchProg=Math.min(1,researchProg+dt*Math.max(0,eff)/45);if(eff<1)researchEndAt+=dt*1000*(1-Math.max(0,eff))} // eff=0 pauses, never Infinity
@@ -1550,7 +1550,7 @@ if(thrustOn){let ta=thrustAccel(me,counts(me,17))*me.spool;tax=thrust.x*ta;tay=t
  me.gas=Math.max(0,me.gas-dt*1.7*me.spool*Math.hypot(thrust.x,thrust.y))} // 1.7 gas/s full power = old 3.4 mineral/s at gas=2x value; scales spool+power
 applyKick(me,dt);let d=verlet(me,dt,tax,tay,MOMENTUM_INERTIA);
 if(!dead&&sunTouch(me)){if(now<respawnGuardUntil||(room&&needRespawnSpawn)){let sp=pickSpawn([],0,Math.random()*6.283),ns=spawn(sp.angle,Math.max(1500,sp.radius),true);Object.assign(me,ns);me.hp=Math.max(me.hp,1000)}else{me.hp=0;lastDamageSrc='sun'}} // respawn guard: stale snapshot/local state can never re-kill in sun before safe spawn applied
-else if(!dead&&d>FAR_R){let fd=farDps(d);me.hp=Math.max(0,me.hp-dt*fd);lastDamageSrc='far';msg('Leaving the star system! -'+Math.round(fd)+' hp/s')}
+else if(!dead&&d>FAR_R){let fd=farDps(d);me.hp=Math.max(0,me.hp-dt*fd);if(fd>0&&performance.now()-(me.flash||0)>260){me.flash=performance.now();me.flashAmp=.55}lastDamageSrc='far';msg('Leaving the star system! -'+Math.round(fd)+' hp/s')}
 if(!dead&&(me.hp<=0||now>fuelEndAt)&&(mode==='solo'||room)){
  let cause=now>fuelEndAt&&me.hp>0?'Out of fuel':lastDamageSrc==='sun'?'Crashed into the sun':lastDamageSrc==='far'?'Lost beyond the star system':lastDamageSrc?('Destroyed — '+lastDamageSrc):'Planet destroyed';
  let sunDeath=lastDamageSrc==='sun';
@@ -1567,9 +1567,14 @@ if(dead&&!dead.shown&&now>=dead.showAt){dead.shown=true;
 bots.forEach((b,bi)=>{
 if(room){ // server-simulated bots: extrapolate target, smooth local position, never snap
  b.rot=(b.rot||0)+dt*.122;applyKick(b,dt);verlet(b,dt,0,0,MOMENTUM_INERTIA);if(b.shotAt&&b.shotAt!==b._shotSeen){b._shotSeen=b.shotAt;let a=Number.isFinite(b.shotAng)?b.shotAng:Math.atan2((b.shotTy||b.y)-b.y,(b.shotTx||b.x)-b.x);b.aimAng=a;
-  if(b.shotKind==='laser'&&Number.isInteger(b.shotSlot)){let lm=turretMuzzle(b,b.shotSlot,a);laserBeam={x:b.shotTx,y:b.shotTy,mx:lm.x,my:lm.y}}
-  else if(b.shotKind==='rocket'&&Number.isInteger(b.shotSlot)){let rm=turretMuzzle(b,b.shotSlot,a),tgt=[me,...bots,...remotes].find(q=>q.name===b.shotTarget);if(tgt)rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:b.vx+Math.cos(a)*60,vy:b.vy+Math.sin(a)*60,head:a,tgt,owner:b,life:12,visualOnly:true});else fireBullet(b,a,{visualOnly:true,life:1.4,slot:b.shotSlot})}
-  else fireBullet(b,a,{visualOnly:true,life:1.4,slot:Number.isInteger(b.shotSlot)?b.shotSlot:undefined})} // server arc-gated slot: projectile always spawns with recoil
+  if(b.shotKind==='laser'&&Number.isInteger(b.shotSlot)){let lm=turretMuzzle(b,b.shotSlot,a);laserBeam={x:b.shotTx,y:b.shotTy,mx:lm.x,my:lm.y};
+   let tgt=[me,...bots,...remotes].find(q=>q.name===b.shotTarget);if(tgt){let tr=planetRadius(tgt)+(tgt.tech&&tgt.tech.has&&tgt.tech.has(12)?6:0),hx=tgt.x-Math.cos(a)*tr,hy=tgt.y-Math.sin(a)*tr;
+    impactFx(hx,hy,-Math.cos(a),-Math.sin(a),18,!!(tgt.tech&&tgt.tech.has&&tgt.tech.has(12)),tgt.vx,tgt.vy,tgt);
+    let mom=hitMomentum(tgt,Math.cos(a),Math.sin(a),18,1.3);queueKick(tgt,mom.dvx,mom.dvy);
+    if(tgt===me){damagePlanet(me,18,'laser',hx,hy);if(b.shotId)appliedShotIds.set(b.shotId,Date.now())}else{tgt.flash=performance.now();tgt.flashAmp=1}}}
+  else if(b.shotKind==='rocket'&&Number.isInteger(b.shotSlot)){let rm=turretMuzzle(b,b.shotSlot,a),tgt=[me,...bots,...remotes].find(q=>q.name===b.shotTarget);if(tgt)rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:b.vx+Math.cos(a)*60,vy:b.vy+Math.sin(a)*60,head:a,tgt,owner:b,life:12,visualOnly:true,shotId:b.shotId||null});else fireBullet(b,a,{visualOnly:true,life:2.2,slot:b.shotSlot,dmg:22,shotId:b.shotId})}
+  else if(b.shotKind==='satellite'){bullets.push({owner:b,dmg:15,src:'satellite',visualOnly:true,shotId:b.shotId||null,x:b.x+Math.cos(a)*(planetRadius(b)+100),y:b.y+Math.sin(a)*(planetRadius(b)+100),px:b.x+Math.cos(a)*(planetRadius(b)+100),py:b.y+Math.sin(a)*(planetRadius(b)+100),rx:b.x,ry:b.y,vx:b.vx+Math.cos(a)*320,vy:b.vy+Math.sin(a)*320,life:1.6,age:0})}
+  else fireBullet(b,a,{visualOnly:true,life:2.2,slot:Number.isInteger(b.shotSlot)?b.shotSlot:undefined,dmg:b.shotDmg||22,shotId:b.shotId})} // projectile BODY: damage/flash/kick only on its swept surface collision below
  if(b.tx!==undefined){b.tx+=b.vx*dt;b.ty+=b.vy*dt;
   let bk=1-Math.exp(-2.5*dt);b.x+=(b.tx-b.x)*bk;b.y+=(b.ty-b.y)*bk}
  return}
@@ -1577,7 +1582,7 @@ let be=energyEff(b,dt);b.rot=(b.rot||0)+dt*.122;b.min+=(1+(counts(b,2)*2.8+count
 botUpgradeTick(b,dt,be);botEconomyTick(b,dt,be);
 let bb=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;b.gas+=counts(b,4)*(bb?2.1:1.05)*be*dt;b.fuel-=dt*fuelDrain(b);if(counts(b,18)&&b.tech.has(16))b.fuel=Math.min(fuelCap(b),b.fuel+counts(b,18)*be*dt*collectorGain(Math.hypot(b.x,b.y)));
 let bmove=botBattleTick(b,dt,be,[me,...bots.filter(q=>q!==b)]);applyKick(b,dt);verlet(b,dt,bmove[0],bmove[1],MOMENTUM_INERTIA);let bd=Math.hypot(b.x,b.y);if(sunTouch(b))b.hp=0;else if(bd>FAR_R)b.hp=Math.max(0,b.hp-dt*farDps(bd));
-if((counts(b,5)||counts(b,6))&&b.gas>0){b.gas=Math.max(0,b.gas-dt*.05*be);b.hp=Math.min(b.maxhp,b.hp+dt*6*be);b.mass=(b.mass||0)+dt*be*(counts(b,5)+counts(b,6)*2)/30;syncSlots(b)}
+if((counts(b,5)||counts(b,6))&&b.gas>0){b.gas=Math.max(0,b.gas-dt*.05*be);b.hp=Math.min(b.maxhp,b.hp+dt*5*be);b.mass=(b.mass||0)+dt*be*(counts(b,5)+counts(b,6)*2)/30;syncSlots(b)}
 if(b.hp<=0||b.fuel<=0){let sp=pickSpawn([me,...bots.filter(q=>q!==b)],(Math.random()*12)|0,Math.random()*6.283);let nb=newPlanet(b.name,sp.angle,sp.radius,true);nb.fuel=1800;Object.assign(b,nb)}
 b.score=400+b.min+b.gas*2+b.tech.size*60+countBuilt(b)*25;if(bd<SUN_R+420){let a=Math.atan2(b.y,b.x);b.vx+=-Math.sin(a)*dt*3;b.vy+=Math.cos(a)*dt*3}});
 remotes.forEach(p=>{applyKick(p,dt);verlet(p,dt,0,0,MOMENTUM_INERTIA);if(p.tx!==undefined){p.tx+=p.vx*dt;p.ty+=p.vy*dt;let k=1-Math.exp(-2.5*dt);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k}});
@@ -1599,56 +1604,63 @@ asteroids=asteroids.filter(a=>!a.dead);{let nm=asteroids.filter(a=>a.massive).le
 shards=shards.filter(s=>{grav(s,dt);s.life=(s.life??180)-dt;for(let pi=0;pi<1+bots.length;pi++){let p=pi===0?me:bots[pi-1];let dx=p.x-s.x,dy=p.y-s.y,d=Math.hypot(dx,dy)||1;let magN=counts(p,13),magR=850+100*magN;if(magN&&p.tech.has(4)&&d<magR){let pull=dt*520*Math.sqrt(magN)*Math.pow(1-d/magR,.65);s.vx+=dx/d*pull;s.vy+=dy/d*pull;let vr=(s.vx*dx+s.vy*dy)/d,tx=s.vx-vr*dx/d,ty=s.vy-vr*dy/d,damp=1-Math.exp(-2.4*dt);s.vx-=tx*damp;s.vy-=ty*damp}else if(d<170){let pull=dt*46*(1-d/170);s.vx+=dx/d*pull;s.vy+=dy/d*pull}if(d<planetRadius(p)+48){if(s.kind==='min')p.min+=s.amt||8;else p.gas+=s.amt||6;if(p===me)msg('+'+(s.amt||8)+' '+(s.kind==='min'?'minerals':'gas'));return false}}return s.life>0&&Math.hypot(s.x,s.y)>SUN_R});
 {freeShardT+=dt*FREE_SPAWN_RATE;let fm=0,fg=0;for(let s of shards)if(s.free){if(s.kind==='min')fm++;else fg++}while(freeShardT>=1&&(fm<FREE_MIN||fg<FREE_GAS)){freeShardT--;if(fm<FREE_MIN&&(fg>=FREE_GAS||fm/FREE_MIN<=fg/FREE_GAS)){spawnFreeShard('min');fm++}else{spawnFreeShard('gas');fg++}}if(fm>=FREE_MIN&&fg>=FREE_GAS)freeShardT=Math.min(freeShardT,1)} // asteroid drops are extra, never suppress free-shard refill
 laserCd-=dt;laserBeam=null;manualCd-=dt;autoCd-=dt;
-{ // ===== Single aim owner: manual click/hold > auto-target > cursor idle.
-  // Old code: laser, cursor and auto-target all wrote me.aimAng each step and
-  // shared shootCd, so barrel flickered between owners and manual clicks
-  // waited on auto cooldown / never fired where clicked.
+{ // ===== Player guns MANUAL ONLY. No auto-target, no auto-fire (kinetic,
+  // machine, laser, rocket). Cursor aim only; EVERY turret whose arc
+  // contains the cursor fires independently on its own cooldown, so both
+  // guns shoot when the aim is in both arcs. Out-of-arc turrets idle-sway.
  let hasKin=counts(me,10)||counts(me,11);
  let hasLaser=counts(me,12)&&me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7);
  let wp0=worldPoint(mouse),cursorAim=Math.atan2(wp0.y-(me.ry??me.y),wp0.x-(me.rx??me.x));
- let manualActive=mouse.down||simTime<manualUntil; // hold + 0.9s grace after release
- let cand=(hasKin||hasLaser)?nearestTarget(620,true):null;
- let autoAim=null,autoDist=1e9;
- if(cand){autoDist=Math.hypot(cand.o.x-me.x,cand.o.y-me.y);
-  let tof=autoDist/340;autoAim=Math.atan2(cand.o.y+(cand.o.vy||0)*tof-me.y,cand.o.x+(cand.o.vx||0)*tof-me.x)}
- let desiredAim,owner;
- if(manualActive&&(hasKin||hasLaser)){desiredAim=cursorAim;owner='manual'}
- else if(autoAim!==null){desiredAim=autoAim;owner='auto'}
- else{desiredAim=cursorAim;owner='cursor'}
- if(hasKin||hasLaser){
-  // Manual/cursor aim inside a turret arc: aimAng = EXACT cursor angle this
-  // step (no slew lag) so barrel, shot and recoil direction are precise.
-  // Out of every arc aimAng still tracks cursor for gate/message, but
-  // barrelDelta idle-sways and firing is blocked: no indication turn.
-  if(owner!=='auto'&&pickTurret(me,desiredAim,[10,11,12])>=0)me.aimAng=desiredAim;
-  else if(!Number.isFinite(me.aimAng))me.aimAng=desiredAim;
-  else{let dA=wrapAng(desiredAim-me.aimAng),maxStep=(owner==='manual'?20:12)*dt;
-   me.aimAng+=Math.max(-maxStep,Math.min(maxStep,dA))} // auto aim slews
-  aimOwner=owner;me.aimOwner=owner}
- let aligned=Number.isFinite(me.aimAng)&&Math.abs(wrapAng(desiredAim-me.aimAng))<0.08;
- if(mouse.down){ // manual fire: immediate, exact cursor direction, arc-gated best turret, own cooldown
+ me.aimAng=cursorAim;aimOwner='manual';me.aimOwner='manual';
+ me._turretCd=me._turretCd||[];
+ for(let i=0;i<me.slots.length;i++)me._turretCd[i]=Math.max(0,(me._turretCd[i]||0)-dt);
+ if(mouse.down){
   manualUntil=simTime+0.9;
-  if(manualCd<=0){
-   if(!hasKin&&!hasLaser){manualCd=.6;msg('No turret built — research Turrets and build a Kinetic Turret')}
-   else if(!hasKin){manualCd=.6;msg('Laser turret auto-fires — build a Kinetic Turret for manual fire')}
-   else if(eff<=0){manualCd=.3;msg('No energy — turret cannot fire')}
-   else if(pickTurret(me,cursorAim,[10,11])<0){manualCd=.25;msg('Turret cannot aim there — outside its firing arc')} // NO clamped shot
-   else{manualCd=.22/Math.max(eff,.05);if(fireBullet(me,cursorAim,{dmg:25}))recoil(me,cursorAim,.9)}}} // muzzle flash only, barrel steady
- else if(owner==='auto'&&hasKin&&me.tech.has(3)&&autoCd<=0&&aligned&&autoDist<=560&&eff>0){
-  // Auto resumes only after manual grace, fires along barrel once aligned.
-  if(pickTurret(me,me.aimAng,[10,11])>=0){autoCd=.5/((counts(me,10)+counts(me,11)*2)*Math.max(eff,.05));
-   if(fireBullet(me,me.aimAng,{dmg:25}))recoil(me,me.aimAng,.4)}else autoCd=.2}
- // Laser: auto owner only, aligned, never writes aimAng or steals manual aim.
- if(hasLaser&&laserCd<=0){
-  if(owner==='auto'&&cand&&eff>0&&aligned){
-   let la=Math.atan2(cand.o.y-me.y,cand.o.x-me.x),li=pickTurret(me,la,[12]);
-   if(li>=0){laserCd=.5/Math.max(eff,.05);let lm=turretMuzzle(me,li,la);let tr=(cand.planet?planetRadius(cand.o)+(cand.o.tech&&cand.o.tech.has&&cand.o.tech.has(12)?6:0):cand.o.r),lt=segCircleT(lm.x,lm.y,cand.o.x+Math.cos(la)*tr,cand.o.y+Math.sin(la)*tr,cand.o.x,cand.o.y,tr)??0,hx=lm.x+(cand.o.x+Math.cos(la)*tr-lm.x)*lt,hy=lm.y+(cand.o.y+Math.sin(la)*tr-lm.y)*lt;let lnl=Math.hypot(hx-cand.o.x,hy-cand.o.y)||1;hx=cand.o.x+(hx-cand.o.x)/lnl*tr;hy=cand.o.y+(hy-cand.o.y)/lnl*tr;
-    laserBeam={x:hx,y:hy,mx:lm.x,my:lm.y};recoil(me,la,.5);
-    impactFx(hx,hy,(hx-cand.o.x)/tr,(hy-cand.o.y)/tr,18,!!(cand.planet&&cand.o.tech&&cand.o.tech.has&&cand.o.tech.has(12)),cand.o.vx||0,cand.o.vy||0,cand.o);
-    if(cand.planet){let mom=hitMomentum(cand.o,Math.cos(la),Math.sin(la),18,1.3);queueKick(cand.o,mom.dvx,mom.dvy);
-     sendDamage(cand.o,18,'laser',hx,hy,mom.dvx,mom.dvy)}else damageAsteroid(cand.o,9,'laser')}
-   else laserCd=.25} // laser outside arc: no fire
-  else laserCd=.05}} // manual/not aligned: retry shortly, no aim steal
+  if(!hasKin&&!hasLaser){if(manualCd<=0){manualCd=.6;msg('No turret built — research Turrets and build a Kinetic Turret')}}
+  else if(eff<=0){if(manualCd<=0){manualCd=.3;msg('No energy — turret cannot fire')}}
+  else{
+   let anyArc=false,anyReady=false;
+   for(let i=0;i<me.slots.length;i++){let id=me.slots[i];if(![10,11,12].includes(id))continue;
+    if(id===12&&!hasLaser)continue;
+    if(Math.abs(wrapAng(cursorAim-slotAngle(me,i)))>TURRET_ARC)continue; // this gun cannot aim there: no shot, sway
+    anyArc=true;if(me._turretCd[i]>0)continue;anyReady=true;
+    if(id===12){ // manual laser: beam geometry, surface hit this step
+     me._turretCd[i]=.5/Math.max(eff,.05);
+     let cand=nearestTarget(700,true),la=cursorAim,lm=turretMuzzle(me,i,la);
+     // beam ray vs nearest planet/asteroid disc along cursor direction
+     let best=null,bestO=null,bestPlanet=false;
+     for(let o of[...bots,...remotes]){if(o.hp<=0)continue;let R=planetRadius(o)+(o.tech&&o.tech.has&&o.tech.has(12)?6:0);
+      let t=segCircleT(lm.x,lm.y,lm.x+Math.cos(la)*820,lm.y+Math.sin(la)*820,o.x,o.y,R);
+      if(t!==null&&(!best||t<best.t)){best={t,R};bestO=o;bestPlanet=true}}
+     for(let o of asteroids){let t=segCircleT(lm.x,lm.y,lm.x+Math.cos(la)*820,lm.y+Math.sin(la)*820,o.x,o.y,o.r);
+      if(t!==null&&(!best||t<best.t)){best={t,R:o.r};bestO=o;bestPlanet=false}}
+     recoil(me,la,.5);
+     if(bestO){let hx=lm.x+Math.cos(la)*820*best.t,hy=lm.y+Math.sin(la)*820*best.t;
+      let nl=Math.hypot(hx-bestO.x,hy-bestO.y)||1;hx=bestO.x+(hx-bestO.x)/nl*best.R;hy=bestO.y+(hy-bestO.y)/nl*best.R;
+      laserBeam={x:hx,y:hy,mx:lm.x,my:lm.y};
+      impactFx(hx,hy,(hx-bestO.x)/best.R,(hy-bestO.y)/best.R,18,!!(bestPlanet&&bestO.tech&&bestO.tech.has&&bestO.tech.has(12)),bestO.vx||0,bestO.vy||0,bestO);
+      if(bestPlanet){let mom=hitMomentum(bestO,Math.cos(la),Math.sin(la),18,1.3);queueKick(bestO,mom.dvx,mom.dvy);
+       sendDamage(bestO,18,'laser',hx,hy,mom.dvx,mom.dvy)}else damageAsteroid(bestO,9,'laser')}
+     else laserBeam={x:lm.x+Math.cos(la)*620,y:lm.y+Math.sin(la)*620,mx:lm.x,my:lm.y};
+    }else{ // kinetic/machine projectile body from THIS slot
+     me._turretCd[i]=(id===11?.11:.22)/Math.max(eff,.05);
+     if(fireBullet(me,cursorAim,{dmg:25,slot:i}))recoil(me,cursorAim,.9)}
+   }
+   // manual rocket launchers in arc (spike-gated), homing body
+   rocketCd-=dt;rocketMsgCd-=dt;
+   if(counts(me,20)&&me.tech.has(11)){
+    let ri=-1;for(let i=0;i<me.slots.length;i++)if(me.slots[i]===20&&Math.abs(wrapAng(cursorAim-slotAngle(me,i)))<=TURRET_ARC){ri=i;break}
+    if(ri>=0){anyArc=true;
+     if(rocketCd<=0&&eff>0){
+      if(!rocketSpikeReady(me)){if(rocketMsgCd<=0){rocketMsgCd=4;msg(counts(me,14)?'Rocket needs battery spike: '+Math.floor(me.batteryCharge||0)+'/'+ROCKET_SPIKE+' mAs stored charge':'Rocket needs a Battery — launch spike exceeds stable voltage')}}
+      else{let _t=nearestTarget(950,true),tgt=_t?_t.o:null;
+       if(tgt){me.batteryCharge-=ROCKET_SPIKE;rocketCd=4/Math.max(eff,.05);msg('Rocket launched — battery spike -'+ROCKET_SPIKE+' mAs');
+        recoil(me,cursorAim,2.2);let rm=turretMuzzle(me,ri,cursorAim);
+        rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:me.vx+Math.cos(cursorAim)*60,vy:me.vy+Math.sin(cursorAim)*60,head:cursorAim,tgt,owner:me,life:12})}}}}}
+   if(!anyArc&&manualCd<=0){manualCd=.25;msg('Turret cannot aim there — outside its firing arc')}
+  }
+ }else{rocketCd-=dt;rocketMsgCd-=dt}
+}
 bullets=bullets.filter(b=>{verlet(b,dt);b.life-=dt;b.age=(b.age||0)+dt;
  // Swept relative-motion hit: PLANET SURFACE ONLY (shield surface if shielded),
  // never building slot circles; asteroid body. Bullet radius 4 = drawn size.
@@ -1659,11 +1671,14 @@ bullets=bullets.filter(b=>{verlet(b,dt);b.life-=dt;b.age=(b.age||0)+dt;
   let h=sweptHit(b,p,R);if(h&&(!best||h.t<best.t)){best=h;bestP=p;bestA=null}}
  for(let a of asteroids){let h=sweptHit(b,a,a.r);if(h&&(!best||h.t<best.t)){best=h;bestA=a;bestP=null}}
  if(best){let hx=best.hx,hy=best.hy;b.x=hx;b.y=hy;
-  if(b.visualOnly){ // server-bot tracer: FX NOW at exact surface, same frame,
-   // no waiting for damage-event sync (that was the visible delay/off feel)
+  if(b.visualOnly){ // projectile BODY hit: FX+flash+damage+knockback all
+   // THIS step at exact surface. Worker event (same shotId) deduped below.
    let dmg=b.dmg||22,shielded=!!(bestP&&bestP.tech&&bestP.tech.has&&bestP.tech.has(12));
    impactFx(hx,hy,best.nx,best.ny,dmg,shielded,(bestP||bestA).vx,(bestP||bestA).vy,bestP||bestA);
-   if(bestP===me)hitShake(dmg); // immediate surface shake, proportional
+   if(bestP){let pvx2=b.vx-(b.owner?b.owner.vx:0),pvy2=b.vy-(b.owner?b.owner.vy:0);
+    let mom=hitMomentum(bestP,pvx2,pvy2,dmg,1.3);queueKick(bestP,mom.dvx,mom.dvy);
+    if(bestP===me){damagePlanet(me,dmg,b.src||'bullet',hx,hy);if(b.shotId)appliedShotIds.set(b.shotId,Date.now())}
+    else{bestP.flash=performance.now();bestP.flashAmp=Math.min(1,.55+dmg/55)}}
    return false}
   let pvx=b.vx-(b.owner?b.owner.vx:0),pvy=b.vy-(b.owner?b.owner.vy:0);
   if(bestA){impactFx(hx,hy,best.nx,best.ny,12,false,bestA.vx,bestA.vy,bestA);
@@ -1678,12 +1693,6 @@ bullets=bullets.filter(b=>{verlet(b,dt);b.life-=dt;b.age=(b.age||0)+dt;
   else{damagePlanet(bestP,dmg,b.src||'bullet',hx,hy);queueKick(bestP,mom.dvx,mom.dvy)}
   return false}
  return b.life>0&&Math.hypot(b.x,b.y)>SUN_R});
-rocketCd-=dt;rocketMsgCd-=dt;
-if(counts(me,20)&&me.tech.has(11)&&rocketCd<=0){let _t=nearestTarget(950,true);let tgt=_t?_t.o:null;
-if(tgt&&eff>0){let a=Math.atan2(tgt.y-me.y,tgt.x-me.x);let ri=pickTurret(me,a,[20]);
-if(ri>=0&&!rocketSpikeReady(me)){if(rocketMsgCd<=0){rocketMsgCd=4;msg(counts(me,14)?'Rocket needs battery spike: '+Math.floor(me.batteryCharge||0)+'/'+ROCKET_SPIKE+' mAs stored charge':'Rocket needs a Battery — launch spike exceeds stable voltage')}}
-else if(ri>=0){me.batteryCharge-=ROCKET_SPIKE;rocketCd=4/Math.max(eff,.05);msg('Rocket launched — battery spike -'+ROCKET_SPIKE+' mAs');
-recoil(me,a,2.2);let rm=turretMuzzle(me,ri,a);rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:me.vx+Math.cos(a)*60,vy:me.vy+Math.sin(a)*60,head:a,tgt,life:12})}}}
 rockets=rockets.filter(r=>{let want=Math.atan2(r.tgt.y-r.y,r.tgt.x-r.x),diff=((want-r.head+Math.PI*3)%(Math.PI*2))-Math.PI;
 r.head+=Math.max(-1.8*dt,Math.min(1.8*dt,diff));verlet(r,dt,Math.cos(r.head)*55,Math.sin(r.head)*55);r.life-=dt;
 {let rh=sweptHit(r,r.tgt,(r.tgt.r||planetRadius(r.tgt)+(r.tgt.tech&&r.tgt.tech.has&&r.tgt.tech.has(12)?6:0)));
@@ -1693,8 +1702,10 @@ r.head+=Math.max(-1.8*dt,Math.min(1.8*dt,diff));verlet(r,dt,Math.cos(r.head)*55,
   addBurst(hx,hy,r.tgt.vx||0,r.tgt.vy||0,20,['#ffd83d','#ff8c42','#e5484d'],80,.7,3.6);
   {let rd=Math.hypot(hx-me.x,hy-me.y),rf=r.tgt===me?1:Math.max(0,1-rd/900)*.6; // heavy hit shake: full on me, proximity falloff nearby
    if(rf>0){let ramp=shakeAmpFor(isP?90:45)*rf;addShake(ramp,Math.min(.85,.32+ramp*.035))}}
-  if(isP&&!r.visualOnly){let mom=hitMomentum(r.tgt,Math.cos(r.head),Math.sin(r.head),90,2.6);queueKick(r.tgt,mom.dvx,mom.dvy); // visualOnly server rocket: FX only, server applies damage/kick on arrival
-   sendDamage(r.tgt,90,'rocket',hx,hy,mom.dvx,mom.dvy);if(!r.owner||r.owner===me)msg('Rocket hit '+r.tgt.name+' -90 hp')}
+  if(isP){let mom=hitMomentum(r.tgt,Math.cos(r.head),Math.sin(r.head),90,2.6);queueKick(r.tgt,mom.dvx,mom.dvy);
+   if(r.visualOnly){if(r.tgt===me){damagePlanet(me,90,'rocket',hx,hy);if(r.shotId)appliedShotIds.set(r.shotId,Date.now())}
+    else{r.tgt.flash=performance.now();r.tgt.flashAmp=1}}
+   else{sendDamage(r.tgt,90,'rocket',hx,hy,mom.dvx,mom.dvy);if(!r.owner||r.owner===me)msg('Rocket hit '+r.tgt.name+' -90 hp')}}
   else{damageAsteroid(r.tgt,45,'rocket');msg(r.tgt.massive?'Rocket hit massive asteroid — chunks dropped':'Rocket hit — shards dropped')}
   return false}}
 return r.life>0&&Math.hypot(r.x,r.y)>SUN_R});

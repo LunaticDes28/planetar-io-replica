@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-crash';
+const BUILD='2026-12-26-proto8-bullet';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -72,7 +72,7 @@ function extrapolated(v,now){
   -((countId(v.slots,5)||countId(v.slots,6))?ea*.05*eff:0));
  out.hp=hp;
  if(!dead&&(countId(v.slots,5)||countId(v.slots,6))&&out.gas>0){
-  out.hp=Math.min(1000,out.hp+ea*6*eff); // converter heal, never resurrects dead
+  out.hp=Math.min(1000,out.hp+ea*5*eff); // converter heal, never resurrects dead
   out.mass=(v.mass||0)+ea*eff*(countId(v.slots,5)+countId(v.slots,6)*2)/30;
   let target=slotLevel(out.mass).slots;
   out.slots=[...(v.slots||[])];
@@ -281,7 +281,7 @@ export class Room{
  constructor(state){
   this.state=state;this.players=new Map();this.events=[];this.eventKeys=new Set();
   this.respawns=new Map();this.closedSessions=new Map();
-  this.bots=freshBots();this.botsT=0;
+  this.bots=freshBots();this.botsT=0;this.projectiles=[];this.shotSeq=0;
   this.dirty=new Set();this.dirtyBots=false;this.lastFlush=0;this.lastRollup=0;
   this.alarmAt=0;this.persistedRoom='';
   this.stats={polls:0,wsMsgs:0,seqGaps:0,evOk:0,evDrop:0,dbWrites:0,authFail:0,ages:[]};
@@ -457,6 +457,40 @@ export class Room{
    authFail:this.stats.authFail,botLagMs:this.botsT?Math.max(0,now-this.botsT):0});
   this.stats={polls:0,wsMsgs:0,seqGaps:0,evOk:0,evDrop:0,dbWrites:0,authFail:0,ages:[]};
  }
+ spawnProjectile(owner,slot,ang,speed,dmg,src,life,cap,target){
+  let R=radiusOf(owner),mx=owner.x+Math.cos(ang)*(R+18),my=owner.y+Math.sin(ang)*(R+18);
+  if(src==='satellite'){mx=owner.x+Math.cos(ang)*(R+100);my=owner.y+Math.sin(ang)*(R+100)}
+  let shotId='s'+(++this.shotSeq);
+  this.projectiles=this.projectiles||[];
+  this.projectiles.push({x:mx,y:my,px:mx,py:my,vx:(owner.vx||0)+Math.cos(ang)*speed,vy:(owner.vy||0)+Math.sin(ang)*speed,
+   life,age:0,dmg,src,cap,ownerName:owner.name,ownerVx:owner.vx||0,ownerVy:owner.vy||0,shotId,head:ang,
+   targetId:target&&target.id||null,targetName:target&&target.name||null});
+  return shotId}
+ stepProjectiles(h,humans,now){
+  this.projectiles=(this.projectiles||[]).filter(q=>{
+   q.px=q.x;q.py=q.y;q.age+=h;q.life-=h;
+   if(q.src==='rocket'){let tgt=q.targetId?humans.find(v=>v.id===q.targetId):this.bots.find(v=>v.name===q.targetName);
+    if(tgt&&tgt.hp>0){let want=Math.atan2(tgt.y-q.y,tgt.x-q.x),diff=wrapAng(want-q.head);
+     q.head+=Math.max(-1.8*h,Math.min(1.8*h,diff))}}
+   let d=Math.hypot(q.x,q.y)||1,k=-gravG(d)/d;
+   let ax=k*q.x+(q.src==='rocket'?Math.cos(q.head)*55:0),ay=k*q.y+(q.src==='rocket'?Math.sin(q.head)*55:0);
+   q.x+=q.vx*h+.5*ax*h*h;q.y+=q.vy*h+.5*ay*h*h;q.vx+=ax*h;q.vy+=ay*h;
+   let best=null,bestP=null;
+   for(let cand of[...humans,...this.bots]){if(!cand||cand.hp<=0)continue;
+    if(cand.name===q.ownerName&&q.age<.18)continue;
+    let R=radiusOf(cand)+(((cand.tech||[]).includes(12))?6:0);
+    let cx0=Number.isFinite(cand.px)?cand.px:cand.x,cy0=Number.isFinite(cand.py)?cand.py:cand.y;
+    let t=segCircleT(q.px-cx0,q.py-cy0,q.x-cand.x,q.y-cand.y,R+4);
+    if(t!==null&&(!best||t<best.t)){let cx=cx0+(cand.x-cx0)*t,cy=cy0+(cand.y-cy0)*t;
+     let bx=q.px+(q.x-q.px)*t,by=q.py+(q.y-q.py)*t,nl=Math.hypot(bx-cx,by-cy)||1;
+     best={t,hx:cx+(bx-cx)/nl*R,hy:cy+(by-cy)/nl*R};bestP=cand}}
+   if(best&&bestP){
+    let mom=hitMomentumDv(bestP,q.vx-q.ownerVx,q.vy-q.ownerVy,q.dmg,q.cap);
+    if(bestP.id){let ev={id:'bot'+now+'-'+q.shotId,shotId:q.shotId,type:'damage',target:bestP.id,dmg:q.dmg,src:q.src,hx:best.hx,hy:best.hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+q.ownerName,t:now};
+     this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
+    else{let sd=(bestP.tech||[]).includes(12)?q.dmg*.5:q.dmg;bestP.hp=Math.max(0,bestP.hp-sd);queueKick(bestP,mom.dvx,mom.dvy)}
+    return false}
+   return q.life>0&&Math.hypot(q.x,q.y)>SUN_R})}
  advanceBots(now){
   if(!this.botsT){this.botsT=now;this.dirtyBots=true;return}
   // Continuous sub-second bot simulation: fractional dt, no whole-second
@@ -469,19 +503,7 @@ export class Room{
   // Humans extrapolated to now, bots simulated botsT->now: rewind human copy
   // by dt so both advance same interval, collision compares same-time positions.
   let humans=[...this.players.values()].filter(v=>!v.leftAt&&v.hp>0).map(v=>{let e=extrapolated(v,now);e.x-=(e.vx||0)*dt;e.y-=(e.vy||0)*dt;return e});
-  this.pendingHits=this.pendingHits||[];
   for(let s=0;s<steps;s++){
-   // Projectile arrivals: damage/knockback ONLY when shot reaches planet
-   // surface (tof-delayed, dodge-revalidated), never at fire time.
-   let simNow=now-dt*1000+(s+1)*h*1000;
-   for(let qi=this.pendingHits.length-1;qi>=0;qi--){let q=this.pendingHits[qi];if(q.at>simNow)continue;this.pendingHits.splice(qi,1);
-    let cand=q.targetId?humans.find(v=>v.id===q.targetId):this.bots.find(v=>v.name===q.targetName);
-    if(!cand||cand.hp<=0)continue;
-    if(Math.hypot(cand.x-q.px,cand.y-q.py)>radiusOf(cand)+55)continue; // dodged: no surface hit, no phantom knockback
-    let mom=hitMomentumDv(cand,q.dirx,q.diry,q.dmg,q.cap),tr=radiusOf(cand)+((cand.tech||[]).includes(12)?6:0),tl=Math.hypot(q.dirx,q.diry)||1;
-    let hx=cand.x-q.dirx/tl*tr,hy=cand.y-q.diry/tl*tr; // exact planet surface point
-    if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg:q.dmg,src:q.src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+q.fromName,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-    else{let sd=(cand.tech||[]).includes(12)?q.dmg*.5:q.dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}}
    for(let b of this.bots){b.px=b.x;b.py=b.y;b.bumpCd=Math.max(0,(b.bumpCd||0)-h);applyKick(b,h);
    let capE=energyCapOf(b.slots,b.x,b.y,b.hp),useE=energyUseOf(b.slots),battN=countId(b.slots,14);
    b.batteryCharge=Math.min(battN*5000,b.batteryCharge||0);let eff;
@@ -494,7 +516,7 @@ export class Room{
    let belt=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;
    b.gas+=countId(b.slots,4)*(belt?2.1:1.05)*eff*h;
    if((countId(b.slots,5)||countId(b.slots,6))&&b.gas>0){
-    b.gas=Math.max(0,b.gas-h*.05*eff);b.hp=Math.min(1000,b.hp+h*6*eff);
+    b.gas=Math.max(0,b.gas-h*.05*eff);b.hp=Math.min(1000,b.hp+h*5*eff);
     b.mass=(b.mass||0)+h*eff*(countId(b.slots,5)+countId(b.slots,6)*2)/30;
     let target=slotLevel(b.mass).slots;
     while(b.slots.length<target)b.slots.push(0)}
@@ -525,22 +547,20 @@ export class Room{
      let tof=dd/340,tx=cand.x+(cand.vx||0)*tof,ty=cand.y+(cand.vy||0)*tof; // aim lead
      let bAng=Math.atan2(ty-b.y,tx-b.x),bSlot=turretSlotInArc(b,bAng,[10,11]);
      if(bSlot<0){b.fireCd=.3}else{ // lead out of kinetic arc: no shot/recoil; exact arc gate otherwise
-     b.shotAt=now;b.shotTx=tx;b.shotTy=ty;b.shotAng=bAng;b.shotSlot=bSlot;b.shotKind='bullet';b.shotTarget=cand.name;botRecoil(b,bAng,.35); // recoil tied to spawned tracer from bSlot
-     let hitP=Math.max(.25,Math.min(.92,.88-dd/1800-Math.hypot(cand.vx-b.vx,cand.vy-b.vy)/900));
-     if(Math.random()<hitP){let dmg=countId(b.slots,11)?18:22;
-      let tofS=Math.max(.05,(dd-radiusOf(cand))/340); // bullet reaches surface after tof, not now
-      this.pendingHits.push({at:now-dt*1000+(s+1)*h*1000+tofS*1000,src:'bullet',dmg,cap:1.3,dirx:tx-b.x,diry:ty-b.y,px:tx,py:ty,targetId:cand.id||null,targetName:cand.name,fromName:b.name})}}}
+     let dmg=countId(b.slots,11)?18:22;
+     b.shotAt=now;b.shotTx=tx;b.shotTy=ty;b.shotAng=bAng;b.shotSlot=bSlot;b.shotKind='bullet';b.shotTarget=cand.name;b.shotDmg=dmg;
+     b.shotId=this.spawnProjectile(b,bSlot,bAng,340,dmg,'bullet',2.2,1.3,cand);botRecoil(b,bAng,.35)}}
     // Higher weapons: laser (instant, arc), rocket (heavy, cd), satellite (orbit gun)
     let botHit=(dmg,src,hitP,arcIds,recoilDv)=>{let ang=Math.atan2(dy,dx),slot=arcIds?turretSlotInArc(b,ang,arcIds):-2;
-     if(slot===-1)return false; // arc-blocked: NO recoil, NO shot, caller sets only short retry + reposition
-     if(recoilDv)botRecoil(b,ang,recoilDv); // satellite recoilDv=0: orbital gun, planet does not recoil
+     if(slot===-1)return false;
+     if(recoilDv)botRecoil(b,ang,recoilDv);
      let tr=radiusOf(cand),hx=cand.x-ux*tr,hy=cand.y-uy*tr;
-     if(src!=='satellite'){b.shotAt=now;b.shotTx=hx;b.shotTy=hy;b.shotAng=ang;b.shotSlot=slot;b.shotKind=src;b.shotTarget=cand.name} // visual projectile guaranteed from gated slot
-     if(Math.random()>=hitP)return true;
-     if(src!=='laser'){let spd=src==='rocket'?220:320,tofS=Math.max(.05,(dd-tr)/spd); // projectile: apply on surface arrival only
-      this.pendingHits.push({at:now-dt*1000+(s+1)*h*1000+tofS*1000,src,dmg,cap:src==='rocket'?2.6:1.3,dirx:dx,diry:dy,px:cand.x+(cand.vx||0)*tofS,py:cand.y+(cand.vy||0)*tofS,targetId:cand.id||null,targetName:cand.name,fromName:b.name});return true}
-     let mom=hitMomentumDv(cand,dx,dy,dmg,1.3); // laser beam: instant surface hit, smooth kick
-     if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
+     b.shotAt=now;b.shotTx=hx;b.shotTy=hy;b.shotAng=ang;b.shotSlot=slot;b.shotKind=src;b.shotTarget=cand.name;b.shotDmg=dmg;
+     if(src==='rocket'){b.shotId=this.spawnProjectile(b,slot,ang,60,dmg,'rocket',12,2.6,cand);return true}
+     if(src==='satellite'){b.shotId=this.spawnProjectile(b,slot,ang,320,dmg,'satellite',1.6,1.3,cand);return true}
+     b.shotId='s'+(++this.shotSeq);
+     let mom=hitMomentumDv(cand,dx,dy,dmg,1.3);
+     if(cand.id){let ev={id:'bot'+now+'-'+b.shotId,shotId:b.shotId,type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
      else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
     if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){if(botHit(18,'laser',.95,[12],.5))b.laserCd=2.2/Math.max(eff,.1);else{b.laserCd=.3}} // laser slot arc only, kinetic arc does not authorize
     if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(!rocketSpikeReady(b))b.rocketCd=.4;else if(botHit(90,'rocket',.7,[20],2.2)){b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=6}else{b.rocketCd=.4}} // spike consumed only on actual launch, not arc-blocked
@@ -583,6 +603,7 @@ export class Room{
      let dmg=Math.min(90,mu*imp*imp*.11+imp*.35);
      if((a.hitCd||0)<=0){a.hp=Math.max(0,a.hp-dmg);a.hitCd=1.5}
      if((b.hitCd||0)<=0){b.hp=Math.max(0,b.hp-dmg);b.hitCd=1.5}}}}
+   this.stepProjectiles(h,humans,now);
   }
  }
  uniqueName(requested,selfId,now){
@@ -615,12 +636,13 @@ export class Room{
    if(!rule){drop('src');continue}
    if(this.eventKeys.has(key)){drop('dup');continue}
    if(targetId===attacker.id){drop('self');continue}
-   let target=this.players.get(targetId);
-   if(!target||!activeSet.has(target)){drop('target_inactive');continue}
+   let targetBot=targetId.startsWith('bot:')?this.bots.find(b=>b.name===targetId.slice(4)):null;
+   let target=targetBot||this.players.get(targetId);
+   if(!target||(!targetBot&&!activeSet.has(target))){drop('target_inactive');continue}
    if(rule.slots&&!rule.slots.some(id=>attacker.slots.includes(id))){drop('no_weapon');continue}
    let dmg=clamp(ev.dmg,0,rule.cap,0);
    if(dmg<=0){drop('dmg');continue}
-   let a=extrapolated(attacker,now),t=extrapolated(target,now);
+   let a=extrapolated(attacker,now),t=targetBot?target:extrapolated(target,now);
    let dist=Math.hypot(a.x-t.x,a.y-t.y);
    // Collision: planets must actually be touching (radii grow with mass).
    let range=src==='collision'?Math.max(rule.range,radiusOf(attacker)+radiusOf(target)+30):rule.range;
@@ -633,9 +655,11 @@ export class Room{
    if(!this.bucket('recv:'+targetId,now,300,dmg)){drop('rate_recv_dmg');continue}
    let dvx=clamp(ev.dvx,-2.6,2.6,0),dvy=clamp(ev.dvy,-2.6,2.6,0);
    let dvl=Math.hypot(dvx,dvy);if(dvl>2.6){dvx*=2.6/dvl;dvy*=2.6/dvl} // momentum cap, no catapult via forged event
-   let out={id:evId,type:'damage',target:targetId,dmg,src,hx,hy,dvx,dvy,from:attacker.id,t:now};
-   this.events.push(out);this.eventKeys.add(key);this.stats.evOk++;
-   accepted.push(out);
+   this.eventKeys.add(key);this.stats.evOk++;
+   if(targetBot){let sd=(targetBot.tech||[]).includes(12)?dmg*.5:dmg;
+    targetBot.hp=Math.max(0,targetBot.hp-sd);queueKick(targetBot,dvx,dvy);targetBot.flashAt=now;
+   }else{let out={id:evId,type:'damage',target:targetId,dmg,src,hx,hy,dvx,dvy,from:attacker.id,t:now};
+    this.events.push(out);accepted.push(out)}
   }
   if(this.events.length>MAX_EVENTS)this.events=this.events.slice(-MAX_EVENTS);
   if(accepted.length&&this.sql){
