@@ -602,11 +602,26 @@ function segCircleT(x1,y1,x2,y2,cx,cy,r){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1
 function dropPlan(a){if(a&&a.massive)return Array.from({length:12},(_,i)=>({kind:i%3===2?'gas':'min',amt:i%3===2?32:48}));let r=a?a.r:20,n=Math.max(3,Math.min(10,Math.round(r/9)));return Array.from({length:n},(_,i)=>({kind:i%3===2?'gas':'min',amt:i%3===2?6:8}))}
 function spawnDrops(a,frac=1){let plan=dropPlan(a),n=Math.max(1,Math.round(plan.length*frac));for(let i=0;i<n;i++){let d=plan[i],ang=Math.random()*6.28,sp=(a.massive?18:12)+Math.random()*(a.massive?42:28);shards.push({x:a.x,y:a.y,px:a.x,py:a.y,rx:a.x,ry:a.y,vx:a.vx+Math.cos(ang)*sp,vy:a.vy+Math.sin(ang)*sp,kind:d.kind,amt:d.amt,life:a.massive?240:120})}}
 function damageAsteroid(a,dmg,weapon){if(a.dead)return true;if(a.massive){let mult=weapon==='laser'?3:weapon==='rocket'?2:weapon==='satellite'?2:weapon==='bullet'?2.5:1;a.hp-=dmg*mult;if(Math.random()<.35)spawnDrops(a,.12);if(a.hp<=0){a.dead=true;spawnDrops(a,1);addBurst(a.x,a.y,a.vx,a.vy,54,['#ffd83d','#c9a26a','#59d7f2','#62e05a'],95,1.1,4.5);msg('Massive asteroid destroyed — large mineral/gas pieces dropped');return true}return false}a.r-=dmg;if(a.r<14){a.dead=true;spawnDrops(a,1);return true}if(Math.random()<.45)spawnDrops(a,.25);return false}
-function recoil(p,ang,dv){p.vx-=Math.cos(ang)*dv;p.vy-=Math.sin(ang)*dv}
+function recoil(p,ang,dv){let k=dv/Math.max(.6,planetMass(p));p.vx-=Math.cos(ang)*k;p.vy-=Math.sin(ang)*k} // small shooter recoil, heavier planet recoils less
+// Exact-surface impact: sparks/debris along outward normal cone, flash+ring,
+// cyan shield ripple when shielded, scaled by damage, hard-capped (no lag/leak).
+function impactFx(hx,hy,nx,ny,dmg,shielded,bvx=0,bvy=0){
+ if(effects.length>200)return;
+ let n=Math.min(18,5+Math.round(dmg/2)),base=Math.atan2(ny,nx);
+ for(let i=0;i<n;i++){let a=base+(Math.random()-.5)*1.5,sp=(46+Math.random()*70)*Math.min(1.8,.6+dmg/40);
+  effects.push({x:hx,y:hy,vx:bvx+Math.cos(a)*sp,vy:bvy+Math.sin(a)*sp,t:0,life:.32+Math.random()*.3,
+   size:1.6+Math.random()*2.2+Math.min(2,dmg/30),col:['#ffd83d','#ff8c42','#e8eef4'][i%3]})}
+ effects.push({ring:true,x:hx,y:hy,t:0,life:.38,size:5+Math.min(14,dmg*.35),col:shielded?'#59d7f2':'#ffd83d'});
+ if(shielded)effects.push({ring:true,x:hx,y:hy,t:0,life:.6,size:12+Math.min(22,dmg*.5),col:'#59d7f2'}); // shield ripple
+ effects.push({x:hx,y:hy,vx:bvx,vy:bvy,t:0,life:.14,size:4+Math.min(6,dmg/12),col:'#ffffff'})} // flash
+// Projectile momentum: dv along projectile dir, scaled dmg/planet mass, capped (no catapult).
+function hitMomentum(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1;
+ let dv=Math.min(cap,dmg*.06/Math.max(.6,planetMass(p)));
+ return{dvx:dx/l*dv,dvy:dy/l*dv,dv}}
 let respawnGuardUntil=0;let pendingEvents=[],seenEvents=new Map(),spawnApplied=false,needRespawnSpawn=false,needJoin=false,isHost=true,mySpawnIndex=null,syncInFlight=false,syncPending=false,syncSeq=0,appliedSeq=0,lastSyncOkAt=0,lastSyncStartAt=0;
 function damagePlanet(p,dmg,src,hx,hy){if(!p||p.hp<=0)return 0;let shield=(p.tech&&p.tech.has&&p.tech.has(12))?.5:1;dmg*=shield; // vanilla: buildings have no health of their own (Building = type/slot/power only), all damage hits the planet
- p.hp=Math.max(0,p.hp-dmg);p.flash=performance.now();if(p===me&&dmg>0)lastDamageSrc=src||lastDamageSrc;if(hx!==undefined&&dmg>=8)addBurst(hx,hy,p.vx||0,p.vy||0,Math.min(16,4+dmg/6|0),['#ffd83d','#ff8c42','#e8eef4'],55,.5,3);return dmg}
-function sendDamage(target,dmg,src,hx,hy){damagePlanet(target,dmg,src,hx,hy);if(target.id&&room)pendingEvents.push({id:CLIENT_ID+Date.now()+Math.random(),type:'damage',target:target.id,dmg,src,hx,hy})}
+ p.hp=Math.max(0,p.hp-dmg);p.flash=performance.now();if(p===me&&dmg>0)lastDamageSrc=src||lastDamageSrc;if(hx!==undefined&&dmg>=8&&!['bullet','laser','rocket','satellite'].includes(src))addBurst(hx,hy,p.vx||0,p.vy||0,Math.min(16,4+dmg/6|0),['#ffd83d','#ff8c42','#e8eef4'],55,.5,3);return dmg}
+function sendDamage(target,dmg,src,hx,hy,dvx=0,dvy=0){damagePlanet(target,dmg,src,hx,hy);if(target.id&&room)pendingEvents.push({id:CLIENT_ID+Date.now()+Math.random(),type:'damage',target:target.id,dmg,src,hx,hy,dvx,dvy})}
 function planetMass(p){let R=planetRadius(p);return R*R/2500}
 function collidePlanets(a,b,dt){let dx=b.x-a.x,dy=b.y-a.y,dd=Math.hypot(dx,dy),rr=planetRadius(a)+planetRadius(b);if(dd>=rr)return false;
  let nx=dd>0.001?dx/dd:1,ny=dd>0.001?dy/dd:0;
@@ -1047,7 +1062,10 @@ async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
  (j.events||[]).forEach(ev=>{
   if(ev.t&&serverJoinTime&&ev.t<serverJoinTime)return;
   if(seenEvents.has(ev.id))return;seenEvents.set(ev.id,nowMs);
-  if(ev.type==='damage')damagePlanet(me,ev.dmg,ev.src,ev.hx,ev.hy)});
+  if(ev.type==='damage'){damagePlanet(me,ev.dmg,ev.src,ev.hx,ev.hy);
+   if(Number.isFinite(ev.dvx)){me.vx+=ev.dvx;me.vy+=ev.dvy||0} // projectile momentum sync
+   if(Number.isFinite(ev.hx)){let nl=Math.hypot(ev.hx-me.x,ev.hy-me.y)||1;
+    impactFx(ev.hx,ev.hy,(ev.hx-me.x)/nl,(ev.hy-me.y)/nl,ev.dmg,me.tech.has(12),me.vx,me.vy);addShake(Math.min(5,1+ev.dmg/12))}}});
  for(let[k,t]of seenEvents)if(nowMs-t>60000)seenEvents.delete(k);
  while(seenEvents.size>500)seenEvents.delete(seenEvents.keys().next().value);
  let seenIds=new Set();
@@ -1276,7 +1294,11 @@ shards=shards.filter(s=>{grav(s,dt);s.life=(s.life??180)-dt;for(let pi=0;pi<1+bo
 laserCd-=dt;laserBeam=null;
 if(counts(me,12)&&me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7)&&laserCd<=0){let cand=nearestTarget(620,true);
 if(cand&&eff>0){let la=Math.atan2(cand.o.y-me.y,cand.o.x-me.x),li=pickTurret(me,la,[12]);
- if(li>=0){me.aimAng=la;laserCd=.5/Math.max(eff,.05);let lm=turretMuzzle(me,li,la);laserBeam={x:cand.o.x,y:cand.o.y,mx:lm.x,my:lm.y};if(cand.planet)sendDamage(cand.o,18,'laser',cand.o.x,cand.o.y);else damageAsteroid(cand.o,9,'laser')}
+ if(li>=0){me.aimAng=la;laserCd=.5/Math.max(eff,.05);let lm=turretMuzzle(me,li,la);let tr=cand.planet?planetRadius(cand.o):cand.o.r,hx=cand.o.x-Math.cos(la)*tr,hy=cand.o.y-Math.sin(la)*tr;
+   laserBeam={x:hx,y:hy,mx:lm.x,my:lm.y};recoil(me,la,.5);
+   impactFx(hx,hy,-Math.cos(la),-Math.sin(la),18,!!(cand.planet&&cand.o.tech&&cand.o.tech.has&&cand.o.tech.has(12)),cand.o.vx||0,cand.o.vy||0);
+   if(cand.planet){let mom=hitMomentum(cand.o,Math.cos(la),Math.sin(la),18,2);cand.o.vx+=mom.dvx;cand.o.vy+=mom.dvy;
+    sendDamage(cand.o,18,'laser',hx,hy,mom.dvx,mom.dvy)}else damageAsteroid(cand.o,9,'laser')}
  else laserCd=.25}} // laser outside arc: no fire
 {let wp0=worldPoint(mouse);if(counts(me,10)||counts(me,11)||counts(me,12))me.aimAng=Math.atan2(wp0.y-(me.ry??me.y),wp0.x-(me.rx??me.x))} // barrel tracks cursor
 shootCd-=dt;if(mouse.down&&shootCd<=0){if(!counts(me,10)&&!counts(me,11)){shootCd=.6;msg('No turret built — research Turrets and build a Kinetic Turret')}else if(eff<=0){shootCd=.3;msg('No energy — turret cannot fire')}else{let a=me.aimAng;
@@ -1293,13 +1315,20 @@ bullets=bullets.filter(b=>{verlet(b,dt);b.life-=dt;
  for(let a of asteroids){let t=segCircleT(b.px,b.py,b.x,b.y,a.x,a.y,a.r+3);
   if(t!==null&&(bestT===null||t<bestT)){bestT=t;bestA=a;bestP=null}}
  if(bestT!==null){let hx=b.px+(b.x-b.px)*bestT,hy=b.py+(b.y-b.py)*bestT;b.x=hx;b.y=hy;
-  if(b.visualOnly){addBurst(hx,hy,0,0,4,['#ffd83d','#e8eef4'],34,.3,2.4);return false} // server tracer stops on surface, damage is server event
-  if(bestA){damageAsteroid(bestA,12,b.src==='satellite'?'satellite':'bullet');return false}
+  if(b.visualOnly)return false; // server tracer stops on surface; impact fx+damage arrive with server event
+  let pvx=b.vx-(b.owner?b.owner.vx:0),pvy=b.vy-(b.owner?b.owner.vy:0);
+  if(bestA){let nl=Math.hypot(hx-bestA.x,hy-bestA.y)||1;
+   impactFx(hx,hy,(hx-bestA.x)/nl,(hy-bestA.y)/nl,12,false,bestA.vx,bestA.vy);
+   damageAsteroid(bestA,12,b.src==='satellite'?'satellite':'bullet');return false}
   if(bestP===b.owner)return false; // own planet blocks the shot, no self-damage, no pass-through
   let dmg=b.dmg||(b.owner===me?25:18);
-  if(bestP===me)damagePlanet(me,dmg,b.src||'bullet',hx,hy); // shield halving inside damagePlanet
-  else if(b.owner===me){sendDamage(bestP,dmg,b.src||'bullet',hx,hy);msg('Hit '+bestP.name+' -'+dmg+' hp')}
-  else damagePlanet(bestP,dmg,b.src||'bullet',hx,hy);
+  let nl2=Math.hypot(hx-bestP.x,hy-bestP.y)||1,shielded=!!(bestP.tech&&bestP.tech.has&&bestP.tech.has(12));
+  impactFx(hx,hy,(hx-bestP.x)/nl2,(hy-bestP.y)/nl2,dmg,shielded,bestP.vx,bestP.vy);
+  let mom=hitMomentum(bestP,pvx,pvy,dmg,2.5);
+  if(bestP===me){damagePlanet(me,dmg,b.src||'bullet',hx,hy);me.vx+=mom.dvx;me.vy+=mom.dvy;addShake(Math.min(5,1+dmg/12))} // shield halving inside damagePlanet
+  else if(b.owner===me){bestP.vx+=mom.dvx;bestP.vy+=mom.dvy;if(bestP.tx!==undefined){bestP.tx+=mom.dvx*.25;bestP.ty+=mom.dvy*.25}
+   sendDamage(bestP,dmg,b.src||'bullet',hx,hy,mom.dvx,mom.dvy);msg('Hit '+bestP.name+' -'+dmg+' hp')}
+  else{damagePlanet(bestP,dmg,b.src||'bullet',hx,hy);bestP.vx+=mom.dvx;bestP.vy+=mom.dvy}
   return false}
  return b.life>0&&Math.hypot(b.x,b.y)>SUN_R});
 rocketCd-=dt;
@@ -1308,7 +1337,15 @@ if(tgt&&eff>0){rocketCd=4/Math.max(eff,.05);let a=Math.atan2(tgt.y-me.y,tgt.x-me
 recoil(me,a,2.2);let ri=nearestTurret(me,a,[20]),rm=ri>=0?turretMuzzle(me,ri,a):{x:me.x,y:me.y};rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:me.vx+Math.cos(a)*60,vy:me.vy+Math.sin(a)*60,head:a,tgt,life:12})}}
 rockets=rockets.filter(r=>{let want=Math.atan2(r.tgt.y-r.y,r.tgt.x-r.x),diff=((want-r.head+Math.PI*3)%(Math.PI*2))-Math.PI;
 r.head+=Math.max(-1.8*dt,Math.min(1.8*dt,diff));verlet(r,dt,Math.cos(r.head)*55,Math.sin(r.head)*55);r.life-=dt;
-if(segHit(r.px,r.py,r.x,r.y,r.tgt.x,r.tgt.y,(r.tgt.r||planetRadius(r.tgt))+8)){if(r.tgt.hp!==undefined){sendDamage(r.tgt,90,'rocket',r.x,r.y);msg('Rocket hit '+r.tgt.name+' -90 hp')}else{damageAsteroid(r.tgt,45,'rocket');msg(r.tgt.massive?'Rocket hit massive asteroid — chunks dropped':'Rocket hit — shards dropped')}return false}
+{let rt=segCircleT(r.px,r.py,r.x,r.y,r.tgt.x,r.tgt.y,(r.tgt.r||planetRadius(r.tgt))+4);
+ if(rt!==null){let hx=r.px+(r.x-r.px)*rt,hy=r.py+(r.y-r.py)*rt,nl=Math.hypot(hx-r.tgt.x,hy-r.tgt.y)||1;
+  let isP=r.tgt.hp!==undefined;
+  impactFx(hx,hy,(hx-r.tgt.x)/nl,(hy-r.tgt.y)/nl,isP?90:45,!!(isP&&r.tgt.tech&&r.tgt.tech.has&&r.tgt.tech.has(12)),r.tgt.vx||0,r.tgt.vy||0);
+  addBurst(hx,hy,r.tgt.vx||0,r.tgt.vy||0,20,['#ffd83d','#ff8c42','#e5484d'],80,.7,3.6);
+  if(isP){let mom=hitMomentum(r.tgt,Math.cos(r.head),Math.sin(r.head),90,4);r.tgt.vx+=mom.dvx;r.tgt.vy+=mom.dvy;
+   sendDamage(r.tgt,90,'rocket',hx,hy,mom.dvx,mom.dvy);msg('Rocket hit '+r.tgt.name+' -90 hp')}
+  else{damageAsteroid(r.tgt,45,'rocket');msg(r.tgt.massive?'Rocket hit massive asteroid — chunks dropped':'Rocket hit — shards dropped')}
+  return false}}
 return r.life>0&&Math.hypot(r.x,r.y)>SUN_R});
 // Satellite Launcher logic (was inert): decompile progress dt_ms/2000*eff,
 // launch cost 20 minerals / 10 gas; satellite orbits owner and shoots nearby

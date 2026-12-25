@@ -111,6 +111,8 @@ function slotAngleOf(p,i){let nn=Math.max(1,(p.slots||[]).length);return -Math.P
 function turretInArc(p,aim){for(let i=0;i<(p.slots||[]).length;i++){let id=p.slots[i];
  if(id!==10&&id!==11&&id!==12)continue;
  if(Math.abs(wrapAng(aim-slotAngleOf(p,i)))<=TURRET_ARC)return true}return false}
+function hitMomentumDv(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1,R=radiusOf(p);
+ let dv=Math.min(cap,dmg*.06/Math.max(.6,R*R/2500));return{dvx:dx/l*dv,dvy:dy/l*dv}}
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
 function freshBot(name,a,r){
@@ -366,8 +368,10 @@ export class Room{
      b.shotAt=now;b.shotTx=tx;b.shotTy=ty;
      let hitP=Math.max(.25,Math.min(.92,.88-dd/1800-Math.hypot(cand.vx-b.vx,cand.vy-b.vy)/900));
      if(Math.random()<hitP){let dmg=countId(b.slots,11)?18:22;
-      if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src:'bullet',hx:tx,hy:ty,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-      else cand.hp=Math.max(0,cand.hp-dmg)}}
+      let mom=hitMomentumDv(cand,tx-b.x,ty-b.y,dmg,2.5),tr=radiusOf(cand),tl=Math.hypot(tx-b.x,ty-b.y)||1;
+      let hx=cand.x-(tx-b.x)/tl*tr,hy=cand.y-(ty-b.y)/tl*tr; // exact surface point facing shooter
+      if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src:'bullet',hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
+      else{cand.hp=Math.max(0,cand.hp-dmg);cand.vx+=mom.dvx;cand.vy+=mom.dvy}}}
     if(countId(b.slots,17)&&b.min>0){let want=null;
      if(b.stance==='flee')want=[-ux,-uy];else if(fight||(tur>0&&bd<620)){let radial=dd>500?1:dd<360?-1:0;let strafe=inArc?.55:1.1;want=[ux*radial-uy*strafe,uy*radial+ux*strafe]} // out of arc: orbit until turret bears, never fireelse if(dd<650)want=[-ux*.6-uy*.4,-uy*.6+ux*.4];
      if(want){let wl=Math.hypot(want[0],want[1])||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17))*.72;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.min=Math.max(0,b.min-h*2.5)}}}
@@ -425,7 +429,9 @@ export class Room{
    if(!this.bucket('ev:'+attacker.id,now,8,1)){drop('rate_events');continue}
    if(!this.bucket('pair:'+attacker.id+'>'+targetId,now,120,dmg)){drop('rate_pair_dmg');continue}
    if(!this.bucket('recv:'+targetId,now,300,dmg)){drop('rate_recv_dmg');continue}
-   let out={id:evId,type:'damage',target:targetId,dmg,src,hx,hy,from:attacker.id,t:now};
+   let dvx=clamp(ev.dvx,-4,4,0),dvy=clamp(ev.dvy,-4,4,0);
+   let dvl=Math.hypot(dvx,dvy);if(dvl>4){dvx*=4/dvl;dvy*=4/dvl} // momentum cap, no catapult via forged event
+   let out={id:evId,type:'damage',target:targetId,dmg,src,hx,hy,dvx,dvy,from:attacker.id,t:now};
    this.events.push(out);this.eventKeys.add(key);this.stats.evOk++;
    accepted.push(out);
   }
