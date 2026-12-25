@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-square';
+const BUILD='2026-12-26-proto8-collector';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+15*Math.exp(-Math.max(0,r-575)/300)}
@@ -144,10 +144,10 @@ function collidePair(a,b,h,fixedA,positionalOnly){
    let jt=Math.max(-0.25*load,Math.min(0.25*load,-vt*0.2/invSum));
    a.vx-=jt*invA*txv;a.vy-=jt*invA*tyv;b.vx+=jt*invB*txv;b.vy+=jt*invB*tyv}}
  return impact}
-const COLLECTOR_RANGE=2000;
+const COLLECTOR_RANGE=1200; // only works close to sun: zero fuel + no beam at r>=1200
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
- let taper=d<=1600?1:1-Math.pow((d-1600)/400,2)*(3-2*(d-1600)/400);
- return (4.2*Math.exp(-Math.max(0,d-650)/220)+.8*Math.exp(-Math.max(0,d-650)/1000))*taper} // parity client unstable-zone balance
+ let taper=d<=1000?1:1-Math.pow((d-1000)/200,2)*(3-2*(d-1000)/200); // smoothstep to exactly 0 at 1200
+ return 11*Math.exp(-Math.max(0,d-650)/200)*taper} // parity client close-only strong collector, zero >=1200
 function fuelDrainOf(p){let R=radiusOf(p);return Math.pow(Math.max(1,R*R/2500),.35)}function fuelCapOf(p){return 1800*fuelDrainOf(p)}
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
@@ -204,7 +204,7 @@ function botNavWant(b,eff,battleWant,stance){
  else if(stance==='flee'&&battleWant)return battleWant;
  else if(b.collect===1){
   let need=fuelDrainOf(b)/(countId(b.slots,18)*Math.max(.3,eff))+1.4;targetR=720;
-  for(let rr=1050;rr>=700;rr-=10){if(collectorGain(rr)>=need){targetR=rr;break}}
+  for(let rr=1000;rr>=700;rr-=10){if(collectorGain(rr)>=need){targetR=rr;break}}
   b.stance='collect'}
  else if(b.collect===2){targetR=1550;b.stance='collect-return'}
  else if(battleWant)return battleWant;
