@@ -1,12 +1,12 @@
-const BUILD='2026-12-25-room-url-strip';
+const BUILD='2026-12-25-connect-timeout-bigmap';
 const PROTO_VER=2,MIN_PROTO_VER=2;
-const MAX_REAL=12,MU=1152000,ACTIVE_MS=15000,RESTORE_MS=120000,BELT_R=1650,BELT_W=260;
+const MAX_REAL=12,MU=5184000,ACTIVE_MS=15000,RESTORE_MS=120000,BELT_R=2600,BELT_W=380; // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 function spawnFor(index,others,seed=0){
  let best=null;
  for(let k=0;k<48;k++){
   let a=(index/MAX_REAL)*Math.PI*2+seed+k*(Math.PI*2/48);
-  let r=850+((index+k)%3)*200;
+  let r=1400+((index+k)%3)*300;
   let x=Math.cos(a)*r,y=Math.sin(a)*r;
   let minD=1e9;for(let o of others){let d=Math.hypot(x-(o.x||0),y-(o.y||0));if(d<minD)minD=d}
   if(!others.length)minD=9999;
@@ -59,8 +59,8 @@ function isDefaultName(n){return /^Commander(\s+\d+)?$/i.test(cleanName(n))}
 function cleanName(v){return String(v||'Commander').replace(/[<>&"'\\]/g,'').trim().slice(0,32)||'Commander'}
 function stateFromPayload(p){
  const slots=cleanSlots(p.slots);
- return{x:clamp(p.x,-4000,4000,0),y:clamp(p.y,-4000,4000,0),
-  vx:clamp(p.vx,-200,200,0),vy:clamp(p.vy,-200,200,0),hp:clamp(p.hp,0,1000,1000),
+ return{x:clamp(p.x,-6000,6000,0),y:clamp(p.y,-6000,6000,0),
+  vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
   mass:clamp(p.mass,0,20,0),fuel:clamp(p.fuel,0,3600,1800),
   research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),
@@ -78,7 +78,7 @@ async function sha256Hex(s){
 function constEq(a,b){a=String(a||'');b=String(b||'');let d=a.length^b.length;
  for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0}
 
-const BOT_DEFS=[["Orbitalis",2.2,1050],["Kite",3.8,850],["Drifter",5.4,1250]];
+const BOT_DEFS=[["Orbitalis",2.2,1750],["Kite",3.8,1400],["Drifter",5.4,2000]];
 const BLD_COST={1:[50,0,0],2:[50,0,0],4:[75,0,2],5:[75,0,1],7:[25,0,0],10:[125,0,3],17:[250,0,10]};
 const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50,[2]],16:[50,50,[2]],8:[100,50,[5]],10:[125,50,[1]]};
 function freshBot(name,a,r){
@@ -307,8 +307,8 @@ export class Room{
    b.fuel-=h;
    let d2=b.x*b.x+b.y*b.y||1,d=Math.sqrt(d2),k=-MU/(d2*d);
    b.vx+=k*b.x*h;b.vy+=k*b.y*h;b.x+=b.vx*h;b.y+=b.vy*h;
-   if(d<170)b.hp-=h*120;
-   if(b.hp<=0||b.fuel<=0)Object.assign(b,freshBot(b.name,Math.random()*6.283,950));
+   if(d<190)b.hp-=h*120; // SUN_R140+planet50
+   if(b.hp<=0||b.fuel<=0)Object.assign(b,freshBot(b.name,Math.random()*6.283,1600));
    b.score=scoreOf(b);
   }
  }
@@ -351,7 +351,7 @@ export class Room{
    // Collision: planets must actually be touching (radii grow with mass).
    let range=src==='collision'?Math.max(rule.range,radiusOf(attacker)+radiusOf(target)+30):rule.range;
    if(dist>range){drop('range');continue}
-   let hx=clamp(ev.hx,-4000,4000,t.x),hy=clamp(ev.hy,-4000,4000,t.y);
+   let hx=clamp(ev.hx,-6000,6000,t.x),hy=clamp(ev.hy,-6000,6000,t.y);
    let impactMax=src==='collision'?radiusOf(target)+70:200;
    if(Math.hypot(hx-t.x,hy-t.y)>impactMax){drop('impact');continue}
    if(!this.bucket('ev:'+attacker.id,now,8,1)){drop('rate_events');continue}
