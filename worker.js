@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-knockback';
+const BUILD='2026-12-26-proto8-recoil';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+55*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
@@ -114,9 +114,11 @@ const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50
 const TURRET_ARC=80*Math.PI/180; // parity client: +-80deg from slot outward normal, outside = no fire
 function wrapAng(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 function slotAngleOf(p,i){let nn=Math.max(1,(p.slots||[]).length);return -Math.PI/2+i*6.283185307179586/nn+(p.rot||0)}
-function turretInArc(p,aim,ids=[10,11,12]){for(let i=0;i<(p.slots||[]).length;i++){let id=p.slots[i];
+function turretSlotInArc(p,aim,ids){for(let i=0;i<(p.slots||[]).length;i++){let id=p.slots[i];
  if(!ids.includes(id))continue;
- if(Math.abs(wrapAng(aim-slotAngleOf(p,i)))<=TURRET_ARC)return true}return false}
+ if(Math.abs(wrapAng(aim-slotAngleOf(p,i)))<=TURRET_ARC)return i}return -1} // exact weapon slot or -1: recoil/shot/cooldown ONLY on >=0
+function turretInArc(p,aim,ids=[10,11,12]){return turretSlotInArc(p,aim,ids)>=0}
+function botWeaponInArc(b,aim){return ((countId(b.slots,10)||countId(b.slots,11))&&turretInArc(b,aim,[10,11]))||(countId(b.slots,12)&&turretInArc(b,aim,[12]))||(countId(b.slots,20)&&turretInArc(b,aim,[20]))} // owned weapon exact arc, never another turret's arc
 function hitMomentumDv(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1,R=radiusOf(p);
  let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,R*R/2500),1.15));let rr=Math.hypot(p.x,p.y)||1;if(p.bot&&(dx*p.x+dy*p.y)/(l*rr)<0&&rr<1350)dv*=Math.max(.12,Math.min(1,(rr-680)/670));return{dvx:dx/l*dv,dvy:dy/l*dv}} // bot sunward impact capped
 function planetMassOf(p){let R=radiusOf(p);return R*R/2500}
@@ -472,39 +474,45 @@ export class Room{
    for(let p of[...humans,...this.bots.filter(q=>q!==b)]){if(!p||p.hp<=0)continue;let dd=Math.hypot(p.x-b.x,p.y-b.y);if(dd>=760||sunOccludes(b.x,b.y,p.x,p.y))continue;
     if(dd<bd){bd=dd;cand=p}
     let tof=dd/340,la=Math.atan2(p.y+(p.vy||0)*tof-b.y,p.x+(p.vx||0)*tof-b.x);
-    if(tur>0&&dd<700&&turretInArc(b,la)&&dd<hitBd){hitBd=dd;hitCand=p}}
+    if(tur>0&&dd<700&&botWeaponInArc(b,la)&&dd<hitBd){hitBd=dd;hitCand=p}}
    if(hitCand){cand=hitCand;bd=hitBd} // retarget to hittable if nearest cannot be hit
    let moveX=0,moveY=0;
    if(cand){let mine=planetStrength(b),theirs=planetStrength(cand),aggr=.85+((b.name.charCodeAt(0)+b.name.length*7)%40)/100;
     let tof0=bd/340;b.aimAng=Math.atan2(cand.y+(cand.vy||0)*tof0-b.y,cand.x+(cand.vx||0)*tof0-b.x); // barrel tracks target
-    let inArc=turretInArc(b,b.aimAng);
+    let inArc=botWeaponInArc(b,b.aimAng);
     let fight=tur>0&&eff>.3&&bd<620&&inArc&&(mine*aggr>=theirs*.82||bd<300)&&(b.hp>360||mine>theirs*1.25);
     if(b.hp<300&&mine<theirs*1.1)fight=false;
     b.stance=fight?'fight':(bd<520?'flee':'truce');b.targetName=cand.name;
     let dx=cand.x-b.x,dy=cand.y-b.y,dd=Math.hypot(dx,dy)||1,ux=dx/dd,uy=dy/dd;
     if(fight&&b.fireCd<=0){let burst=b.burst||0;b.fireCd=(burst>=3?1.4:.62)/(tur*Math.max(.35,eff));b.burst=burst>=3?0:burst+1;
      let tof=dd/340,tx=cand.x+(cand.vx||0)*tof,ty=cand.y+(cand.vy||0)*tof; // aim lead
-     if(!turretInArc(b,Math.atan2(ty-b.y,tx-b.x),[10,11])){b.fireCd=.3}else{ // arc gate: no phantom tracer/recoil/momentum
-     b.shotAt=now;b.shotTx=tx;b.shotTy=ty;botRecoil(b,Math.atan2(ty-b.y,tx-b.x),.35);
+     let bAng=Math.atan2(ty-b.y,tx-b.x),bSlot=turretSlotInArc(b,bAng,[10,11]);
+     if(bSlot<0){b.fireCd=.3;b.stance='reposition'}else{ // exact arc gate: no shot/recoil/cooldown-as-fired when blocked
+     b.shotAt=now;b.shotTx=tx;b.shotTy=ty;b.shotAng=bAng;b.shotSlot=bSlot;b.shotKind='bullet';b.shotTarget=cand.name;botRecoil(b,bAng,.35); // recoil tied to spawned tracer from bSlot
      let hitP=Math.max(.25,Math.min(.92,.88-dd/1800-Math.hypot(cand.vx-b.vx,cand.vy-b.vy)/900));
      if(Math.random()<hitP){let dmg=countId(b.slots,11)?18:22;
       let tofS=Math.max(.05,(dd-radiusOf(cand))/340); // bullet reaches surface after tof, not now
       this.pendingHits.push({at:now-dt*1000+(s+1)*h*1000+tofS*1000,src:'bullet',dmg,cap:1.3,dirx:tx-b.x,diry:ty-b.y,px:tx,py:ty,targetId:cand.id||null,targetName:cand.name,fromName:b.name})}}}
     // Higher weapons: laser (instant, arc), rocket (heavy, cd), satellite (orbit gun)
-    let botHit=(dmg,src,hitP)=>{botRecoil(b,Math.atan2(dy,dx),src==='rocket'?2.2:.5);if(Math.random()>=hitP)return; // recoil only when weapon actually fired (callers arc/range-gated)
-     let tr=radiusOf(cand),hx=cand.x-ux*tr,hy=cand.y-uy*tr;b.shotAt=now;b.shotTx=hx;b.shotTy=hy;
+    let botHit=(dmg,src,hitP,arcIds,recoilDv)=>{let ang=Math.atan2(dy,dx),slot=arcIds?turretSlotInArc(b,ang,arcIds):-2;
+     if(slot===-1)return false; // arc-blocked: NO recoil, NO shot, caller sets only short retry + reposition
+     if(recoilDv)botRecoil(b,ang,recoilDv); // satellite recoilDv=0: orbital gun, planet does not recoil
+     let tr=radiusOf(cand),hx=cand.x-ux*tr,hy=cand.y-uy*tr;
+     if(src!=='satellite'){b.shotAt=now;b.shotTx=hx;b.shotTy=hy;b.shotAng=ang;b.shotSlot=slot;b.shotKind=src;b.shotTarget=cand.name} // visual projectile guaranteed from gated slot
+     if(Math.random()>=hitP)return true;
      if(src!=='laser'){let spd=src==='rocket'?220:320,tofS=Math.max(.05,(dd-tr)/spd); // projectile: apply on surface arrival only
-      this.pendingHits.push({at:now-dt*1000+(s+1)*h*1000+tofS*1000,src,dmg,cap:src==='rocket'?2.6:1.3,dirx:dx,diry:dy,px:cand.x+(cand.vx||0)*tofS,py:cand.y+(cand.vy||0)*tofS,targetId:cand.id||null,targetName:cand.name,fromName:b.name});return}
+      this.pendingHits.push({at:now-dt*1000+(s+1)*h*1000+tofS*1000,src,dmg,cap:src==='rocket'?2.6:1.3,dirx:dx,diry:dy,px:cand.x+(cand.vx||0)*tofS,py:cand.y+(cand.vy||0)*tofS,targetId:cand.id||null,targetName:cand.name,fromName:b.name});return true}
      let mom=hitMomentumDv(cand,dx,dy,dmg,1.3); // laser beam: instant surface hit, smooth kick
      if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-     else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}};
-    if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0&&turretInArc(b,b.aimAng)){b.laserCd=2.2/Math.max(eff,.1);botHit(18,'laser',.95)}
-    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900&&turretInArc(b,b.aimAng,[20])){b.rocketCd=6;botHit(90,'rocket',.7)}else if(b.rocketCd<=0)b.rocketCd=.4
-    if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.9;botHit(15,'satellite',.8)}
+     else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
+    if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){if(botHit(18,'laser',.95,[12],.5))b.laserCd=2.2/Math.max(eff,.1);else{b.laserCd=.3;b.stance='reposition'}} // laser slot arc only, kinetic arc does not authorize
+    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(botHit(90,'rocket',.7,[20],2.2))b.rocketCd=6;else{b.rocketCd=.4;b.stance='reposition'}}
+    if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.9;botHit(15,'satellite',.8,null,0)}
     let battleWant=null;
     let botR=Math.hypot(b.x,b.y),tgtR=Math.hypot(cand.x,cand.y);
     if(b.stance==='flee')battleWant=[-ux,-uy];
     else if(fight){let radial=dd>500?1:dd<360?-1:0;if(radial>0&&(botR<1050||tgtR<botR-160))radial=0;let strafe=inArc?.55:1.1;battleWant=[ux*radial-uy*strafe,uy*radial+ux*strafe]}
+    else if(tur>0&&!inArc&&dd<700&&(mine*aggr>=theirs*.82||dd<300)){b.stance='reposition';let strafeSign=(b.name.charCodeAt(0)%2)?1:-1;battleWant=[-uy*strafeSign,ux*strafeSign]} // arc-blocked: orbit/reposition until a turret bears, never fire-state
     else if(dd<520)battleWant=[-ux*.6-uy*.4,-uy*.6+ux*.4];
     else battleWant=null;
     let want=botNavWant(b,eff,battleWant,b.stance);
