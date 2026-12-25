@@ -107,7 +107,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-panel-scale-proto8';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-retarget-impact-proto8';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2]; // cumulative mass slots 5..15; increments .6/.9/1.3/1.8/2.4/3.2/4.2/5.5/7.1/9.2 (converter 1x total 1086s to 15; quantum 2x rate) // Gravity OVERRIDE held: g(r)=470/r^0.7 + 15*exp(-(r-575)/300), steeper exponential close (g600=19.14,g700=14.68,g900=9.10) gentler far (g1750=2.82,g2600=1.93). circVel=sqrt(g*r); trajectory/physics/spawn/respawn/worker share gravG().
 const beltCv=document.createElement('canvas');beltCv.width=beltCv.height=1024;{let g=beltCv.getContext('2d');g.translate(512,512);g.scale(1024/6400,1024/6400);
@@ -285,9 +285,9 @@ const BLD=[
 // [id,name,cat,mineralCost,gasCost,power(+gen/-use per s),techReq(-1=upgrade-only),icon] vanilla decompile; USER OVERRIDE turbine +50/s (vanilla +75), battery cap 2000mAs (vanilla 1500)
 [1,"Research Lab","Tech",50,0,-30,0,"◍"],[2,"Extractor","Resources",50,0,-30,0,"⛏"],[3,"Ultra Extractor","Resources",50,150,-90,-1,"⛏"],[4,"Gas Condenser","Resources",75,0,-40,2,"♨"],[5,"Mass Converter","Resources",75,0,-50,1,"♻"],[6,"Quantum Mass Converter","Resources",150,100,-100,-1,"⚛"],[7,"Wind Turbine","Energy",25,0,50,0,"✦"],[8,"Super Wind Turbine","Energy",50,0,100,-1,"✦"],[9,"Ultra Wind Turbine","Energy",75,0,125,-1,"✦"],[10,"Kinetic Turret","Combat",125,0,-10,3,"⌖"],[11,"Machine Gun","Combat",175,50,-20,-1,"⌖"],[12,"Laser Turret","Combat",200,75,-20,7,"☀"],[13,"Magnet","Tech",100,50,-20,4,"🧲"],[14,"Battery","Energy",100,50,0,5,"▭"],[15,"Observatory","Tech",100,50,-40,6,"◎"],[16,"Solar Panel","Energy",250,0,20,8,"▦"],[17,"Thruster","Tech",250,0,-20,10,"▲"],[18,"Collector","Resources",250,0,-100,16,"◉"],[19,"Satellite Launcher","Combat",200,200,0,9,"✧"],[20,"Rocket Launcher","Combat",200,200,0,11,"➤"]];
 const UPGRADE={2:3,5:6,7:8,8:9,10:11}; // upgrade replaces placed buildings in slots; ultra tiers never in Build
-const UPGRADE_COST={2:[450,375],5:[1350,250],7:[450,0],8:[675,0],10:[1575,125]}; // OVERRIDE 2026-12-26: 9x mineral / 2.5x gas vs former displayed target costs (50/150,150/100,50/0,75/0,175/50), deducted on start, converts all placed
+const UPGRADE_COST={2:[225,225],5:[675,150],7:[225,0],8:[340,0],10:[790,75]}; // OVERRIDE 2026-12-26: 4.5x mineral / 1.5x gas vs former displayed target costs (50/150,150/100,50/0,75/0,175/50), deducted on start, converts all placed
 function upgradeCost(from){return UPGRADE_COST[from]||[0,0]}
-function buildCost(id){let b=BLDMAP[id];return b?[b[3],b[4]]:[0,0]} // 9x/2.5x multiplier applies ONLY to the upgrade job (upgradeCost); building an upgraded tier itself costs its normal base price (Ultra50/150 Quantum150/100 Super50 UltraT75 Machine175/50), UI/demolish/buildNow all read this
+function buildCost(id){let b=BLDMAP[id];return b?[b[3],b[4]]:[0,0]} // 4.5x/1.5x multiplier applies ONLY to the upgrade job (upgradeCost); building an upgraded tier itself costs its normal base price (Ultra50/150 Quantum150/100 Super50 UltraT75 Machine175/50), UI/demolish/buildNow all read this
 let dragBld=null,hoverSlot=null,selOcc=null;let me, bots=[], asteroids=[], shards=[], bullets=[], remotes=[], cam={x:0,y:0,z:1.05,tz:1.05}, keys={}, mouse={x:0,y:0,down:false}, selBuild=null, selSlot=null, cat="Resources", panelMode=null, panelTab='research', upgSlot=null, thrust={x:0,y:0}, start=performance.now();
 let rockets=[],rocketCd=0,satellites=[];const STARS=Array.from({length:110},(_,i)=>[(i*197.3)%1,(i*311.7)%1]);let trajCache=[],trajFrame=0,hudCd=0,boardCd=0,fpsN=0,fpsT=performance.now(),fpsVal=0,frameMs=16,quality=1;const trajObj={x:0,y:0,px:0,py:0,vx:0,vy:0};const fpsEl=document.getElementById('fps');const trajPts=new Float32Array(4096);let effects=[],shakeAmp=0,shakeT=0,dead=null,lifeStartAt=performance.now(),lastDamageSrc='';function addBurst(x,y,vx,vy,n,cols,spd,life,size){if(effects.length>220)return;for(let i=0;i<n;i++){let a=Math.random()*6.283,v=spd*(.25+Math.random()*.95);effects.push({x,y,vx:vx+Math.cos(a)*v,vy:vy+Math.sin(a)*v,t:0,life:life*(.5+Math.random()*.8),size:size*(.5+Math.random()),col:cols[i%cols.length]})}effects.push({ring:true,x,y,t:0,life:.55,size:size*3,col:cols[0]})}function addShake(amp){shakeAmp=Math.max(shakeAmp,Math.min(14,amp));shakeT=Math.max(shakeT,.45)}let trajN=0,trajDanger=false,trajClosed=false;let CLIENT_ID='',CLIENT_TOKEN='',syncGen=0,syncAbort=null,authResets=[],authRetryTimer=0,serverJoinTime=0,updateBannerShown=false,lastReplaced=null;const PROTO_VER=8;
 let hasNetSnap=false,claimingIdentity=false,netHalted=false,lastBoardHtml='';
@@ -645,11 +645,11 @@ function impactFx(hx,hy,nx,ny,dmg,shielded,bvx=0,bvy=0,anchor=null){let anch=anc
  if(effects.length>200)return;
  let n=Math.min(18,5+Math.round(dmg/2)),base=Math.atan2(ny,nx);
  for(let i=0;i<n;i++){let a=base+(Math.random()-.5)*1.5,sp=(46+Math.random()*70)*Math.min(1.8,.6+dmg/40);
-  effects.push({...anch,x:hx,y:hy,vx:bvx+Math.cos(a)*sp,vy:bvy+Math.sin(a)*sp,t:0,life:.32+Math.random()*.3,
+  effects.push({...anch,x:hx,y:hy,vx:bvx+Math.cos(a)*sp,vy:bvy+Math.sin(a)*sp,t:0,fresh:1,life:.32+Math.random()*.3,
    size:1.6+Math.random()*2.2+Math.min(2,dmg/30),col:['#ffd83d','#ff8c42','#e8eef4'][i%3]})}
- effects.push({...anch,ring:true,x:hx,y:hy,t:0,life:.38,size:5+Math.min(14,dmg*.35),col:shielded?'#59d7f2':'#ffd83d'});
- if(shielded)effects.push({...anch,ring:true,x:hx,y:hy,t:0,life:.6,size:12+Math.min(22,dmg*.5),col:'#59d7f2'}); // shield ripple
- effects.push({...anch,x:hx,y:hy,vx:bvx,vy:bvy,t:0,life:.14,size:4+Math.min(6,dmg/12),col:'#ffffff'})} // flash
+ effects.push({...anch,ring:true,x:hx,y:hy,t:0,fresh:1,life:.38,size:5+Math.min(14,dmg*.35),col:shielded?'#59d7f2':'#ffd83d'});
+ if(shielded)effects.push({...anch,ring:true,x:hx,y:hy,t:0,fresh:1,life:.6,size:12+Math.min(22,dmg*.5),col:'#59d7f2'}); // shield ripple
+ effects.push({...anch,x:hx,y:hy,vx:bvx,vy:bvy,t:0,fresh:1,life:.14,size:4+Math.min(6,dmg/12),col:'#ffffff'})} // flash
 // Projectile momentum: dv along projectile dir, scaled dmg/planet mass, capped (no catapult).
 function hitMomentum(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1;
  let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,planetMass(p)),1.15)); // nerfed 37%: R50 .95, R90 .25, R120 .13 (dmg25)
@@ -1142,7 +1142,7 @@ async function handleSnapshot(j,seq,gapAtStart,gen,roomAtStart,isAck){
   if(seenEvents.has(ev.id))return;seenEvents.set(ev.id,nowMs);
   if(ev.type==='damage'){damagePlanet(me,ev.dmg,ev.src,ev.hx,ev.hy);
    if(Number.isFinite(ev.dvx)){me.vx+=ev.dvx;me.vy+=ev.dvy||0} // projectile momentum sync
-   if(Number.isFinite(ev.hx)){let nl=Math.hypot(ev.hx-me.x,ev.hy-me.y)||1;
+   if(Number.isFinite(ev.hx)&&!(ev.src==='bullet'&&String(ev.from||'').startsWith('bot:'))){let nl=Math.hypot(ev.hx-me.x,ev.hy-me.y)||1; // bot bullet FX already spawned same frame by tracer hit; no delayed duplicate
     let sR=planetRadius(me)+(me.tech.has(12)?6:0);impactFx(me.x+(ev.hx-me.x)/nl*sR,me.y+(ev.hy-me.y)/nl*sR,(ev.hx-me.x)/nl,(ev.hy-me.y)/nl,ev.dmg,me.tech.has(12),me.vx,me.vy,me);addShake(Math.min(5,1+ev.dmg/12))}}});
  for(let[k,t]of seenEvents)if(nowMs-t>60000)seenEvents.delete(k);
  while(seenEvents.size>500)seenEvents.delete(seenEvents.keys().next().value);
@@ -1297,7 +1297,15 @@ function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math
 function botUpgradeTick(b,dt,eff){b.upgraded=b.upgraded||new Set();if(b.upgFrom){b.upgLeft=(b.upgLeft||0)-dt*Math.max(.15,eff);if(b.upgLeft<=0){let from=b.upgFrom,to=UPGRADE[from];b.slots=b.slots.map(id=>id===from?to:id);b.upgraded.add(from);b.upgFrom=0;syncSlots(b)}return}
  for(let from of[7,2,10,5,8]){if(!counts(b,from)||b.upgraded.has(from))continue;let c=upgradeCost(from);if(b.min>=c[0]+220&&b.gas>=c[1]+30){b.min-=c[0];b.gas-=c[1];b.upgFrom=from;b.upgLeft=40;break}}}
 function botBattleTick(b,dt,eff,targets){let tur=counts(b,10)+counts(b,11)*2+counts(b,12)*2;b.fireCd=(b.fireCd||0)-dt;b.stanceT=(b.stanceT||0)-dt;
- let cand=null,bd=1e18;for(let p of targets){if(!p||p.hp<=0||p===b)continue;let d=Math.hypot(p.x-b.x,p.y-b.y);if(d<760&&d<bd&&!sunOccludes(b.x,b.y,p.x,p.y)){bd=d;cand=p}}
+ let cand=null,bd=1e18,hitCand=null,hitBd=1e18;
+ for(let p of targets){if(!p||p.hp<=0||p===b)continue;let d=Math.hypot(p.x-b.x,p.y-b.y);if(d>=760||sunOccludes(b.x,b.y,p.x,p.y))continue;
+  if(d<bd){bd=d;cand=p}
+  // Hittable = weapon in arc at lead aim, inside bullet range, clear LOS.
+  // Retarget: if current/nearest target cannot be hit by any weapon, pick
+  // nearest hittable instead of orbiting a target no turret can bear on.
+  let tof=d/340,la=Math.atan2(p.y+p.vy*tof-b.y,p.x+p.vx*tof-b.x);
+  if(tur>0&&d<700&&pickTurret(b,la,[10,11,12])>=0&&d<hitBd){hitBd=d;hitCand=p}}
+ if(hitCand){cand=hitCand;bd=hitBd}
  if(!cand){b.stance='truce';return[0,0]}
  let mine=planetStrength(b),theirs=planetStrength(cand),aggr=.85+((b.name.charCodeAt(0)+b.name.length*7)%40)/100;
  let tof0=bd/340;b.aimAng=Math.atan2(cand.y+cand.vy*tof0-b.y,cand.x+cand.vx*tof0-b.x); // barrel tracks target
@@ -1434,7 +1442,12 @@ bullets=bullets.filter(b=>{verlet(b,dt);b.life-=dt;b.age=(b.age||0)+dt;
    let sh=sweptHit(b,slot,sr);if(sh&&(!best||sh.t<best.t)){best={...sh,hx:sh.hx,hy:sh.hy};bestP=p;bestA=null}}}
  for(let a of asteroids){let h=sweptHit(b,a,a.r);if(h&&(!best||h.t<best.t)){best=h;bestA=a;bestP=null}}
  if(best){let hx=best.hx,hy=best.hy;b.x=hx;b.y=hy;
-  if(b.visualOnly)return false;
+  if(b.visualOnly){ // server-bot tracer: FX NOW at exact surface, same frame,
+   // no waiting for damage-event sync (that was the visible delay/off feel)
+   let dmg=b.dmg||22,shielded=!!(bestP&&bestP.tech&&bestP.tech.has&&bestP.tech.has(12));
+   impactFx(hx,hy,best.nx,best.ny,dmg,shielded,(bestP||bestA).vx,(bestP||bestA).vy,bestP||bestA);
+   if(bestP===me)addShake(Math.min(5,1+dmg/12));
+   return false}
   let pvx=b.vx-(b.owner?b.owner.vx:0),pvy=b.vy-(b.owner?b.owner.vy:0);
   if(bestA){impactFx(hx,hy,best.nx,best.ny,12,false,bestA.vx,bestA.vy,bestA);
    damageAsteroid(bestA,12,b.src==='satellite'?'satellite':'bullet');return false}
@@ -1494,7 +1507,8 @@ satellites=satellites.filter(q=>{
  return q.life>0});
 if(upgradeFrom&&now>=upgradeEndAt){let from=BLDMAP[upgradeFrom],to=BLDMAP[UPGRADE[upgradeFrom]],n=0;me.slots=me.slots.map(id=>id===from[0]?(n++,to[0]):id);me.upgraded=me.upgraded||new Set();me.upgraded.add(from[0]);upgradeMsg=from[1]+' upgraded to '+to[1]+' ('+n+' building'+(n===1?'':'s')+')';if(!(panelMode==='research'&&panelTab==='upgrades'))msg(upgradeMsg);upgradeFrom=0;upgradeEndAt=0;upgradeProg=0;upgSlot=null;upgChosen=0;try{sessionStorage.removeItem('planetarUpgrade')}catch(e){}syncSlots(me);renderPanel()}
 if(researchId&&now>=researchEndAt){me.tech.add(researchId);msg(TECH.find(t=>t[0]===researchId)[1]+' complete');let rb=document.getElementById('resBtn');rb.classList.remove('shake');void rb.offsetWidth;rb.classList.add('shake');setTimeout(()=>rb.classList.remove('shake'),1800);researchId=0;researchEndAt=0;researchProg=1;lastResearchShown=Infinity;renderPanel()}
-for(let e of effects){e.t+=dt;if(!e.ring){e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=(1-dt*.7);e.vy*=(1-dt*.7)}}
+for(let e of effects){if(e.fresh){e.fresh=0;continue} // newborn impact FX render age0 at exact surface this frame, age from next step
+e.t+=dt;if(!e.ring){e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=(1-dt*.7);e.vy*=(1-dt*.7)}}
 effects=effects.filter(e=>e.t<e.life);if(shakeT>0){shakeT-=dt;if(shakeT<=0)shakeAmp=0}
 netCd-=dt;if(netCd<=0){netCd=.25;syncNet()}}
 const hudEls={min:document.getElementById('min'),gas:document.getElementById('gas'),
