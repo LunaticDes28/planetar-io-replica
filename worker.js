@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-sun525-gravity-proto4';
+const BUILD='2026-12-26-research-zones-proto4';
 const PROTO_VER=4,MIN_PROTO_VER=4; // proto4: SUN_R 525 + gravity profile g=174515/r^1.55 incompatible with proto3; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,GRAV_A=174515,GRAV_P=1.55,SUN_R=525,ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380; // idle/background tab remains in arena+leaderboard up to 30m // parity with client big map
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
