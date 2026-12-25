@@ -1,4 +1,4 @@
-const BUILD='2026-12-25-gemini-phase1';
+const BUILD='2026-12-25-connection-termination-converter';
 const MAX_REAL=12,MU=1152000,ACTIVE_MS=15000,RESTORE_MS=120000,BELT_R=1650,BELT_W=420;
 const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500;
 function spawnFor(index,others,seed=0){
@@ -98,7 +98,7 @@ function normalizeSrc(src){
 export class Room{
  constructor(state){
   this.state=state;this.players=new Map();this.events=[];this.eventKeys=new Set();
-  this.respawns=new Map();this.bots=BOT_DEFS.map(d=>freshBot(d[0],d[1],d[2]));this.botsT=0;
+  this.respawns=new Map();this.closedSessions=new Map();this.bots=BOT_DEFS.map(d=>freshBot(d[0],d[1],d[2]));this.botsT=0;
   this.dirty=new Set();this.dirtyBots=false;this.lastFlush=0;this.lastRollup=0;
   this.stats={polls:0,seqGaps:0,evOk:0,evDrop:0,dbWrites:0,authFail:0,ages:[]};
   this.rate=new Map();this.sql=null;this.room='?';
@@ -196,6 +196,7 @@ export class Room{
   if(this.events.length>MAX_EVENTS)this.events=this.events.slice(-MAX_EVENTS);
   this.eventKeys=new Set(this.events.map(e=>e.from+'\0'+e.id));
   for(let[k,v]of this.rate)if(now-v.t>60000)this.rate.delete(k);
+  for(let[k,exp]of this.closedSessions)if(now>exp)this.closedSessions.delete(k);
  }
  active(now){return[...this.players.values()].filter(v=>now-v.t<=ACTIVE_MS&&!v.leftAt)}
  maybeRollup(now,force=false){
@@ -245,8 +246,10 @@ export class Room{
  }
  uniqueName(requested,selfId,now){
   let base=cleanName(requested);
+  // Only ACTIVE connections reserve a name. A left/inactive restore tombstone
+  // keeps its planet for 120s but must not force AKSFSW -> AKSFSW 2/3.
   let taken=new Set([...this.players.values()]
-   .filter(v=>v.id!==selfId&&now-v.t<=RESTORE_MS).map(v=>v.name));
+   .filter(v=>v.id!==selfId&&now-v.t<=ACTIVE_MS&&!v.leftAt).map(v=>v.name));
   if(!taken.has(base))return base;
   let m=base.match(/^(.*?)\s*(\d+)$/),stem=m?m[1]:base,n=m?+m[2]+1:2;
   while(taken.has(stem+' '+n))n++;
@@ -325,10 +328,31 @@ export class Room{
    return Response.json({error:'missing_session',authFail:true},{status:400,headers:cors});
   }
   let suppliedId=String(p.id||'').slice(0,40);
+  if(!p.leave&&(this.closedSessions.has(suppliedId+'\0'+session)||this.closedSessions.has('\0'+session))){
+   this.log('stale',{id:suppliedId,sess:session,seq,reason:'terminated_session'});
+   return Response.json(this.snapshot(now,null,{spawn:null,restore:null,replaced:true,
+    stale:true,events:[]}),{headers:cors});
+  }
   let existing=suppliedId?this.players.get(suppliedId):null;
   let token=String(p.token||'').slice(0,128);
   let issuedToken=null;
 
+  // Session-only leave/terminate: join was still in flight, client never
+  // learned its server id/token. The unguessable session id identifies the
+  // zombie record (if the join landed first) and blocks it if it lands later.
+  if(p.leave&&!suppliedId){
+   this.closedSessions.set('\0'+session,now+RESTORE_MS);
+   let zombie=[...this.players.values()].find(v=>v.session===session);
+   if(zombie){
+    if(p.terminate){this.players.delete(zombie.id);this.respawns.delete(zombie.id);
+     this.dirty.add(zombie.id);this.log('terminate',{id:zombie.id,seq,activeN:this.active(now).length})}
+    else{zombie.leftAt=now;zombie.closedSession=session;
+     zombie.t=Math.min(zombie.t,now-ACTIVE_MS-1);this.dirty.add(zombie.id);
+     this.log('leave',{id:zombie.id,seq,activeN:this.active(now).length})}
+    this.flushSql(true);await this.scheduleAlarm(now);
+   }
+   return Response.json(this.snapshot(now,null,{spawn:null,restore:null,replaced:false,stale:false,events:[]}),{headers:cors});
+  }
   // Leave: authenticated, session-bound, and closed sessions cannot resurrect.
   if(p.leave){
    if(!existing||!token||!existing.tokenHash||
@@ -336,10 +360,21 @@ export class Room{
     this.stats.authFail++;this.log('auth_fail',{id:suppliedId,reason:'leave'});
     return Response.json({error:'auth_fail',authFail:true},{status:403,headers:cors});
    }
-   existing.leftAt=now;existing.closedSession=session;
-   existing.t=Math.min(existing.t,now-ACTIVE_MS-1);
-   this.dirty.add(existing.id);this.flushSql(true);await this.scheduleAlarm(now);
-   this.log('leave',{id:existing.id,sess:session,seq,activeN:this.active(now).length});
+   this.closedSessions.set(existing.id+'\0'+session,now+RESTORE_MS);
+   if(p.terminate){
+    // Explicit termination (menu / mode switch): delete the record now so
+    // name, spawn and leaderboard slot are freed immediately, not on expiry.
+    // closedSessions stops an in-flight join/sync resurrecting it.
+    let deadId=existing.id;
+    this.players.delete(deadId);this.respawns.delete(deadId);
+    this.dirty.add(deadId);this.flushSql(true);await this.scheduleAlarm(now);
+    this.log('terminate',{id:deadId,sess:session,seq,activeN:this.active(now).length});
+   }else{
+    existing.leftAt=now;existing.closedSession=session;
+    existing.t=Math.min(existing.t,now-ACTIVE_MS-1);
+    this.dirty.add(existing.id);this.flushSql(true);await this.scheduleAlarm(now);
+    this.log('leave',{id:existing.id,sess:session,seq,activeN:this.active(now).length});
+   }
    return Response.json(this.snapshot(now,null,{spawn:null,restore:null,replaced:false,stale:false,events:[]}),{headers:cors});
   }
 
@@ -357,6 +392,11 @@ export class Room{
     {status:403,headers:cors});
   }
 
+  if(existing&&p.join&&existing.closedSession&&session===existing.closedSession){
+   this.log('stale',{id:existing.id,sess:session,seq,reason:'closed_session_join'});
+   return Response.json(this.snapshot(now,existing.id,{spawn:null,restore:null,replaced:true,
+    stale:true,events:[]}),{headers:cors});
+  }
   let isNew=!existing;
   let id=existing?existing.id:null;
   let activeNow=this.active(now);
@@ -396,7 +436,7 @@ export class Room{
    this.players.set(id,existing);
   }
 
-  let used=new Set([...this.players.values()].filter(v=>v.id!==id).map(v=>v.spawnIndex));
+  let used=new Set(this.active(now).filter(v=>v.id!==id).map(v=>v.spawnIndex));
   let idx=existing.spawnIndex!==undefined?existing.spawnIndex:0;
   if(isNew||used.has(idx)){idx=0;while(used.has(idx))idx++}
   existing.spawnIndex=idx;
