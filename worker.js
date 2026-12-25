@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-escape';
+const BUILD='2026-12-26-proto8-arc';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
@@ -471,24 +471,25 @@ export class Room{
    // Battle AI: fight/truce/flee by strength, health, range, energy, sun LOS.
    let tur=countId(b.slots,10)+countId(b.slots,11)*2+countId(b.slots,12)*2;
    b.fireCd=(b.fireCd||0)-h;b.laserCd=(b.laserCd||0)-h;b.rocketCd=(b.rocketCd||0)-h;b.satCd=(b.satCd||0)-h;b.hitCd=Math.max(0,(b.hitCd||0)-h);
-   let cand=null,bd=1e18,hitCand=null,hitBd=1e18;
-   for(let p of[...humans,...this.bots.filter(q=>q!==b)]){if(!p||p.hp<=0)continue;let dd=Math.hypot(p.x-b.x,p.y-b.y);if(dd>=760||sunOccludes(b.x,b.y,p.x,p.y))continue;
-    if(dd<bd){bd=dd;cand=p}
+   let cand=null,bd=1e18;
+   for(let p of[...humans,...this.bots.filter(q=>q!==b)]){if(!p||p.hp<=0)continue;let dd=Math.hypot(p.x-b.x,p.y-b.y);if(dd>=700||sunOccludes(b.x,b.y,p.x,p.y))continue;
     let tof=dd/340,la=Math.atan2(p.y+(p.vy||0)*tof-b.y,p.x+(p.vx||0)*tof-b.x);
-    if(tur>0&&dd<700&&botWeaponInArc(b,la)&&dd<hitBd){hitBd=dd;hitCand=p}}
-   if(hitCand){cand=hitCand;bd=hitBd} // retarget to hittable if nearest cannot be hit
+    // Target ONLY if some owned weapon can hit (exact arc, or satellite
+    // orbital no-arc). Out of every arc: no lock/aim/reposition at all.
+    let hittable=botWeaponInArc(b,la)||(countId(b.slots,19)&&b.tech.includes(9));
+    if(hittable&&dd<bd){bd=dd;cand=p}} // nearest hittable = retarget
    let moveX=0,moveY=0;
    if(cand){let mine=planetStrength(b),theirs=planetStrength(cand),aggr=.85+((b.name.charCodeAt(0)+b.name.length*7)%40)/100;
     let tof0=bd/340;b.aimAng=Math.atan2(cand.y+(cand.vy||0)*tof0-b.y,cand.x+(cand.vx||0)*tof0-b.x); // barrel tracks target
     let inArc=botWeaponInArc(b,b.aimAng);
-    let fight=tur>0&&eff>.3&&bd<620&&inArc&&(mine*aggr>=theirs*.82||bd<300)&&(b.hp>360||mine>theirs*1.25);
+    let fight=(tur>0||countId(b.slots,20)||countId(b.slots,19))&&eff>.3&&bd<620&&(inArc||(countId(b.slots,19)&&b.tech.includes(9)))&&(mine*aggr>=theirs*.82||bd<300)&&(b.hp>360||mine>theirs*1.25);
     if(b.hp<300&&mine<theirs*1.1)fight=false;
     b.stance=fight?'fight':(bd<520?'flee':'truce');b.targetName=cand.name;
     let dx=cand.x-b.x,dy=cand.y-b.y,dd=Math.hypot(dx,dy)||1,ux=dx/dd,uy=dy/dd;
-    if(fight&&b.fireCd<=0){let burst=b.burst||0;b.fireCd=(burst>=3?1.4:.62)/(tur*Math.max(.35,eff));b.burst=burst>=3?0:burst+1;
+    if(fight&&b.fireCd<=0&&(countId(b.slots,10)||countId(b.slots,11))){let burst=b.burst||0;b.fireCd=(burst>=3?1.4:.62)/(tur*Math.max(.35,eff));b.burst=burst>=3?0:burst+1;
      let tof=dd/340,tx=cand.x+(cand.vx||0)*tof,ty=cand.y+(cand.vy||0)*tof; // aim lead
      let bAng=Math.atan2(ty-b.y,tx-b.x),bSlot=turretSlotInArc(b,bAng,[10,11]);
-     if(bSlot<0){b.fireCd=.3;b.stance='reposition'}else{ // exact arc gate: no shot/recoil/cooldown-as-fired when blocked
+     if(bSlot<0){b.fireCd=.3}else{ // lead out of kinetic arc: no shot/recoil; exact arc gate otherwise
      b.shotAt=now;b.shotTx=tx;b.shotTy=ty;b.shotAng=bAng;b.shotSlot=bSlot;b.shotKind='bullet';b.shotTarget=cand.name;botRecoil(b,bAng,.35); // recoil tied to spawned tracer from bSlot
      let hitP=Math.max(.25,Math.min(.92,.88-dd/1800-Math.hypot(cand.vx-b.vx,cand.vy-b.vy)/900));
      if(Math.random()<hitP){let dmg=countId(b.slots,11)?18:22;
@@ -506,20 +507,19 @@ export class Room{
      let mom=hitMomentumDv(cand,dx,dy,dmg,1.3); // laser beam: instant surface hit, smooth kick
      if(cand.id){let ev={id:'bot'+now+'-'+Math.random().toString(36).slice(2,8),type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
      else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
-    if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){if(botHit(18,'laser',.95,[12],.5))b.laserCd=2.2/Math.max(eff,.1);else{b.laserCd=.3;b.stance='reposition'}} // laser slot arc only, kinetic arc does not authorize
-    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(botHit(90,'rocket',.7,[20],2.2))b.rocketCd=6;else{b.rocketCd=.4;b.stance='reposition'}}
+    if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){if(botHit(18,'laser',.95,[12],.5))b.laserCd=2.2/Math.max(eff,.1);else{b.laserCd=.3}} // laser slot arc only, kinetic arc does not authorize
+    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(botHit(90,'rocket',.7,[20],2.2))b.rocketCd=6;else{b.rocketCd=.4}}
     if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.9;botHit(15,'satellite',.8,null,0)}
     let battleWant=null;
     let botR=Math.hypot(b.x,b.y),tgtR=Math.hypot(cand.x,cand.y);
     if(b.stance==='flee')battleWant=[-ux,-uy];
     else if(fight){let radial=dd>500?1:dd<360?-1:0;if(radial>0&&(botR<1050||tgtR<botR-160))radial=0;let strafe=inArc?.55:1.1;battleWant=[ux*radial-uy*strafe,uy*radial+ux*strafe]}
-    else if(tur>0&&!inArc&&dd<700&&(mine*aggr>=theirs*.82||dd<300)){b.stance='reposition';let strafeSign=(b.name.charCodeAt(0)%2)?1:-1;battleWant=[-uy*strafeSign,ux*strafeSign]} // arc-blocked: orbit/reposition until a turret bears, never fire-state
     else if(dd<520)battleWant=[-ux*.6-uy*.4,-uy*.6+ux*.4];
     else battleWant=null;
     let want=botNavWant(b,eff,battleWant,b.stance);
     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool*power)}
     else b.spool=Math.max(0,(b.spool||0)-.9*h)}
-   else{b.stance='truce';
+   else{b.stance='truce';b.targetName=null;b.aimAng=null; // no hittable target: drop lock, barrel idle sway (client)
     let want=botNavWant(b,eff,null,'truce');
     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;b.gas=Math.max(0,b.gas-h*1.1*b.spool*power)}
     else b.spool=Math.max(0,(b.spool||0)-.9*h)}
