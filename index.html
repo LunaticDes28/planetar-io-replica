@@ -27,7 +27,7 @@ button{-webkit-text-stroke:0;-webkit-appearance:none;appearance:none;border:3px 
 .tcard .desc{font-size:12.5px;line-height:1.3;margin-top:4px;overflow:visible;overflow-wrap:break-word}.tcard .ico{position:absolute;left:9px;bottom:7px;width:30px;height:30px;border:2px solid rgba(0,0,0,.35);border-radius:5px;background:rgba(0,0,0,.18);text-align:center;font-size:20px;line-height:28px}
 .tcard .desc{margin-left:38px}.tcard.done{background:#f7c948;color:#fff}
 .tcard.lock{background:#767c84}.tcard.avail{box-shadow:none}.tcard.researching{background:#59b7e8}.tcard .prog{position:absolute;left:0;bottom:0;height:7px;background:#2f6fb2}
-.buildWrap{display:flex;flex-direction:column;gap:8px}.buildRow{display:flex;gap:4px;align-items:flex-end;height:92px}.buildRow.open{margin:18px 0}.buildRow button{flex:0 0 92px;width:92px;height:92px;padding:7px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap}.buildRow button.on{outline:3px solid rgba(255,255,255,.75)}
+.buildWrap{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.buildRow{display:flex;gap:4px;align-items:flex-end;height:92px}.buildRow.open{margin:18px 0}.buildRow button{flex:0 0 92px;width:92px;height:92px;padding:7px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.05;overflow:hidden;white-space:nowrap}.buildRow button.on{outline:3px solid rgba(255,255,255,.75)}
 .card{background:#7fb2dd}.card.lock{background:#767c84;opacity:.85}
 #lobby{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:5;pointer-events:auto}
 #lobby .sheet{background:#3c4652;border:4px solid #222;border-radius:12px;padding:28px;width:min(420px,92vw);text-align:center}
@@ -56,7 +56,7 @@ input{font:700 16px Ubuntu;padding:8px;border-radius:6px;border:3px solid #1a1a1
 #thr{position:absolute;left:14px;bottom:92px;width:250px;height:250px;background:#c92a2a;border:4px solid #222;border-radius:10px;display:none;text-align:center;padding-top:8px}
 #thrPad{width:190px;height:190px;margin:8px auto;border:3px solid #fff;border-radius:50%;position:relative;cursor:crosshair;background:radial-gradient(circle,transparent 30%,rgba(255,255,255,.25) 31%,transparent 32%,transparent 60%,rgba(255,255,255,.25) 61%,transparent 62%)}
 #thrArrow{position:absolute;left:50%;top:50%;width:4px;height:0;background:#fff;transform-origin:bottom center}
-#msg{position:absolute;bottom:142px;left:50%;transform:translateX(-50%);font-size:18px;max-width:92vw;text-align:center;overflow-wrap:break-word}#dem{margin-left:106px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:left}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:52px;height:52px;display:block;margin:6px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
+#msg{position:absolute;bottom:142px;left:50%;transform:translateX(-50%);font-size:18px;max-width:92vw;text-align:center;overflow-wrap:break-word}#dem{align-self:flex-start;margin-left:96px;width:auto;max-width:240px;padding:9px 14px;font-size:15px;line-height:1.1;white-space:normal;text-align:center;pointer-events:auto}.fit{overflow:hidden}#panel,#panel button,#panel .card,#board,#lobby,#thr{color:#fff;font-weight:700}.cardSpr{width:52px;height:52px;display:block;margin:6px auto 0;pointer-events:none}.tcard canvas.ico{padding:0;background:rgba(0,0,0,.18)}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}.shake{animation:shake .55s ease-in-out 3}#converter{position:absolute;left:50%;transform:translateX(-50%);bottom:100px;width:min(420px,55vw);display:none;text-align:center;font-size:14px}#converter .bar{height:18px}#converter i{background:#9b59d0}
 @media(max-width:700px){#board{display:none}#sys{font-size:19px}#bars{width:42vw}button{padding:12px}}
 </style></head><body>
@@ -269,7 +269,7 @@ let afford=to&&me.min>=to[3]&&me.gas>=to[4];
 p.innerHTML=`<div class=tabs><button class="tab off" id=tabRes>Research</button><button class="tab on" id=tabUpg>Upgrades</button></div>
 <div style="display:flex;min-height:420px">
 <div style="width:150px;border-right:3px solid rgba(0,0,0,.25);padding:14px;display:flex;flex-direction:column;gap:10px">
-${ups.length?ups.map(o=>`<div class=card data-upg="${o.i}" style="width:118px;height:104px;min-height:104px;position:relative;cursor:pointer;background:${BLDMAP[o.id][2]==='Energy'?'#35c759':BLDMAP[o.id][2]==='Combat'?'#e5484d':'#5145b8'};${upgSlot===o.i?'outline:4px solid #fff':''}"><canvas class=cardSpr width=128 height=128 data-spr="b${o.id}"></canvas><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11.5px">${BLDMAP[o.id][1]} · slot ${o.i+1}</b></div>`).join(''):'<span class=out>No upgradeable buildings placed</span>'}
+${ups.length?ups.map(o=>`<div class=card data-upg="${o.i}" style="width:92px;height:92px;min-height:92px;flex:none;position:relative;cursor:pointer;background:${BLDMAP[o.id][2]==='Energy'?'#35c759':BLDMAP[o.id][2]==='Combat'?'#e5484d':'#5145b8'};${upgSlot===o.i?'outline:4px solid #fff':''}"><canvas class=cardSpr width=128 height=128 data-spr="b${o.id}"></canvas><b class="out fit" style="position:absolute;left:3px;right:3px;bottom:3px;font-size:11px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${BLDMAP[o.id][1]} · slot ${o.i+1}</b></div>`).join(''):'<span class=out>No upgradeable buildings placed</span>'}
 </div>
 <div style="flex:1;text-align:center;padding:22px">
 <h2 class=out style="margin:4px 0 26px">Choose a building to upgrade</h2>
@@ -278,7 +278,7 @@ ${ups.length?ups.map(o=>`<div class=card data-upg="${o.i}" style="width:118px;he
 <div style="font-size:64px;color:#fff3b0" class=out>➜</div>
 <div style="width:190px;height:190px;border-radius:18px;background:#fff3b0;border:5px solid #111;display:flex;flex-direction:column;align-items:center;justify-content:center">${to?`<canvas width=128 height=128 data-spr="b${to[0]}"></canvas><b class=out>${to[1]}</b><span class=out>⚡${to[5]}/s</span><span class=out style="${afford?'':'color:#ff9a9a'}"><span class=cyan>●</span>${to[3]} <span class=green>●</span>${to[4]}</span>`:'<span class=out style="color:#8a7a3a">upgraded</span>'}</div>
 </div>
-<button id=doUpgrade ${sel&&afford?'':'disabled'} style="margin-top:28px;background:${sel&&afford?'#35c759':'#767c84'};opacity:${sel&&afford?1:.65}">Upgrade</button>
+<button id=doUpgrade ${sel&&afford?'':'disabled'} style="margin-top:28px;padding:12px 28px;text-align:center;background:${sel&&afford?'#35c759':'#767c84'};opacity:${sel&&afford?1:.65}">Upgrade</button>
 <div class=out style="margin-top:10px">${sel?(afford?'Replaces slot '+(sel.i+1)+' in place':'Not enough resources'):'Select a placed building on the left'}</div>
 </div></div>`;
 document.getElementById('tabRes').onclick=()=>{panelTab='research';renderPanel()};
