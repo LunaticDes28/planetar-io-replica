@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-stable';
+const BUILD='2026-12-26-proto8-crash';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -138,7 +138,7 @@ function collidePair(a,b,h,fixedA,positionalOnly){
  let pdx0=(Number.isFinite(b.px)?b.px:b.x)-(Number.isFinite(a.px)?a.px:a.x),
      pdy0=(Number.isFinite(b.py)?b.py:b.y)-(Number.isFinite(a.py)?a.py:a.y),pd0=Math.hypot(pdx0,pdy0);
  if(dd>=rr){ // swept relative segment crossed disc this sub-step: rewind to entry contact
-  if(pd0<rr)return 0;let t=segCircleT(pdx0,pdy0,dx,dy,rr) // worker segCircleT is centre-origin 5-arg;if(t===null)return 0;
+  if(pd0<rr)return 0;let t=segCircleT(pdx0,pdy0,dx,dy,rr);if(t===null)return 0; // worker segCircleT centre-origin 5-arg; miss/graze = no contact, NEVER rewind/snap to rr
   let ax0=Number.isFinite(a.px)?a.px:a.x,ay0=Number.isFinite(a.py)?a.py:a.y,
       bx0=Number.isFinite(b.px)?b.px:b.x,by0=Number.isFinite(b.py)?b.py:b.y;
   a.x=ax0+(a.x-ax0)*t;a.y=ay0+(a.y-ay0)*t;b.x=bx0+(b.x-bx0)*t;b.y=by0+(b.y-by0)*t;
@@ -154,17 +154,20 @@ function collidePair(a,b,h,fixedA,positionalOnly){
  a.x-=nx*corr*posInvA;a.y-=ny*corr*posInvA;b.x+=nx*corr*invB;b.y+=ny*corr*invB;
  let rvx=b.vx-a.vx,rvy=b.vy-a.vy,vn=rvx*nx+rvy*ny,impact=vn<0?-vn:0,jn=0;
  if(vn<0&&!(a.bumpCd>0)&&!(b.bumpCd>0)){let e=vn<-8?.22:vn<-2?.08:0; // softened restitution parity client
-  jn=-(1+e)*vn/invSum;
-  let dvMax=Math.max(jn*invA,jn*invB);if(dvMax>14)jn*=14/dvMax; // per-planet dv cap 14
-  if(!fixedA)bumpKick(a,-jn*invA*nx,-jn*invA*ny);bumpKick(b,jn*invB*nx,jn*invB*ny);a.bumpCd=b.bumpCd=.45} // queued smooth, once per contact
+  jn=-(1+e)*vn/(fixedA?invB:invSum); // fixed human: bot alone must cancel+bounce (shared invSum left bot still closing vx=-11.7 at impact30)
+  let dvCap=fixedA?Math.max(16,impact*1.25):Math.max(16,impact*.75),dvMax=fixedA?jn*invB:Math.max(jn*invA,jn*invB);if(dvMax>dvCap)jn*=dvCap/dvMax; // cap still cancels closing velocity, parity client
+  let dax=-jn*invA*nx,day=-jn*invA*ny,dbx=jn*invB*nx,dby=jn*invB*ny;
+  for(let[q,dx2,dy2]of[[a,dax,day],[b,dbx,dby]]){let r=Math.hypot(q.x,q.y)||1;if(r<1350){let ux=q.x/r,uy=q.y/r,c=dx2*ux+dy2*uy;
+    if(c<0){let f=Math.max(.15,Math.min(1,(r-680)/670));dx2-=ux*c*(1-f);dy2-=uy*c*(1-f)}}if(q===b||!fixedA){q.vx+=dx2;q.vy+=dy2}} // instant bounce, sunward softened, human fixedA untouched
+  a.bumpCd=b.bumpCd=.18}
  if(!positionalOnly){
   rvx=b.vx-a.vx;rvy=b.vy-a.vy;
   let txv=-ny,tyv=nx,vt=rvx*txv+rvy*tyv;
   if(Math.abs(vt)>0.001){
    let load=jn+(1/invSum)*6*Math.max(0,h||0);
-   let jt=Math.max(-0.15*load,Math.min(0.15*load,-vt*0.12/invSum));
+   let jt=Math.max(-0.15*load,Math.min(0.15*load,-vt*0.12/(fixedA?invB:invSum)));
    let jtMax=Math.max(Math.abs(jt)*invA,Math.abs(jt)*invB);if(jtMax>6)jt*=6/jtMax;
-   if(!fixedA)bumpKick(a,-jt*invA*txv,-jt*invA*tyv);bumpKick(b,jt*invB*txv,jt*invB*tyv)}}
+   if(!fixedA){a.vx-=jt*invA*txv;a.vy-=jt*invA*tyv}b.vx+=jt*invB*txv;b.vy+=jt*invB*tyv}} // instant friction parity client
  return impact}
 const COLLECTOR_RANGE=1600; // parity: zero fuel + no beam at r>=1600
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
