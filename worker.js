@@ -1,6 +1,6 @@
-const BUILD='2026-12-25-connection-termination-converter';
+const BUILD='2026-12-25-gemini-audit2-ws';
 const MAX_REAL=12,MU=1152000,ACTIVE_MS=15000,RESTORE_MS=120000,BELT_R=1650,BELT_W=420;
-const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500;
+const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 function spawnFor(index,others,seed=0){
  let best=null;
  for(let k=0;k<48;k++){
@@ -19,6 +19,7 @@ const clamp=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.max(a,Math.min(b,v))
 const countId=(slots,id)=>(slots||[]).filter(x=>x===id).length;
 const builtCount=slots=>(slots||[]).filter(Boolean).length;
 function scoreOf(p){return 400+(p.min||0)+(p.gas||0)*2+((p.tech||[]).length)*60+builtCount(p.slots)*25}
+function radiusOf(p){let cap=countId(p&&p.slots,6)?12:9;return 10*Math.min(cap,5+Math.max(0,(p&&p.mass)||0))}
 function energyEffOf(slots){
  // USER OVERRIDE: Wind Turbine +50/s (vanilla decompile +75/s).
  const cap=countId(slots,7)*50+countId(slots,8)*100+countId(slots,9)*125+countId(slots,16)*20;
@@ -86,7 +87,7 @@ function freshBot(name,a,r){
 const EVENT_RULES={
  bullet:{cap:25,slots:[10,11],range:820},mg:{cap:15,slots:[11],range:820},
  laser:{cap:35,slots:[12],range:870},rocket:{cap:120,slots:[20],range:1350},
- sat:{cap:80,slots:[19],range:1600},collision:{cap:120,slots:null,range:250}};
+ sat:{cap:80,slots:[19],range:1600},collision:{cap:120,slots:null,range:null}}; // collision range = sum of planet radii + margin, computed per pair
 function normalizeSrc(src){
  src=String(src||'').toLowerCase();
  if(src.includes('collision'))return'collision';
@@ -98,10 +99,16 @@ function normalizeSrc(src){
 export class Room{
  constructor(state){
   this.state=state;this.players=new Map();this.events=[];this.eventKeys=new Set();
-  this.respawns=new Map();this.closedSessions=new Map();this.bots=BOT_DEFS.map(d=>freshBot(d[0],d[1],d[2]));this.botsT=0;
+  this.respawns=new Map();this.closedSessions=new Map();
+  this.bots=BOT_DEFS.map(d=>freshBot(d[0],d[1],d[2]));this.botsT=0;
   this.dirty=new Set();this.dirtyBots=false;this.lastFlush=0;this.lastRollup=0;
-  this.stats={polls:0,seqGaps:0,evOk:0,evDrop:0,dbWrites:0,authFail:0,ages:[]};
+  this.alarmAt=0;this.persistedRoom='';
+  this.stats={polls:0,wsMsgs:0,seqGaps:0,evOk:0,evDrop:0,dbWrites:0,authFail:0,ages:[]};
   this.rate=new Map();this.sql=null;this.room='?';
+  try{
+   if(state.setWebSocketAutoResponse&&typeof WebSocketRequestResponsePair!=='undefined')
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'));
+  }catch(e){}
   try{
    if(state.storage&&state.storage.sql){
     this.sql=state.storage.sql;
@@ -116,7 +123,9 @@ export class Room{
       ev_id TEXT NOT NULL,from_id TEXT NOT NULL,target_id TEXT NOT NULL,
       payload_json TEXT NOT NULL,created_at INTEGER NOT NULL,
       PRIMARY KEY(from_id,ev_id));
-     CREATE INDEX IF NOT EXISTS idx_events_target ON events(target_id,created_at);`);
+     CREATE INDEX IF NOT EXISTS idx_events_target ON events(target_id,created_at);
+     CREATE TABLE IF NOT EXISTS closed_sessions(
+      key TEXT PRIMARY KEY,expires_at INTEGER NOT NULL);`);
     this.loadSql();
    }
   }catch(e){this.sql=null;this.log('sql_init_fail',{reason:String(e&&e.message||e).slice(0,160)})}
@@ -126,6 +135,9 @@ export class Room{
  }
  loadSql(){
   let now=Date.now();
+  for(let row of this.sql.exec("SELECT val FROM room_meta WHERE key='room'")){
+   try{this.room=JSON.parse(row.val)||this.room;this.persistedRoom=this.room}catch(e){}
+  }
   for(let row of this.sql.exec('SELECT * FROM players WHERE last_seen>?',now-RESTORE_MS)){
    try{
     let s=JSON.parse(row.state_json);
@@ -144,13 +156,33 @@ export class Room{
    try{let e=JSON.parse(row.payload_json);this.events.push(e);
     this.eventKeys.add(row.from_id+'\0'+row.ev_id)}catch(e){}
   }
+  for(let row of this.sql.exec('SELECT * FROM closed_sessions WHERE expires_at>?',now)){
+   this.closedSessions.set(row.key,row.expires_at);
+  }
+ }
+ persistRoom(){
+  if(!this.sql||!this.room||this.room==='?'||this.persistedRoom===this.room)return;
+  try{
+   this.sql.exec(`INSERT INTO room_meta(key,val,updated_at) VALUES('room',?,?)
+    ON CONFLICT(key) DO UPDATE SET val=excluded.val,updated_at=excluded.updated_at`,
+    JSON.stringify(this.room),Date.now());
+   this.persistedRoom=this.room;this.stats.dbWrites++;
+  }catch(e){this.log('sql_room_fail',{reason:String(e&&e.message||e).slice(0,160)})}
+ }
+ recordClosed(key,expires){
+  this.closedSessions.set(key,expires);
+  if(this.sql){try{
+   this.sql.exec(`INSERT INTO closed_sessions(key,expires_at) VALUES(?,?)
+    ON CONFLICT(key) DO UPDATE SET expires_at=excluded.expires_at`,key,expires);
+   this.stats.dbWrites++;
+  }catch(e){}}
  }
  flushSql(force=false){
   if(!this.sql)return;
   let now=Date.now();
   if(!force&&now-this.lastFlush<5000)return;
   if(!force&&!this.dirty.size&&!this.dirtyBots)return;
-  try{
+  let write=()=>{
    for(let id of this.dirty){
     let p=this.players.get(id);
     if(!p){this.sql.exec('DELETE FROM players WHERE id=?',id);this.stats.dbWrites++;continue}
@@ -172,22 +204,48 @@ export class Room{
    }
    this.sql.exec('DELETE FROM players WHERE last_seen<?',now-RESTORE_MS);
    this.sql.exec('DELETE FROM events WHERE created_at<?',now-EVENT_TTL_MS);
+   this.sql.exec('DELETE FROM closed_sessions WHERE expires_at<?',now);
+  };
+  try{
+   // One transaction per checkpoint batch, never one write per player/event.
+   if(this.sql.transactionSync)this.sql.transactionSync(write);else write();
    this.dirty.clear();this.dirtyBots=false;this.lastFlush=now;
   }catch(e){this.log('sql_flush_fail',{reason:String(e&&e.message||e).slice(0,160)})}
+ }
+ wsSockets(){
+  try{return this.state.getWebSockets?this.state.getWebSockets():[]}catch(e){return[]}
  }
  async scheduleAlarm(now){
   try{
    if(!this.state.storage||!this.state.storage.setAlarm)return;
-   let hasActive=[...this.players.values()].some(v=>now-v.t<=ACTIVE_MS);
-   let tomb=[...this.players.values()].filter(v=>now-v.t>ACTIVE_MS&&now-v.t<=RESTORE_MS)
+   let candidates=[];
+   if(this.dirty.size||this.dirtyBots)candidates.push(now+5000); // checkpoint flush
+   let hasActive=this.active(now).length>0||this.wsSockets().length>0;
+   if(hasActive)candidates.push(Math.max(now+1000,(this.lastRollup||now)+ROLLUP_MS));
+   let tomb=[...this.players.values()].filter(v=>now-v.t<=RESTORE_MS)
     .sort((a,b)=>a.t-b.t)[0];
-   if(hasActive)await this.state.storage.setAlarm(now+15000);
-   else if(tomb)await this.state.storage.setAlarm(Math.min(now+120000,tomb.t+RESTORE_MS));
+   if(tomb)candidates.push(tomb.t+RESTORE_MS);
+   for(let exp of this.closedSessions.values())candidates.push(exp);
+   if(!candidates.length){
+    if(this.alarmAt&&this.state.storage.deleteAlarm){
+     this.alarmAt=0;await this.state.storage.deleteAlarm();
+    }
+    return;
+   }
+   let target=Math.max(now+250,Math.min(...candidates));
+   // setAlarm quota cache: an already-scheduled earlier alarm will fire and
+   // reschedule; never rewrite the alarm on every sync/message.
+   if(this.alarmAt&&this.alarmAt<=target+1000)return;
+   this.alarmAt=target;
+   await this.state.storage.setAlarm(target);
   }catch(e){}
  }
  async alarm(){
+  this.alarmAt=0;
   let now=Date.now();this.cleanup(now);this.advanceBots(now);this.flushSql(true);
-  this.maybeRollup(now,true);await this.scheduleAlarm(now);
+  this.maybeRollup(now); // rollup at most every 60s, alarm or not
+  this.broadcastPresence('alarm');
+  await this.scheduleAlarm(now);
  }
  cleanup(now){
   for(let[k,v]of this.players)if(now-v.t>RESTORE_MS){
@@ -199,22 +257,26 @@ export class Room{
   for(let[k,exp]of this.closedSessions)if(now>exp)this.closedSessions.delete(k);
  }
  active(now){return[...this.players.values()].filter(v=>now-v.t<=ACTIVE_MS&&!v.leftAt)}
- maybeRollup(now,force=false){
-  if(!force&&now-this.lastRollup<60000)return;
-  if(!this.lastRollup&&!force){this.lastRollup=now;return}
+ maybeRollup(now){
+  if(!this.lastRollup){this.lastRollup=now;return}
+  if(now-this.lastRollup<ROLLUP_MS)return;
   this.lastRollup=now;
   let ages=this.stats.ages.slice(-500).sort((a,b)=>a-b);
   let q=p=>ages.length?ages[Math.min(ages.length-1,Math.floor(p*ages.length))]:0;
-  this.log('rollup',{activeN:this.active(now).length,wsOpen:0,polls:this.stats.polls,
+  this.log('rollup',{activeN:this.active(now).length,wsOpen:this.wsSockets().length,
+   polls:this.stats.polls,wsMsgs:this.stats.wsMsgs,
    seqGaps:this.stats.seqGaps,ageP50:q(.5),ageP95:q(.95),ageMax:ages.length?ages[ages.length-1]:0,
    evOk:this.stats.evOk,evDrop:this.stats.evDrop,dbWrites:this.stats.dbWrites,
    authFail:this.stats.authFail,botLagMs:this.botsT?Math.max(0,now-this.botsT):0});
-  this.stats={polls:0,seqGaps:0,evOk:0,evDrop:0,dbWrites:0,authFail:0,ages:[]};
+  this.stats={polls:0,wsMsgs:0,seqGaps:0,evOk:0,evDrop:0,dbWrites:0,authFail:0,ages:[]};
  }
  advanceBots(now){
   if(!this.botsT){this.botsT=now;this.dirtyBots=true;return}
-  let dt=Math.min(120,Math.floor((now-this.botsT)/1000));
-  if(dt<=0)return;this.botsT+=dt*1000;this.dirtyBots=true;
+  // Continuous sub-second bot simulation: fractional dt, no whole-second
+  // score/position steps for the client to twitch against.
+  let dt=Math.min(120,(now-this.botsT)/1000);
+  if(dt<0.01)return;
+  this.botsT=now;this.dirtyBots=true;
   let steps=Math.min(480,Math.ceil(dt/.25)),h=dt/steps;
   for(let s=0;s<steps;s++)for(let b of this.bots){
    let eff=energyEffOf(b.slots);
@@ -263,6 +325,7 @@ export class Room{
  }
  acceptEvents(p,attacker,now){
   let list=Array.isArray(p.events)?p.events.slice(0,20):[];
+  let accepted=[];
   for(let ev of list){
    let drop=reason=>{this.stats.evDrop++;this.log('ev_drop',{id:attacker.id,reason})};
    if(!ev||ev.type!=='damage'||!ev.id||!ev.target){drop('shape');continue}
@@ -279,59 +342,87 @@ export class Room{
    if(dmg<=0){drop('dmg');continue}
    let a=extrapolated(attacker,now),t=extrapolated(target,now);
    let dist=Math.hypot(a.x-t.x,a.y-t.y);
-   if(dist>rule.range){drop('range');continue}
+   // Collision: planets must actually be touching (radii grow with mass).
+   let range=src==='collision'?radiusOf(attacker)+radiusOf(target)+30:rule.range;
+   if(dist>range){drop('range');continue}
    let hx=clamp(ev.hx,-4000,4000,t.x),hy=clamp(ev.hy,-4000,4000,t.y);
-   if(Math.hypot(hx-t.x,hy-t.y)>200){drop('impact');continue}
+   let impactMax=src==='collision'?radiusOf(target)+70:200;
+   if(Math.hypot(hx-t.x,hy-t.y)>impactMax){drop('impact');continue}
    if(!this.bucket('ev:'+attacker.id,now,8,1)){drop('rate_events');continue}
    if(!this.bucket('pair:'+attacker.id+'>'+targetId,now,120,dmg)){drop('rate_pair_dmg');continue}
    if(!this.bucket('recv:'+targetId,now,300,dmg)){drop('rate_recv_dmg');continue}
    let out={id:evId,type:'damage',target:targetId,dmg,src,hx,hy,from:attacker.id,t:now};
    this.events.push(out);this.eventKeys.add(key);this.stats.evOk++;
-   if(this.events.length>MAX_EVENTS)this.events=this.events.slice(-MAX_EVENTS);
-   if(this.sql){try{
-    this.sql.exec(`INSERT OR IGNORE INTO events(ev_id,from_id,target_id,payload_json,created_at)
-      VALUES(?,?,?,?,?)`,evId,attacker.id,targetId,JSON.stringify(out),now);
-    this.stats.dbWrites++;
-   }catch(e){}}
+   accepted.push(out);
   }
+  if(this.events.length>MAX_EVENTS)this.events=this.events.slice(-MAX_EVENTS);
+  if(accepted.length&&this.sql){
+   // Events batch: one transaction for the whole accepted batch.
+   let write=()=>{for(let out of accepted){
+    this.sql.exec(`INSERT OR IGNORE INTO events(ev_id,from_id,target_id,payload_json,created_at)
+      VALUES(?,?,?,?,?)`,out.id,out.from,out.target,JSON.stringify(out),now);
+    this.stats.dbWrites++;
+   }};
+   try{if(this.sql.transactionSync)this.sql.transactionSync(write);else write()}catch(e){}
+  }
+  return accepted;
  }
  snapshot(now,selfId=null,extra={}){
   let players=this.active(now).map(v=>extrapolated(v,now));
   let self=selfId&&this.players.has(selfId)?extrapolated(this.players.get(selfId),now):null;
   let host=this.active(now).sort((a,b)=>a.spawnIndex-b.spawnIndex)[0];
   return{build:BUILD,cap:MAX_REAL,realCount:players.length,hostId:host?host.id:null,
-   you:self?{...self}:null,bots:this.bots,players,serverTime:now,...extra};
+   you:self?{...self}:null,bots:this.bots.map(b=>({...b,score:scoreOf(b)})),
+   players,serverTime:now,...extra};
  }
- async fetch(req){
-  const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS',
-   'access-control-allow-headers':'content-type'};
-  if(req.method==='OPTIONS')return new Response(null,{headers:cors});
-  let url=new URL(req.url);
-  this.room=url.pathname==='/arena'?'ARENA':decodeURIComponent(url.pathname.split('/').pop()||'?').toUpperCase();
-  let now=Date.now();this.cleanup(now);this.advanceBots(now);this.maybeRollup(now);
-  if(req.method!=='POST'){
-   this.flushSql(false);
-   return Response.json(this.snapshot(now,null,{spawn:null,restore:null,replaced:false,stale:false,events:[]}),{headers:cors});
+ eventsFor(id,now){return this.events.filter(e=>e.target===id&&now-e.t<EVENT_TTL_MS)}
+ broadcastPresence(kind,exceptWs=null){
+  let now=Date.now();
+  for(let ws of this.wsSockets()){
+   if(ws===exceptWs)continue;
+   let att=null;try{att=ws.deserializeAttachment()}catch(e){}
+   if(!att||!att.id)continue;
+   try{ws.send(JSON.stringify(this.snapshot(now,att.id,
+    {spawn:null,restore:null,replaced:false,stale:false,presence:kind,
+     events:this.eventsFor(att.id,now)})))}catch(e){}
   }
-  this.stats.polls++;
-  let len=+req.headers.get('content-length')||0;
-  if(len>MAX_BODY)return Response.json({error:'body_too_large'},{status:413,headers:cors});
-  let p;
-  try{p=await req.json()}catch(e){
-   return Response.json({error:'bad_json'},{status:400,headers:cors})}
-  if(!p||typeof p!=='object'||Array.isArray(p))
-   return Response.json({error:'bad_body'},{status:400,headers:cors});
+ }
+ broadcastDamage(accepted){
+  if(!accepted||!accepted.length)return;
+  let now=Date.now(),targets=new Set(accepted.map(e=>e.target));
+  for(let ws of this.wsSockets()){
+   let att=null;try{att=ws.deserializeAttachment()}catch(e){}
+   if(!att||!targets.has(att.id))continue;
+   try{ws.send(JSON.stringify(this.snapshot(now,att.id,
+    {spawn:null,restore:null,replaced:false,stale:false,presence:'damage',
+     events:this.eventsFor(att.id,now)})))}catch(e){}
+  }
+ }
+ closeOldSockets(id,session){
+  for(let ws of this.wsSockets()){
+   let att=null;try{att=ws.deserializeAttachment()}catch(e){}
+   if(att&&att.id===id&&att.session&&att.session!==session){
+    try{ws.send(JSON.stringify({build:BUILD,replaced:true,stale:false,
+     error:'replaced',players:[],bots:[],events:[]}))}catch(e){}
+    try{ws.close(4001,'replaced')}catch(e){}
+    this.log('replace',{id,reason:'old_socket_closed'});
+   }
+  }
+ }
+ // Core join/sync/leave logic shared by HTTP fallback and WebSocket hello/sync.
+ // Returns {status,body,accepted,presence}.
+ async handlePayload(p,now){
   let session=String(p.session||'').slice(0,64);
   let seq=Math.max(0,Math.floor(+p.seq||0));
   if(!session){
    this.log('auth_fail',{reason:'missing_session'});
-   return Response.json({error:'missing_session',authFail:true},{status:400,headers:cors});
+   return{status:400,body:{error:'missing_session',authFail:true}};
   }
   let suppliedId=String(p.id||'').slice(0,40);
   if(!p.leave&&(this.closedSessions.has(suppliedId+'\0'+session)||this.closedSessions.has('\0'+session))){
-   this.log('stale',{id:suppliedId,sess:session,seq,reason:'terminated_session'});
-   return Response.json(this.snapshot(now,null,{spawn:null,restore:null,replaced:true,
-    stale:true,events:[]}),{headers:cors});
+   this.log('stale',{id:suppliedId,seq,reason:'terminated_session'});
+   return{status:200,body:this.snapshot(now,null,{spawn:null,restore:null,replaced:true,
+    stale:true,events:[]})};
   }
   let existing=suppliedId?this.players.get(suppliedId):null;
   let token=String(p.token||'').slice(0,128);
@@ -341,7 +432,7 @@ export class Room{
   // learned its server id/token. The unguessable session id identifies the
   // zombie record (if the join landed first) and blocks it if it lands later.
   if(p.leave&&!suppliedId){
-   this.closedSessions.set('\0'+session,now+RESTORE_MS);
+   this.recordClosed('\0'+session,now+RESTORE_MS);
    let zombie=[...this.players.values()].find(v=>v.session===session);
    if(zombie){
     if(p.terminate){this.players.delete(zombie.id);this.respawns.delete(zombie.id);
@@ -351,31 +442,32 @@ export class Room{
      this.log('leave',{id:zombie.id,seq,activeN:this.active(now).length})}
     this.flushSql(true);await this.scheduleAlarm(now);
    }
-   return Response.json(this.snapshot(now,null,{spawn:null,restore:null,replaced:false,stale:false,events:[]}),{headers:cors});
+   return{status:200,presence:'leave',body:this.snapshot(now,null,
+    {spawn:null,restore:null,replaced:false,stale:false,events:[]})};
   }
   // Leave: authenticated, session-bound, and closed sessions cannot resurrect.
   if(p.leave){
    if(!existing||!token||!existing.tokenHash||
       !constEq(await sha256Hex(token),existing.tokenHash)||existing.session!==session){
     this.stats.authFail++;this.log('auth_fail',{id:suppliedId,reason:'leave'});
-    return Response.json({error:'auth_fail',authFail:true},{status:403,headers:cors});
+    return{status:403,body:{error:'auth_fail',authFail:true}};
    }
-   this.closedSessions.set(existing.id+'\0'+session,now+RESTORE_MS);
+   this.recordClosed(existing.id+'\0'+session,now+RESTORE_MS);
    if(p.terminate){
     // Explicit termination (menu / mode switch): delete the record now so
     // name, spawn and leaderboard slot are freed immediately, not on expiry.
-    // closedSessions stops an in-flight join/sync resurrecting it.
     let deadId=existing.id;
     this.players.delete(deadId);this.respawns.delete(deadId);
     this.dirty.add(deadId);this.flushSql(true);await this.scheduleAlarm(now);
-    this.log('terminate',{id:deadId,sess:session,seq,activeN:this.active(now).length});
+    this.log('terminate',{id:deadId,seq,activeN:this.active(now).length});
    }else{
     existing.leftAt=now;existing.closedSession=session;
     existing.t=Math.min(existing.t,now-ACTIVE_MS-1);
     this.dirty.add(existing.id);this.flushSql(true);await this.scheduleAlarm(now);
-    this.log('leave',{id:existing.id,sess:session,seq,activeN:this.active(now).length});
+    this.log('leave',{id:existing.id,seq,activeN:this.active(now).length});
    }
-   return Response.json(this.snapshot(now,null,{spawn:null,restore:null,replaced:false,stale:false,events:[]}),{headers:cors});
+   return{status:200,presence:'leave',body:this.snapshot(now,null,
+    {spawn:null,restore:null,replaced:false,stale:false,events:[]})};
   }
 
   // Authenticate an existing identity. Unknown / legacy identities are never
@@ -383,19 +475,17 @@ export class Room{
   if(existing){
    if(!token||!existing.tokenHash||!constEq(await sha256Hex(token),existing.tokenHash)){
     this.stats.authFail++;this.log('auth_fail',{id:suppliedId,reason:existing.tokenHash?'token':'legacy_no_token'});
-    return Response.json({error:'auth_fail',authFail:true,resetIdentity:true},
-     {status:403,headers:cors});
+    return{status:403,body:{error:'auth_fail',authFail:true,resetIdentity:true}};
    }
   }else if(!p.join){
    this.stats.authFail++;this.log('auth_fail',{id:suppliedId,reason:'unknown_nonjoin'});
-   return Response.json({error:'auth_fail',authFail:true,resetIdentity:true},
-    {status:403,headers:cors});
+   return{status:403,body:{error:'auth_fail',authFail:true,resetIdentity:true}};
   }
 
   if(existing&&p.join&&existing.closedSession&&session===existing.closedSession){
-   this.log('stale',{id:existing.id,sess:session,seq,reason:'closed_session_join'});
-   return Response.json(this.snapshot(now,existing.id,{spawn:null,restore:null,replaced:true,
-    stale:true,events:[]}),{headers:cors});
+   this.log('stale',{id:existing.id,seq,reason:'closed_session_join'});
+   return{status:200,body:this.snapshot(now,existing.id,{spawn:null,restore:null,replaced:true,
+    stale:true,events:[]})};
   }
   let isNew=!existing;
   let id=existing?existing.id:null;
@@ -403,30 +493,30 @@ export class Room{
   let existingActive=existing&&now-existing.t<=ACTIVE_MS&&!existing.leftAt;
   if((isNew||(p.join&&!existingActive))&&activeNow.length>=MAX_REAL){
    this.log('full',{id:id||'',activeN:activeNow.length});
-   return Response.json(this.snapshot(now,id,{full:true,spawn:null,restore:null,
-    replaced:false,stale:false,events:[]}),{status:409,headers:cors});
+   return{status:409,body:this.snapshot(now,id,{full:true,spawn:null,restore:null,
+    replaced:false,stale:false,events:[]})};
   }
 
   if(existing&&!p.join){
    if(existing.closedSession&&session===existing.closedSession){
-    this.log('stale',{id,sess:session,seq,reason:'closed_session'});
-    return Response.json(this.snapshot(now,id,{spawn:null,restore:null,replaced:true,
-     stale:true,events:this.events.filter(e=>e.target===id)}),{headers:cors});
+    this.log('stale',{id,seq,reason:'closed_session'});
+    return{status:200,body:this.snapshot(now,id,{spawn:null,restore:null,replaced:true,
+     stale:true,events:this.eventsFor(id,now)})};
    }
    if(session!==existing.session){
-    this.log('replace',{id,sess:session,seq,reason:'old_session_sync'});
-    return Response.json(this.snapshot(now,id,{spawn:null,restore:null,replaced:true,
-     stale:false,events:this.events.filter(e=>e.target===id)}),{headers:cors});
+    this.log('replace',{id,seq,reason:'old_session_sync'});
+    return{status:200,body:this.snapshot(now,id,{spawn:null,restore:null,replaced:true,
+     stale:false,events:this.eventsFor(id,now)})};
    }
    if(seq&&existing.seq&&seq<=existing.seq){
     this.stats.seqGaps++;
-    return Response.json(this.snapshot(now,id,{spawn:null,restore:null,replaced:false,
-     stale:true,events:this.events.filter(e=>e.target===id)}),{headers:cors});
+    return{status:200,body:this.snapshot(now,id,{spawn:null,restore:null,replaced:false,
+     stale:true,events:this.eventsFor(id,now)})};
    }
    if(existing.seq&&seq>existing.seq+1)this.stats.seqGaps+=seq-existing.seq-1;
   }
 
-  let spawn=null,restore=null;
+  let spawn=null,restore=null,accepted=[];
   if(isNew){
    id=randomId();
    while(this.players.has(id))id=randomId();
@@ -443,8 +533,7 @@ export class Room{
   let others=[...this.players.values()].filter(v=>v.id!==id);
 
   if(!isNew&&p.join&&!p.respawn){
-   // Commit extrapolated restore state before responding: no snap-back for
-   // other tabs polling before this client's next sync.
+   // Commit extrapolated restore state before responding: no snap-back.
    let ex=extrapolated(existing,now);
    Object.assign(existing,{x:ex.x,y:ex.y,vx:ex.vx,vy:ex.vy,hp:ex.hp,min:ex.min,
     gas:ex.gas,fuel:ex.fuel,researchLeft:ex.researchLeft});
@@ -453,38 +542,140 @@ export class Room{
    existing.t=now;existing.session=session;existing.seq=seq;
    existing.leftAt=0;existing.closedSession='';
    restore={...extrapolated(existing,now),index:idx,name:existing.name};
-   this.log('restore',{id,sess:session,seq,activeN:this.active(now).length});
+   this.log('restore',{id,seq,activeN:this.active(now).length});
   }else{
    let st=stateFromPayload(p);
    if(isNew||p.respawn){
     let rc=(this.respawns.get(id)||0)+(p.respawn?1:0);this.respawns.set(id,rc);
     spawn=spawnFor(idx,others,rc*1.7);
     st.x=spawn.x;st.y=spawn.y;st.vx=spawn.vx;st.vy=spawn.vy;
-    if(p.respawn)this.log('respawn',{id,sess:session,seq,activeN:this.active(now).length});
+    if(p.respawn)this.log('respawn',{id,seq,activeN:this.active(now).length});
    }
    let oldName=existing.name;
    Object.assign(existing,st,{id,t:now,session,seq,spawnIndex:idx,leftAt:0,closedSession:''});
    existing.name=this.uniqueName(p.name||existing.name,id,now);
    if(!isNew&&p.join&&oldName&&existing.name!==oldName)
-    this.log('rename',{id,sess:session,seq,activeN:this.active(now).length});
-   if(isNew)this.log('join',{id,sess:session,seq,activeN:this.active(now).length});
-   this.acceptEvents(p,existing,now);
+    this.log('rename',{id,seq,activeN:this.active(now).length});
+   if(isNew)this.log('join',{id,seq,activeN:this.active(now).length});
+   accepted=this.acceptEvents(p,existing,now);
   }
   existing.score=scoreOf(existing);
   this.dirty.add(id);
   this.flushSql(!!(isNew||p.join||p.respawn));
   await this.scheduleAlarm(now);
-  let selfAge=0;
   let out=this.snapshot(now,id,{spawn,restore,replaced:false,stale:false,
-   events:this.events.filter(e=>e.target===id),
+   events:this.eventsFor(id,now),
    ...(issuedToken?{authToken:issuedToken}:{})});
-  if(out.you)selfAge=out.you.age||0;
-  this.stats.ages.push(selfAge);
-  return Response.json(out,{headers:cors});
+  if(out.you)this.stats.ages.push(out.you.age||0);
+  return{status:200,body:out,accepted,presence:(isNew||p.join)?'join':null};
+ }
+ async fetch(req){
+  const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS',
+   'access-control-allow-headers':'content-type'};
+  if(req.method==='OPTIONS')return new Response(null,{headers:cors});
+  let url=new URL(req.url);
+  let parts=url.pathname.split('/').filter(Boolean);
+  if(parts[parts.length-1]==='ws')parts.pop();
+  this.room=parts[0]==='arena'?'ARENA':decodeURIComponent(parts[parts.length-1]||'?').toUpperCase();
+  this.persistRoom();
+  let now=Date.now();this.cleanup(now);this.advanceBots(now);this.maybeRollup(now);
+  if((req.headers.get('Upgrade')||'').toLowerCase()==='websocket'){
+   // WebSocket Hibernation: DO accepts and may hibernate between messages;
+   // attachment survives hibernation, no timers keep it awake.
+   let pair=new WebSocketPair();
+   this.state.acceptWebSocket(pair[1]);
+   try{pair[1].serializeAttachment({pending:true,room:this.room,connectedAt:now})}catch(e){}
+   this.log('ws_open',{activeN:this.active(now).length,wsOpen:this.wsSockets().length});
+   await this.scheduleAlarm(now);
+   return new Response(null,{status:101,webSocket:pair[0]});
+  }
+  if(req.method!=='POST'){
+   this.flushSql(false);await this.scheduleAlarm(now);
+   return Response.json(this.snapshot(now,null,{spawn:null,restore:null,replaced:false,stale:false,events:[]}),{headers:cors});
+  }
+  this.stats.polls++;
+  // MAX_BODY on the actual text bytes: content-length can be absent/chunked.
+  let text=await req.text();
+  if(new TextEncoder().encode(text).length>MAX_BODY)
+   return Response.json({error:'body_too_large'},{status:413,headers:cors});
+  let p;
+  try{p=JSON.parse(text)}catch(e){
+   return Response.json({error:'bad_json'},{status:400,headers:cors})}
+  if(!p||typeof p!=='object'||Array.isArray(p))
+   return Response.json({error:'bad_body'},{status:400,headers:cors});
+  let res=await this.handlePayload(p,now);
+  if(res.presence)this.broadcastPresence(res.presence);
+  if(res.accepted)this.broadcastDamage(res.accepted);
+  return Response.json(res.body,{status:res.status,headers:cors});
+ }
+ async webSocketMessage(ws,message){
+  let now=Date.now();
+  this.cleanup(now);this.advanceBots(now);this.maybeRollup(now);
+  let text=typeof message==='string'?message:new TextDecoder().decode(message);
+  if(text==='ping'){try{ws.send('pong')}catch(e){}return}
+  if(new TextEncoder().encode(text).length>MAX_BODY){
+   try{ws.send(JSON.stringify({error:'body_too_large'}));ws.close(1009,'too large')}catch(e){}
+   return;
+  }
+  let p;
+  try{p=JSON.parse(text)}catch(e){
+   try{ws.send(JSON.stringify({error:'bad_json'}))}catch(err){}
+   return;
+  }
+  if(!p||typeof p!=='object'||Array.isArray(p))return;
+  this.stats.wsMsgs++;
+  if(p.type==='hello')p.join=true;
+  if(p.type==='leave')p.leave=true;
+  if(p.type==='terminate'){p.leave=true;p.terminate=true}
+  let att=null;try{att=ws.deserializeAttachment()}catch(e){}
+  if(att&&att.room){this.room=att.room;this.persistRoom()}
+  if((!att||att.pending)&&!p.join&&!p.leave){
+   try{ws.send(JSON.stringify({error:'hello_required',authFail:true,resetIdentity:true}))}catch(e){}
+   return;
+  }
+  let res=await this.handlePayload(p,now);
+  let body={...res.body,ackSeq:Math.max(0,Math.floor(+p.seq||0)),ws:true};
+  try{ws.send(JSON.stringify(body))}catch(e){}
+  if(body.you&&body.you.id){
+   try{ws.serializeAttachment({id:body.you.id,session:String(p.session||'').slice(0,64),
+    room:this.room,joinedAt:now})}catch(e){}
+   if(p.join)this.closeOldSockets(body.you.id,String(p.session||''));
+  }
+  if(res.presence)this.broadcastPresence(res.presence,ws);
+  if(res.accepted)this.broadcastDamage(res.accepted);
+  if(p.terminate&&res.status===200){try{ws.close(1000,'terminated')}catch(e){}}
+  else if(body.replaced){try{ws.close(4001,'replaced')}catch(e){}}
+  await this.scheduleAlarm(now);
+ }
+ async webSocketClose(ws,code,reason,wasClean){
+  let now=Date.now();
+  let att=null;try{att=ws.deserializeAttachment()}catch(e){}
+  if(att&&att.room)this.room=att.room;
+  this.log('ws_close',{id:att&&att.id||'',code,activeN:this.active(now).length,
+   wsOpen:this.wsSockets().length});
+  if(att&&att.id){
+   let p=this.players.get(att.id);
+   // Only the current session's socket closing marks the player left; a
+   // replaced old socket must not kill the new connection.
+   if(p&&p.session===att.session&&!p.leftAt){
+    p.leftAt=now;p.closedSession=att.session;
+    p.t=Math.min(p.t,now-ACTIVE_MS-1);
+    this.recordClosed(p.id+'\0'+att.session,now+RESTORE_MS);
+    this.dirty.add(p.id);this.flushSql(true);
+    this.log('leave',{id:p.id,reason:'ws_close',activeN:this.active(now).length});
+    this.broadcastPresence('leave',ws);
+   }
+  }
+  await this.scheduleAlarm(now);
+ }
+ async webSocketError(ws,error){
+  let att=null;try{att=ws.deserializeAttachment()}catch(e){}
+  this.log('ws_error',{id:att&&att.id||'',reason:String(error&&error.message||error).slice(0,120)});
  }
 }
 export default{async fetch(req,env){const u=new URL(req.url);
-let name=u.pathname==='/arena'?'ARENA':(u.pathname.match(/^\/room\/([A-Za-z0-9_-]{1,16})$/)||[])[1];
+let name=u.pathname==='/arena'||u.pathname==='/arena/ws'?'ARENA':
+ (u.pathname.match(/^\/room\/([A-Za-z0-9_-]{1,16})(\/ws)?$/)||[])[1];
 if(!name)return Response.json({service:'planetar api',build:BUILD},
  {headers:{'access-control-allow-origin':'*'}});
 let stub=env.ROOMS.get(env.ROOMS.idFromName(name.toUpperCase()));return stub.fetch(req)}}
