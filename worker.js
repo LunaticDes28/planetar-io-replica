@@ -1,4 +1,4 @@
-const BUILD='2026-12-27-beta1-moon9';
+const BUILD='2026-12-27-beta1-moon10';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=1400,MAX_SLOTS=15,FAR_R=50000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -1017,6 +1017,8 @@ export class Room{
     if(p.respawn)this.log('respawn',{id,seq,activeN:this.active(now).length});
    }
    let oldName=existing.name;
+   if(!isNew&&!p.respawn&&existing.upgChoice&&[11,31].includes(existing.upgChoice[10]|0)){let _lock=existing.upgChoice[10]|0;st.upgChoice={10:_lock};if(!st.upg.includes(10))st.upg.push(10);st.slots=st.slots.map(id=>(id===11||id===31)?_lock:id);if(st.upgFrom===10&&st.upgTo!==_lock){st.upgFrom=0;st.upgTo=0;st.upgLeft=0}} // fork lock-in permanent: server ignores later switch attempts, converts other path to chosen
+   if(p.respawn){st.upgChoice={};st.upg=[];st.upgFrom=0;st.upgTo=0;st.upgLeft=0}
    if(existing.respawnProg&&st.respawnProg){st.respawnProg.spent=Math.max(existing.respawnProg.spent||0,st.respawnProg.spent||0);st.respawnProg.milestones=(existing.respawnProg.milestones||0)|(st.respawnProg.milestones||0)} // anti-farming: spent/milestones monotonic server-side
    Object.assign(existing,st,{id,t:now,session,seq,spawnIndex:idx,leftAt:0,closedSession:''});
    existing.name=this.uniqueName(p.name||existing.name,id,now);

@@ -9,6 +9,16 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon10
+
+- Kinetic fork lock-in permanent: after choosing Twin or Defense the
+  fork leaves the upgrade list (normal and sandbox), selection
+  cleared, build menu only chosen path, existing converted. Worker
+  enforces stored upgChoice (later switch payloads ignored, other
+  path slots converted back), persisted/restored via player state;
+  respawn resets. Empty upgrade target box replaced with labelled
+  placeholder / completion message.
+
 ## 2026-12-27-beta1-moon9
 
 - Owned moon single label + health bar only (750/750 number removed,
