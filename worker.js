@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-equal';
+const BUILD='2026-12-26-proto8-equal2';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -573,13 +573,14 @@ export class Room{
     if(Math.hypot(b.x,b.y)<1100&&!(countId(b.slots,19)&&b.tech.includes(9)))fight=false; // peaceful close to sun
     b.stance=fight?'fight':(bd<520?'flee':'truce');b.targetName=cand.name;
     let dx=cand.x-b.x,dy=cand.y-b.y,dd=Math.hypot(dx,dy)||1,ux=dx/dd,uy=dy/dd;
-    if(fight&&b.fireCd<=0&&(countId(b.slots,10)||countId(b.slots,11))){b.fireCd=(countId(b.slots,11)?.12:.2)/Math.max(eff,.05);
-     let tof=dd/340,tx=cand.x+(cand.vx||0)*tof,ty=cand.y+(cand.vy||0)*tof; // aim lead
-     let bSlot=turretSlotInArc(b,Math.atan2(ty-b.y,tx-b.x),[10,11]),bAng=bSlot>=0?turretAimAngleOf(b,bSlot,tx,ty):0; // mouth -> lead point
-     if(bSlot<0||!sunPeaceFire(b,bAng,.35)){b.fireCd=.4}else{ // lead out of arc / sun-peace recoil gate: no shot
-     let dmg=countId(b.slots,11)?12:15;
-     b.shotAt=now;b.shotTx=tx;b.shotTy=ty;b.shotAng=bAng;b.shotSlot=bSlot;b.shotKind='bullet';b.shotTarget=cand.name;b.shotDmg=dmg;
-     b.shotId=this.spawnProjectile(b,bSlot,bAng,340,dmg,'bullet',2.2,1.3,cand,now);botRecoil(b,bAng,.35)}}
+    if(fight){b._turretCd=b._turretCd||[];let tof=dd/340,tx=cand.x+(cand.vx||0)*tof,ty=cand.y+(cand.vy||0)*tof;
+     for(let i=0;i<b.slots.length;i++){let id=b.slots[i];if(![10,11].includes(id))continue;b._turretCd[i]=Math.max(0,(b._turretCd[i]||0)-h);if(b._turretCd[i]>0)continue;
+      let bAng=turretAimAngleOf(b,i,tx,ty);
+      if(Math.abs(wrapAng(bAng-slotAngleOf(b,i)))>TURRET_ARC)continue;
+      if(!sunPeaceFire(b,bAng,.35))continue;
+      b._turretCd[i]=(id===11?.12:.2)/Math.max(eff,.05);let dmg=id===11?12:15;
+      b.shotAt=now;b.shotTx=tx;b.shotTy=ty;b.shotAng=bAng;b.shotSlot=i;b.shotKind='bullet';b.shotTarget=cand.name;b.shotDmg=dmg;
+      b.shotId=this.spawnProjectile(b,i,bAng,340,dmg,'bullet',2.2,1.3,cand,now);botRecoil(b,bAng,.35)}}
     // Higher weapons: laser (instant, arc), rocket (heavy, cd), satellite (orbit gun)
     let botHit=(dmg,src,hitP,arcIds,recoilDv)=>{let ang=Math.atan2(dy,dx),slot=arcIds?turretSlotInArc(b,ang,arcIds):-2;
      if(slot===-1)return false;
@@ -598,7 +599,7 @@ export class Room{
      let mom=hitMomentumDv(cand,dx,dy,dmg,1.3);
      if(cand.id){let ev={id:'bot'+now+'-'+b.shotId,shotId:b.shotId,type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
      else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
-    if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){if(botHit(5,'laser',.95,[12],.5))b.laserCd=.1/Math.max(eff,.1);else{b.laserCd=.3}} // laser slot arc only, kinetic arc does not authorize
+    if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){let _n=countId(b.slots,12),_hit=false;for(let _k=0;_k<_n;_k++)_hit=botHit(5,'laser',.95,[12],.5)||_hit;if(_hit)b.laserCd=.1/Math.max(eff,.05);else{b.laserCd=.3}} // laser slot arc only, kinetic arc does not authorize
     if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(!rocketSpikeReady(b))b.rocketCd=.4;else if(botHit(80,'rocket',.7,[20],2.2)){b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=4}else{b.rocketCd=.4}} // spike consumed only on actual launch, not arc-blocked
     if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.8;botHit(10,'satellite',.8,null,0)}
     let battleWant=null;
