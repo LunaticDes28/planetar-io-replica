@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-arena1';
+const BUILD='2026-12-26-beta1-score1';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=525,MAX_SLOTS=15,FAR_R=11500,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -34,7 +34,10 @@ function spawnFor(index,others,seed=0){
 const clamp=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
 const countId=(slots,id)=>(slots||[]).filter(x=>x===id).length;
 const builtCount=slots=>(slots||[]).filter(Boolean).length;
-function scoreOf(p){return 400+(p.min||0)+(p.gas||0)*2+((p.tech||[]).length)*60+builtCount(p.slots)*25}
+function scoreOf(p){
+ let econ=Math.sqrt(Math.max(0,p.min||0))*8+Math.sqrt(Math.max(0,p.gas||0))*12;
+ let growth=Math.max(0,(p.slots||[]).length-5)*400+Math.log2(Math.max(1,(p.mass||15626)/15626))*300;
+ return Math.floor(1000+econ+builtCount(p.slots)*150+((p.tech||[]).length)*250+growth+(p.discScore||0))}
 function slotLevel(mass){mass=Math.max(0,mass||0);let lvl=0;while(lvl<SLOT_MASS.length-1&&mass>=SLOT_MASS[lvl+1])lvl++;let cur=SLOT_MASS[lvl],next=SLOT_MASS[lvl+1];return{slots:5+lvl,frac:next===undefined?1:Math.max(0,Math.min(1,(mass-cur)/(next-cur)))}}
 function radiusOf(p){let l=slotLevel(p&&p.mass);return 10*Math.min(MAX_SLOTS,l.slots+(l.slots>=MAX_SLOTS?0:l.frac))}
 function segCircleT(x1,y1,x2,y2,r){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy,c=x1*x1+y1*y1-r*r;if(c<=0)return 0;if(l2<1e-9)return null;let bq=2*(x1*dx+y1*dy),disc=bq*bq-4*l2*c;if(disc<0)return null;let te=(-bq-Math.sqrt(disc))/(2*l2);return te>=0&&te<=1?te:null}
@@ -96,7 +99,7 @@ function stateFromPayload(p){
  const slots=cleanSlots(p.slots);
  return{x:clamp(p.x,-12000,12000,0),y:clamp(p.y,-12000,12000,0), // beyond far-damage 6000 so an ejected player can still thrust back, not clamped at the boundary
   vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
-  min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),shieldOn:!!p.shieldOn,tech:cleanTech(p.tech),
+  min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),shieldOn:!!p.shieldOn,discScore:clamp(p.discScore,0,25400,0),tech:cleanTech(p.tech),
   mass:clamp(p.mass,15625,140625,15626),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,aimPoint:(p.aimPoint&&Number.isFinite(+p.aimPoint.x)&&Number.isFinite(+p.aimPoint.y))?{x:clamp(p.aimPoint.x,-12000,12000,0),y:clamp(p.aimPoint.y,-12000,12000,0)}:null,fuel:clamp(p.fuel,0,3600,1800),
   research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10].includes(p.upgFrom|0)?p.upgFrom|0:0,upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
   slots:slots.slice(0,MAX_SLOTS),respawnProg:(()=>{let pre=clamp(p.respawnProg&&p.respawnProg.pendingPreMass,0,120,0),ds=Math.max(5,Math.min(MAX_SLOTS,(p.respawnProg&&p.respawnProg.pendingDeathSlots)|0||5));return{spent:clamp(p.respawnProg&&p.respawnProg.spent,0,9,0)|0,milestones:clamp(p.respawnProg&&p.respawnProg.milestones,0,511,0)|0,pendingMass:respawnRetainedMass(pre,ds),pendingPreMass:pre,pendingDeathSlots:ds,pendingTech:respawnFixedTech(ds)}})()}; // respawn slots 5+round((death-5)/3), retained mass derived server-side grants exactly that

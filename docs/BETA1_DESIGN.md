@@ -430,3 +430,34 @@ without pressure. Team bots share discovery.
 - No autopilot. Navigation and orbit control stay skill-based.
 - No accounts/stats/matchmaking beyond room codes and Arena.
 - No third mode until Conquest proves fun.
+
+## Score system — calibrated highscore
+
+Score is a goal, not a resource counter. Old formula (400 + minerals +
+2x gas + 60/tech) inflated with hoarding and made discovery worthless.
+
+New score, same formula player/bot/server:
+
+- Base 1000.
+- Economy, diminishing: 8*sqrt(minerals) + 12*sqrt(gas). Hoarding
+  10,000 minerals is worth 800, not 10,000. Spend it or explore.
+- Built buildings 150 each, researched tech 250 each.
+- Growth: 400 per slot above 5, plus 300 per mass doubling.
+- **Discovery, scaled by expedition difficulty:** Mercury 500,
+  Venus 700, Mars 1,200, Jupiter 2,500, Saturn 4,000, Uranus 6,500,
+  Neptune 10,000. Full system discovery = 25,400.
+- Special resources: each unit worth discovery/10 of its planet
+  (Neptune Deep Exotic 1,000/unit, Mercury Heat Alloy 50/unit).
+
+Calibration targets:
+
+| Score | Meaning |
+|---|---|
+| ~1,500 | fresh spawn, basic economy |
+| 5,000 | competent: built up, inner planets found |
+| 15,000 | strong: Jupiter/Saturn expedition, real fleet |
+| 40,000 | expedition master: full discovery + special stockpile |
+| 100,000 | legendary: long survival, outer-system farming, conquest wins |
+
+Next score sources to add with Conquest: planet capture, star capture
+progress checkpoints, kills scaled by victim score, team score total.
