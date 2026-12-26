@@ -115,7 +115,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-proto8-laserpierce';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-proto8-splash';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // leaving system: smoothstep 0@6000 -> 50@6750 -> 100@7500+, derivative 0 at boundary/cap, no instant 0->100 step
@@ -532,11 +532,11 @@ function safeSpawnState(x,y,vx,vy){let r=Math.hypot(x,y);if(!(r>=1150&&r<=2400))
 function spawn(a,r,planet){r=Math.max(1190,r);let x=Math.cos(a)*r,y=Math.sin(a)*r,v=planet?circVel(r):rawCircVel(r);return{x,y,px:x,py:y,rx:x,ry:y,vx:-Math.sin(a)*v,vy:Math.cos(a)*v}}
 function newPlanet(name,a,r,bot){let p=spawn(a,r,true);return{name,...p,hp:1000,maxhp:1000,hitCd:0,min:130,gas:25,energy:0,mass:15626,batteryCharge:0,slots:Array(5).fill(0),tech:new Set(),upgraded:new Set(),bot:!!bot,score:400+Math.random()*100|0,rot:Math.random()*6}}
 let massiveWarned=false,massiveRespawnT=0,freeShardT=0;const FREE_MIN=108,FREE_GAS=72,FREE_SPAWN_RATE=6; // maintain 180 free shards (108 mineral/72 gas), refill max 6/s
-function spawnFreeShard(kind){let a=Math.random()*6.283,r=900+Math.random()*2300,st=spawn(a,r);shards.push({...st,kind,amt:kind==='min'?8:6,life:180+Math.random()*120,free:true})}
-function spawnMassiveAsteroid(initial){for(let k=0;k<40;k++){let a=Math.random()*6.283,r=1250+Math.random()*2050,s=spawn(a,r);if(initial&&me&&Math.hypot(s.x-me.x,s.y-me.y)<950)continue;let rad=110+Math.random()*50,hp=Math.round(500+rad*7);asteroids.push({...s,r:rad,massive:true,hp,maxHp:hp,seed:Math.random()*6.28,artSeed:Math.random()*100,variant:(Math.random()*6)|0,rotV:(Math.random()-.5)*.008,hitCd:0});return}}
+function spawnFreeShard(kind){let a=Math.random()*6.283,r=900+Math.random()*2300,st=spawn(a,r);shards.push({...st,kind,amt:kind==='min'?8:6,mass:(kind==='min'?8:6)/100,life:180+Math.random()*120,free:true})}
+function spawnMassiveAsteroid(initial){for(let k=0;k<40;k++){let a=Math.random()*6.283,r=1250+Math.random()*2050,s=spawn(a,r);if(initial&&me&&Math.hypot(s.x-me.x,s.y-me.y)<950)continue;let rad=110+Math.random()*50,hp=Math.round(500+rad*7);asteroids.push({...s,r:rad,mass:Math.pow(rad/22,2)*.72,massive:true,hp,maxHp:hp,seed:Math.random()*6.28,artSeed:Math.random()*100,variant:(Math.random()*6)|0,rotV:(Math.random()-.5)*.008,hitCd:0});return}}
 function reset(){let sp0=pickSpawn([],0,Math.random()*6.283);me=newPlanet(document.getElementById('name').value||"Commander 1",sp0.angle,sp0.radius,false);
 bots=[];pickBotNames().forEach((nm,i)=>{let sp=pickSpawn([me,...bots],i+1,Math.random()*6.283);bots.push(newPlanet(nm,sp.angle,sp.radius,true))});bots.forEach((b,i)=>{b.fuel=1800;b.min=130+(i%3)*35;b.gas=25+(i%3)*10});me.fuel=1800;
-asteroids=[];for(let i=0;i<90;i++){let a=Math.random()*6.28,r=850+Math.random()*2450,s=spawn(a,r);asteroids.push({...s,r:10+Math.random()*22,seed:Math.random()*6.28,artSeed:Math.random()*100,variant:(Math.random()*6)|0,rotV:(Math.random()-.5)*.08,hitCd:0})}for(let i=0;i<3;i++)spawnMassiveAsteroid(true)
+asteroids=[];for(let i=0;i<90;i++){let a=Math.random()*6.28,r=850+Math.random()*2450,s=spawn(a,r);asteroids.push({...s,r:10+Math.random()*22,mass:0,seed:Math.random()*6.28,artSeed:Math.random()*100,variant:(Math.random()*6)|0,rotV:(Math.random()-.5)*.08,hitCd:0})}for(let i=0;i<3;i++)spawnMassiveAsteroid(true)
 shards=[];freeShardT=0;for(let i=0;i<FREE_MIN;i++)spawnFreeShard('min');for(let i=0;i<FREE_GAS;i++)spawnFreeShard('gas')
 cam.x=me.x;cam.y=me.y;thrust={x:0,y:0};massiveWarned=false;massiveRespawnT=0;dead=null;effects=[];shakeAmp=0;lifeStartAt=performance.now();lastDamageSrc='';upgradeFrom=0;upgradeEndAt=0;upgradeProg=0;upgradeMsg='';let _d=document.getElementById('death');if(_d)_d.style.display='none';let _thr=document.getElementById('thr');if(_thr)_thr.style.display='none';fuelEndAt=performance.now()+30*60*1000;lastFuelShown=Infinity;researchEndAt=0;researchId=0;researchProg=0;lastResearchShown=Infinity;paidResearch.clear()}
 reset();
@@ -702,7 +702,7 @@ function sweptHit(b,o,surfaceR,bulletR=4){let cx0=Number.isFinite(o.px)?o.px:o.x
  let nl=Math.hypot(bx-cx,by-cy)||1,nx=(bx-cx)/nl,ny=(by-cy)/nl;
  return{t,hx:cx+nx*surfaceR,hy:cy+ny*surfaceR,nx,ny}}
 function dropPlan(a){if(a&&a.massive)return Array.from({length:24},(_,i)=>({kind:i%3===2?'gas':'min',amt:i%3===2?48:72}));let r=a?a.r:20,n=Math.max(3,Math.min(10,Math.round(r/9)));return Array.from({length:n},(_,i)=>({kind:i%3===2?'gas':'min',amt:i%3===2?6:8}))}
-function spawnDrops(a,frac=1){let plan=dropPlan(a),n=Math.max(1,Math.round(plan.length*frac));for(let i=0;i<n;i++){let d=plan[i],ang=Math.random()*6.28,sp=(a.massive?18:12)+Math.random()*(a.massive?42:28);shards.push({x:a.x,y:a.y,px:a.x,py:a.y,rx:a.x,ry:a.y,vx:a.vx+Math.cos(ang)*sp,vy:a.vy+Math.sin(ang)*sp,kind:d.kind,amt:d.amt,life:a.massive?240:120})}}
+function spawnDrops(a,frac=1){let plan=dropPlan(a),n=Math.max(1,Math.round(plan.length*frac));for(let i=0;i<n;i++){let d=plan[i],ang=Math.random()*6.28,sp=(a.massive?18:12)+Math.random()*(a.massive?42:28);shards.push({x:a.x,y:a.y,px:a.x,py:a.y,rx:a.x,ry:a.y,vx:a.vx+Math.cos(ang)*sp,vy:a.vy+Math.sin(ang)*sp,kind:d.kind,amt:d.amt,mass:d.amt/100,life:a.massive?240:120})}}
 function damageAsteroid(a,dmg,weapon){if(a.dead)return true;if(a.massive){let mult=weapon==='laser'?3:weapon==='rocket'?2:weapon==='satellite'?2:weapon==='bullet'?2.5:1;a.hp-=dmg*mult;if(Math.random()<.35)spawnDrops(a,.12);if(a.hp<=0){a.dead=true;spawnDrops(a,1);addBurst(a.x,a.y,a.vx,a.vy,90,['#ffd83d','#c9a26a','#59d7f2','#62e05a'],95,1.1,4.5);msg('Massive asteroid destroyed — large mineral/gas pieces dropped');return true}return false}a.r-=dmg;if(a.r<14){a.dead=true;spawnDrops(a,1);return true}if(Math.random()<.45)spawnDrops(a,.25);return false}
 function sunwardCap(p,dx,dy){if(!p.bot)return 1;let r=Math.hypot(p.x,p.y)||1;if((dx*p.x+dy*p.y)/r>=0||r>=1350)return 1;return Math.max(.12,Math.min(1,(r-680)/670))} // bot pushback toward sun capped near sun
 function queueKick(p,dvx,dvy){if(!p||!Number.isFinite(dvx)||!Number.isFinite(dvy))return;p._kickX=(p._kickX||0)+dvx;p._kickY=(p._kickY||0)+dvy} // knockback/recoil impulse queued, released smoothly (tau .18s), total dv preserved, never a velocity jump
@@ -740,7 +740,8 @@ function sendDamage(target,dmg,src,hx,hy,dvx=0,dvy=0,shotId=null){damagePlanet(t
 function queueShot(src,slot,ang,x,y,vx,vy,dmg,life,targetName,hx,hy){let uid='u'+(++shotUidSeq)+'-'+Date.now().toString(36);let shotId=(CLIENT_ID?CLIENT_ID+':':'')+uid;
  if(room)pendingShots.push({uid,src,slot,ang,x,y,vx,vy,dmg,life,targetName:targetName||null,hx:hx??null,hy:hy??null});
  return shotId} // every shot relayed via snapshot queue: remote enemy bullets visible, not damage-event-only
-function planetMass(p){let R=planetRadius(p);return R*R/2500}
+function planetMass(p){let R=planetRadius(p);return R*R/2500} // normalized: spawn planet=1, max=9
+function entityMass(o){if(!o)return 0;if(o.slots)return planetMass(o);if(o.r!==undefined)return Math.pow(o.r/22,2)*.45*(o.massive?1.6:1);if(o.amt!==undefined)return o.amt/100;return o.mass||0} // every arena entity: planet 1-9, asteroid by r^2, shard amt/100, projectile dmg/50
 function crashFx(hx,hy,nx,ny,impact,a,b){ // collision crash: white flash BOTH earths + explosion at exact contact point, scaled by impact
  let now=performance.now(),amp=Math.min(1,.45+impact/28);
  for(let p of[a,b]){p.flash=now;p.flashAmp=Math.max(p.flashAmp||0,amp)}
@@ -1729,13 +1730,13 @@ laserCd-=dt;laserBeam=null;manualCd-=dt;autoCd-=dt;
      me._turretCd[i]=.1/Math.max(eff,.05);
      let cand=nearestTarget(700,true),la=gunAim,lm=turretMuzzle(me,i,la);
      // beam ray vs nearest planet/asteroid disc along cursor direction
-     // laser pierces light asteroids (r<60: damaged, beam continues), blocked by large masses (planet or r>=60 asteroid)
+     // laser pierces light asteroids (entityMass<3.35: damaged, beam continues), blocked by large masses (planet or massive asteroid)
      let hits=[];
      for(let o of[...bots,...remotes]){if(o.hp<=0)continue;let R=planetRadius(o)+(o.tech&&o.tech.has&&o.tech.has(12)?6:0);
       let t=segCircleT(lm.x,lm.y,lm.x+Math.cos(la)*820,lm.y+Math.sin(la)*820,o.x,o.y,R);
       if(t!==null)hits.push({t,R,o,planet:true,block:true})}
      for(let o of asteroids){let t=segCircleT(lm.x,lm.y,lm.x+Math.cos(la)*820,lm.y+Math.sin(la)*820,o.x,o.y,o.r);
-      if(t!==null)hits.push({t,R:o.r,o,planet:false,block:o.r>=60})}
+      if(t!==null)hits.push({t,R:o.r,o,planet:false,block:entityMass(o)>=3.35})}
      hits.sort((a,b)=>a.t-b.t);
      recoil(me,la,.5);
      let endT=null,shotSent=false;
@@ -1820,11 +1821,15 @@ rockets=rockets.filter(r=>{r.age=(r.age||0)+dt;
   addBurst(hx,hy,r.tgt.vx||0,r.tgt.vy||0,20,['#ffd83d','#ff8c42','#e5484d'],80,.7,3.6);
   {let rd=Math.hypot(hx-me.x,hy-me.y),rf=r.tgt===me?1:Math.max(0,1-rd/900)*.6; // heavy hit shake: full on me, proximity falloff nearby
    if(rf>0){let ramp=shakeAmpFor(isP?90:45)*rf;addShake(ramp,Math.min(.85,.32+ramp*.035))}}
-  if(isP){let mom=hitMomentum(r.tgt,Math.cos(r.head),Math.sin(r.head),90,2.6);queueKick(r.tgt,mom.dvx,mom.dvy);
-   if(r.visualOnly){if(r.tgt===me){damagePlanet(me,100,'rocket',hx,hy);if(r.shotId)appliedShotIds.set(r.shotId,Date.now())}
-    else{damagePlanet(r.tgt,100,'rocket',hx,hy)}}
-   else{sendDamage(r.tgt,100,'rocket',hx,hy,mom.dvx,mom.dvy,r.shotId||null);if(!r.owner||r.owner===me)msg('Rocket hit '+r.tgt.name+' -100 hp')}}
-  else{damageAsteroid(r.tgt,45,'rocket');msg(r.tgt.massive?'Rocket hit massive asteroid — chunks dropped':'Rocket hit — shards dropped')}
+  {let splashR=200; // rocket explosion: 100 centre decaying to 25 at edge (200 units), all planets+asteroids in range
+   for(let o of[me,...bots,...remotes]){if(!o||o.hp<=0)continue;let d=Math.max(0,Math.hypot(o.x-hx,o.y-hy)-planetRadius(o));if(d>splashR)continue;
+    let dmg=Math.round(100*(1-.75*d/splashR));let mom=hitMomentum(o,Math.cos(r.head),Math.sin(r.head),dmg*.9,2.6);queueKick(o,mom.dvx,mom.dvy);
+    if(r.visualOnly||o===me)damagePlanet(o,dmg,'rocket',hx,hy);
+    else sendDamage(o,dmg,'rocket',hx,hy,mom.dvx,mom.dvy,o===r.tgt?r.shotId||null:null);
+    if(o===r.tgt&&(!r.owner||r.owner===me))msg('Rocket hit '+o.name+' -'+dmg+' hp (splash)')}
+   if(r.shotId)appliedShotIds.set(r.shotId,Date.now());
+   for(let a of[...asteroids]){let d=Math.max(0,Math.hypot(a.x-hx,a.y-hy)-a.r);if(d<=splashR)damageAsteroid(a,Math.round(45*(1-.75*d/splashR)),'rocket')}
+   if(!isP)msg(r.tgt.massive?'Rocket hit massive asteroid — chunks dropped':'Rocket hit — shards dropped')}
   return false}}
 return r.life>0&&Math.hypot(r.x,r.y)>SUN_R});
 // Satellite Launcher logic (was inert): decompile progress dt_ms/2000*eff,
