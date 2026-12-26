@@ -294,6 +294,33 @@ finish the kill. That is the mode's identity:
 
 > **Conquer their solar system. Make them fall into your star.**
 
+### 4.2b Leaderboard and team identity
+
+- Name colour indicates team everywhere: leaderboard, overhead name,
+  minimap/system map, kill feed, capture announcements. Team colours are
+  Red / Blue / Green (Arena) and Red / Blue (Conquest), distinct from
+  planet/building colours and readable on the dark background.
+- Leaderboard groups by team first (team score header in team colour),
+  then players inside the team by score. Arena shows 3 team sections;
+  Conquest shows 2 plus capture progress (planets held, star progress).
+- Room-code Arena is FFA: no team colours, single ranked list as now.
+- Bot names keep the `(bot)` suffix in team colour.
+
+### 4.2c Teammate body collision
+
+**Yes, teammates still collide physically. No, they take no collision
+damage from each other.**
+
+- Bodies are bodies: two Earths cannot occupy the same space, teammate or
+  not. Removing teammate collision lets a whole team stack inside one
+  capture ring / one orbit point as a single super-planet, which breaks
+  capture, Collector and sun-push gameplay.
+- Friendly collision damage = 0. Friendly shove is softened (reduced
+  impulse) so accidental bumps do not grief, but deliberate positioning
+  still matters near a star.
+- Enemy collision keeps full damage/impulse: shoving attackers sunward is
+  a core Conquest defence.
+
 ### 4.3 Defender/attacker tools (existing mechanics, new meaning)
 
 - Rocket splash knockback, collision shoves, turret recoil: orbit-breaking.
