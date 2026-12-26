@@ -115,20 +115,20 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=termPop style="pointer-events:auto;display:none;position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);align-items:center;justify-content:center"><div class=sheet style="background:#1c222b;border-radius:14px;padding:22px 26px;text-align:center;color:#fff;max-width:340px"><h2 style="margin:0 0 8px">Terminate session?</h2><p style="opacity:.85">This planet is deleted fully. Refresh or rejoin starts a new session.</p><button id=termYes style="background:#a32727;color:#fff;padding:10px 18px;border-radius:9px;margin-right:8px">Terminate</button><button id=termNo style="padding:10px 18px;border-radius:9px">Cancel</button></div></div><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-beta1-traj2';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-beta1-scale3';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
-const SUN_R=1400,PLANET_R=50,BELT_R=10900,BELT_W=1600,MAX_SLOTS=15,FAR_R=50000,FAR_RAMP=1500,FAR_DPS=100;
+const SUN_R=1400,PLANET_R=50,BELT_R=11000,BELT_W=1600,MAX_SLOTS=15,FAR_R=50000,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
 const SOLAR_BODIES=[
-{name:'Mercury',disc:500,orbit:2780,r:260,density:1.4,col:'#b8a89a',res:'Heat Alloy',phase:.7},
-{name:'Venus',disc:700,orbit:3980,r:340,density:1.1,col:'#e8c47a',res:'Acid Gas',phase:2.4},
-{name:'Mars',disc:1200,orbit:9070,r:300,density:.9,col:'#d96a3d',res:'Iron',phase:4.1},
-{name:'Jupiter',disc:2500,orbit:15280,r:900,density:.35,col:'#d8b48f',res:'Helium-3',phase:1.2},
-{name:'Saturn',disc:4000,orbit:21760,r:800,density:.3,col:'#e6d3a3',res:'Ring Ice',phase:5.3,rings:true},
-{name:'Uranus',disc:6500,orbit:30560,r:620,density:.45,col:'#8fd8d8',res:'Exotic Ice',phase:3.0},
-{name:'Neptune',disc:10000,orbit:40740,r:600,density:.5,col:'#4d7dff',res:'Deep Exotic',phase:.2}];
+{name:'Mercury',disc:500,orbit:2800,r:260,density:1.4,col:'#b8a89a',res:'Heat Alloy',phase:.7},
+{name:'Venus',disc:700,orbit:4000,r:340,density:1.1,col:'#e8c47a',res:'Acid Gas',phase:2.4},
+{name:'Mars',disc:1200,orbit:9000,r:300,density:.9,col:'#d96a3d',res:'Iron',phase:4.1},
+{name:'Jupiter',disc:2500,orbit:15000,r:900,density:.35,col:'#d8b48f',res:'Helium-3',phase:1.2},
+{name:'Saturn',disc:4000,orbit:22000,r:800,density:.3,col:'#e6d3a3',res:'Ring Ice',phase:5.3,rings:true},
+{name:'Uranus',disc:6500,orbit:30000,r:620,density:.45,col:'#8fd8d8',res:'Exotic Ice',phase:3.0},
+{name:'Neptune',disc:10000,orbit:40000,r:600,density:.5,col:'#4d7dff',res:'Deep Exotic',phase:.2}];
 let simTime=0;let discovered=new Set(),specialRes={},discScore=0,battleScore=0,scanProg=0,landedOn=null,landedT=0,myMoon=null,takeoffBody=null,takeoffT=0;
-const MOONS=Array.from({length:6},(_,i)=>({id:i,name:'Moon '+(i+1),orbit:5930+i*4810,r:48,phase:i*1.07,owner:null,cap:0}));
+const MOONS=Array.from({length:6},(_,i)=>({id:i,name:'Moon '+(i+1),orbit:6000+i*4800,r:48,phase:i*1.07,owner:null,cap:0}));
 function moonPos(m,t){if(m.owner){let a=t*.5+m.phase;return{x:m.owner.x+Math.cos(a)*190,y:m.owner.y+Math.sin(a)*190,vx:m.owner.vx,vy:m.owner.vy}}
  let period=240*Math.pow(m.orbit/850,1.5);let a=m.phase+6.283185307*(t/period);return{x:Math.cos(a)*m.orbit,y:Math.sin(a)*m.orbit,vx:-Math.sin(a)*6.283185307*m.orbit/period,vy:Math.cos(a)*6.283185307*m.orbit/period}}chatBubbles=[],chatSeen=new Set(),pendingChats=[];
 function bodyPos(b,t){let period=240*Math.pow(b.orbit/850,1.5);let a=b.phase+6.283185307*(t/period);return{x:Math.cos(a)*b.orbit,y:Math.sin(a)*b.orbit,vx:-Math.sin(a)*6.283185307*b.orbit/period,vy:Math.cos(a)*6.283185307*b.orbit/period}}
@@ -549,7 +549,7 @@ function renderDeathTech(){let box=document.getElementById('deathTech'),prog=doc
   +fixed.map(id=>{let t=TECH.find(x=>x[0]===id);return '<div class=deathRow><canvas width=76 height=76 data-spr="'+(TECH_SPR[id]||'b1')+'"></canvas><span class=dLab>'+t[1]+'</span><span class=dVal>Unlocked</span></div>'}).join('')
   +'</div>';
  box.innerHTML='';paintCardSprites(prog)} // concise: no formula/thresholds, locked techs omitted, no duplicate tech button
-function spawnLanes(count){return count<=4?[5740,6390,7040]:count<=8?[5560,6110,6670,7220]:[5560,5970,6390,6810,7220]}
+function spawnLanes(count){return count<=4?[5800,6400,7000]:count<=8?[5600,6130,6670,7200]:[5600,6000,6400,6800,7200]}
 function pickSpawn(others,index,seed){others=others||[];let lanes=spawnLanes(others.length+1),best=null;
  for(let k=0;k<144;k++){let a=seed+index*2.399963+k*2.399963;
   let r=lanes[(index+k)%lanes.length]+Math.sin(seed*7+k*1.7)*60;
@@ -574,7 +574,7 @@ function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
 function fuelDrain(p){return 1} // fuel seconds tick 1:1
 function fuelCapSeconds(p){return (1800+180*Math.max(0,Math.min(15,(p.slots||[]).length||5)-5))}function fuelCap(p){return fuelCapSeconds(p)*fuelDrain(p)} // fuel duration capacity 30min at 5 slots -> 60min at 15 slots, +3min per slot
 function spoolTick(p,dt,on){p.spool=Math.max(0,Math.min(1,(p.spool||0)+(on?.55:-.9)*dt));return p.spool}
-function safeSpawnState(x,y,vx,vy){let r=Math.hypot(x,y);if(!(r>=4820&&r<=7960))return false;let vr=(x*vx+y*vy)/r,vt=(x*vy-y*vx)/r;return Math.abs(vr)<2&&Math.abs(Math.abs(vt)-circVel(r))<circVel(r)*.08} // periapsis ~= r >=1150 >> SUN_R+planetR+margin
+function safeSpawnState(x,y,vx,vy){let r=Math.hypot(x,y);if(!(r>=4800&&r<=8000))return false;let vr=(x*vx+y*vy)/r,vt=(x*vy-y*vx)/r;return Math.abs(vr)<2&&Math.abs(Math.abs(vt)-circVel(r))<circVel(r)*.08} // periapsis ~= r >=1150 >> SUN_R+planetR+margin
 function spawn(a,r,planet){r=Math.max(3800,r);let x=Math.cos(a)*r,y=Math.sin(a)*r,v=planet?circVel(r):rawCircVel(r);return{x,y,px:x,py:y,rx:x,ry:y,vx:-Math.sin(a)*v,vy:Math.cos(a)*v}}
 function newPlanet(name,a,r,bot){let p=spawn(a,r,true);return{name,...p,hp:1000,maxhp:1000,hitCd:0,min:130,gas:25,energy:0,mass:15626,batteryCharge:0,slots:Array(5).fill(0),tech:new Set(),upgraded:new Set(),bot:!!bot,score:400+Math.random()*100|0,rot:Math.random()*6}}
 let massiveWarned=false,massiveRespawnT=0,freeShardT=0;const FREE_MIN=108,FREE_GAS=72,FREE_SPAWN_RATE=6; // maintain 180 free shards (108 mineral/72 gas), refill max 6/s
@@ -1825,7 +1825,7 @@ if(thrustOn){let ta=thrustAccel(me,counts(me,17))*me.spool*(landedOn?Math.max(.3
  me.gas=Math.max(0,me.gas-dt*1.7*me.spool*Math.hypot(thrust.x,thrust.y))} // 1.7 gas/s full power = old 3.4 mineral/s at gas=2x value; scales spool+power
 applyKick(me,dt);let d=verlet(me,dt,tax,tay,MOMENTUM_INERTIA);
 if(takeoffT>0&&takeoffBody){takeoffT-=dt;let bp=bodyPos(takeoffBody,simTime),dx=bp.x-me.x,dy=bp.y-me.y,dd=Math.hypot(dx,dy)||1;let drag=takeoffBody.density*3.2*Math.max(0,takeoffT/3)*Math.pow(takeoffBody.r/Math.max(dd,takeoffBody.r),2);me.vx+=dx/dd*drag*dt;me.vy+=dy/dd*drag*dt;if(takeoffT<=0)takeoffBody=null}
-if(!dead&&sunTouch(me)){if(me.hp>0&&(now<respawnGuardUntil||(room&&needRespawnSpawn))){let sp=pickSpawn([],0,Math.random()*6.283),ns=spawn(sp.angle,Math.max(5560,sp.radius),true);Object.assign(me,ns);me.hp=Math.max(me.hp,1000)}else{me.hp=0;lastDamageSrc='sun'}} // respawn guard: stale snapshot/local state can never re-kill in sun before safe spawn applied
+if(!dead&&sunTouch(me)){if(me.hp>0&&(now<respawnGuardUntil||(room&&needRespawnSpawn))){let sp=pickSpawn([],0,Math.random()*6.283),ns=spawn(sp.angle,Math.max(5600,sp.radius),true);Object.assign(me,ns);me.hp=Math.max(me.hp,1000)}else{me.hp=0;lastDamageSrc='sun'}} // respawn guard: stale snapshot/local state can never re-kill in sun before safe spawn applied
 else if(!dead&&d>FAR_R){let fd=farDps(d);me.hp=Math.max(0,me.hp-dt*fd);if(fd>0&&performance.now()-(me.flash||0)>260){me.flash=performance.now();me.flashAmp=.55}lastDamageSrc='far';msg('Leaving the star system! -'+Math.round(fd)+' hp/s')}
 maybeDie(now); // hp<=0 from sun/far/fuel this step
 } // end alive-me phys

@@ -1,8 +1,8 @@
-const BUILD='2026-12-26-beta1-traj2';
+const BUILD='2026-12-26-beta1-scale3';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=1400,MAX_SLOTS=15,FAR_R=50000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
-const SLOT_MASS=[15625,22799,32812,46136,63244,84610,110706,142005,178981,222106,271854],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=300000,BELT_R=10900,BELT_W=1600;
+const SLOT_MASS=[15625,22799,32812,46136,63244,84610,110706,142005,178981,222106,271854],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=300000,BELT_R=11000,BELT_W=1600;
 const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-575)/170)}
 function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}
@@ -14,7 +14,7 @@ const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 // population (not one narrow orbit), golden-angle candidate search maximising
 // minimum distance to existing planets/bots, sun/belt clearance, matched
 // circular velocity sqrt(g*r), g=gravG(r) tangential; lanes >=1250-60=1190 periapsis >> SUN_R+margin.
-function spawnLanes(count){return count<=4?[5740,6390,7040]:count<=8?[5560,6110,6670,7220]:[5560,5970,6390,6810,7220]}
+function spawnLanes(count){return count<=4?[5800,6400,7000]:count<=8?[5600,6130,6670,7200]:[5600,6000,6400,6800,7200]}
 function spawnFor(index,others,seed=0){
  others=others||[];let lanes=spawnLanes(others.length+1),best=null;
  for(let k=0;k<144;k++){
