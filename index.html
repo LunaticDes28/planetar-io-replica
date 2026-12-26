@@ -1993,11 +1993,15 @@ if(!dead)for(let m of MOONS){let mp=moonPos(m,simTime);let d=Math.hypot(me.x-mp.
  if(d<fieldR&&m.owner!==me){if(!me.tech.has(17)){m.cap=0;m.capState=null;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Moon capture requires Gravity Manipulation research')};continue}
   if(!counts(me,22)){m.cap=0;m.capState=null;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Build a Gravity Tractor to capture moons')};continue}
   if(myMoon&&myMoon!==m){m.cap=0;m.capState=null;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Moon limit: 1 per player — you already have a moon')}continue}
-  if(!m.capState){m.release=null;m.capState={ang:Math.atan2(mp.y-me.y,mp.x-me.x),rad0:d,rad:d,x:mp.x,y:mp.y,vx:mp.vx||0,vy:mp.vy||0}} // enter tangent spin-orbit like satellite
+  if(!m.capState){m.release=null;m.capState={ang:Math.atan2(mp.y-me.y,mp.x-me.x),rad0:d,rad:d,x:mp.x,y:mp.y,vx:mp.vx||0,vy:mp.vy||0,t:0,wobAmp:Math.min(95,Math.max(45,d*.3)),wob:0}} // enter tangent spin-orbit, heavy moon swings before settling
   m.cap+=dt*Math.max(.5,2-dSurf/260);
-  {let cs=m.capState;cs.ang+=dt*MOON_OMEGA;cs.rad=cs.rad0+(moonOrbitR(me)-cs.rad0)*Math.min(1,m.cap/10); // spiral to owned orbit radius as progress 0->10
+  {let cs=m.capState;cs.t+=dt;let _pr=Math.min(1,m.cap/10),_decay=(1-_pr)*(1-_pr); // damped oscillation: large swing early, stable at capture
+   cs.ang+=dt*MOON_OMEGA*(1+.38*_decay*Math.sin(cs.t*2.1+1.2));
+   cs.wob=cs.wobAmp*_decay*Math.sin(cs.t*2.1);
+   let _dwob=cs.wobAmp*_decay*2.1*Math.cos(cs.t*2.1);
+   cs.rad=cs.rad0+(moonOrbitR(me)-cs.rad0)*_pr+cs.wob;
    cs.x=me.x+Math.cos(cs.ang)*cs.rad;cs.y=me.y+Math.sin(cs.ang)*cs.rad;
-   cs.vx=me.vx-Math.sin(cs.ang)*cs.rad*MOON_OMEGA;cs.vy=me.vy+Math.cos(cs.ang)*cs.rad*MOON_OMEGA} // tangent velocity
+   cs.vx=me.vx+Math.cos(cs.ang)*_dwob-Math.sin(cs.ang)*cs.rad*MOON_OMEGA;cs.vy=me.vy+Math.sin(cs.ang)*_dwob+Math.cos(cs.ang)*cs.rad*MOON_OMEGA} // tangent + radial swing velocity, no teleport
   if(m.cap>=10){if(m.owner&&m.owner!==me)m.owner.moonSlots=[];
    m.phase=m.capState.ang-simTime*MOON_OMEGA;m.capState=null; // seamless: same angle, radius already owned orbit radius
    m.owner=me;myMoon=m;m.cap=0;me.moonPhase=m.phase;let _base=me.slots.length,_add=Math.max(0,Math.min(3,MAX_SLOTS-_base));for(let k=0;k<_add;k++)me.slots.push(0);me.moonSlots=Array.from({length:_add},(_,k)=>_base+k);discScore+=1500;msg('Moon captured by your gravity field +1500 — extra '+_add+' moon slots')}
@@ -2206,7 +2210,7 @@ satellites=satellites.filter(q=>{
    let mu=bd.density*Math.pow(bd.r,3)*.0125;
    if(d<bd.r*7){let rvx=q.vx-bp.vx,rvy=q.vy-bp.vy,energy=(rvx*rvx+rvy*rvy)/2-mu/d,relSp=Math.hypot(rvx,rvy),vesc=Math.sqrt(2*mu/d);
     if(d<bd.r+700&&relSp<2*vesc&&energy>=0){let ux=-dx/d,uy=-dy/d,h=ux*rvy-uy*rvx,sgn=h>=0?1:-1,vc=Math.sqrt(mu/d); // capture assist: inside capture radius and under 2x escape, velocity blends toward circular orbit (rate .4/s), dissipating energy until bound; faster flybys still escape
-     let k=1-Math.exp(-.4*dt);q.vx+=(bp.vx-uy*sgn*vc-q.vx)*k;q.vy+=(bp.vy+ux*sgn*vc-q.vy)*k;
+     q.capWob=(q.capWob||0)+dt;let _sw=Math.exp(-q.capWob*.7),k=1-Math.exp(-.4*dt);q.vx+=(bp.vx-uy*sgn*vc*(1+.16*_sw*Math.sin(q.capWob*3))+ux*vc*.22*_sw*Math.cos(q.capWob*3)-q.vx)*k;q.vy+=(bp.vy+ux*sgn*vc*(1+.16*_sw*Math.sin(q.capWob*3))+uy*vc*.22*_sw*Math.cos(q.capWob*3)-q.vy)*k; // light satellite: smaller, faster-decaying swing than moon
      rvx=q.vx-bp.vx;rvy=q.vy-bp.vy;energy=(rvx*rvx+rvy*rvy)/2-mu/d}
     if(energy<0&&d<bd.r+700)bound={bd,bp,dx,dy,d,mu,rvx,rvy}}}
   if(bound&&!q.captured){q.captured=bound.bd;if(q.owner===me)msg('Satellite captured by '+bound.bd.name+' gravity — stabilizing orbit')}
@@ -2429,7 +2433,7 @@ __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
 {ctx.save();ctx.beginPath();ctx.arc(me.rx,me.ry,vision(me),0,6.29);for(let q of satellites)if(q.owner===me){ctx.moveTo(q.rx+1100,q.ry);ctx.arc(q.rx,q.ry,1100,0,6.29)}ctx.clip();for(let m of MOONS){if(m.owner===me)continue;let mp=moonPos(m,simTime);let md=Math.hypot(mp.x-me.rx,mp.y-me.ry);if(!seenByMe(mp.x,mp.y,60))continue; // own moon drawn in drawPlanet with its buildings
   let fieldR=planetRadius(me)+260;if(!dead&&counts(me,22)&&m.owner!==me&&md<fieldR+200){ // manipulated gravity field: boundary = surface-relative capture range
    ctx.save();ctx.strokeStyle='rgba(89,215,242,.55)';ctx.lineWidth=3/cam.z;ctx.setLineDash([14/cam.z,9/cam.z]);ctx.beginPath();ctx.arc(me.rx,me.ry,fieldR,0,6.29);ctx.stroke();ctx.setLineDash([]);
-   for(let k=0;k<3;k++){let rr=fieldR-((simTime*55+k*87)%260);ctx.strokeStyle='rgba(89,215,242,'+(.10+.22*Math.max(0,rr-planetRadius(me))/260)+')';ctx.lineWidth=4/cam.z;ctx.beginPath();ctx.arc(me.rx,me.ry,rr,0,6.29);ctx.stroke()}
+   let _strain=m.capState?Math.pow(1-Math.min(1,m.cap/10),2):0;for(let k=0;k<3;k++){let rr=fieldR-((simTime*55+k*87)%260);ctx.strokeStyle='rgba(89,215,242,'+(.10+.22*Math.max(0,rr-planetRadius(me))/260)+')';ctx.lineWidth=4/cam.z;ctx.beginPath();for(let j=0;j<=48;j++){let a=j/48*6.283,wr=rr*(1+.055*_strain*Math.sin(3*a-simTime*4.2+k*2.1));let px2=me.rx+Math.cos(a)*wr,py2=me.ry+Math.sin(a)*wr;j?ctx.lineTo(px2,py2):ctx.moveTo(px2,py2)}ctx.closePath();ctx.stroke()} // rings distort/strain with capture swing, relax as moon settles
    if(md<fieldR){for(let k=0;k<3;k++){let ph=(simTime*.45+k/3)%1,rr2=fieldR*(1-ph*.82),a0=Math.atan2(mp.y-me.ry,mp.x-me.rx)+ph*1.15;ctx.beginPath();ctx.arc(me.rx,me.ry,rr2,a0,a0+.85);ctx.strokeStyle='rgba(89,215,242,'+(.16+.5*Math.sin(ph*Math.PI))+')';ctx.lineWidth=3.5/cam.z;ctx.lineCap='round';ctx.stroke()}} // curved arc streams sweeping tangent-ward + inward, no straight pull lines
    ctx.restore()}
   ctx.beginPath();ctx.arc(mp.x,mp.y,m.r,0,6.29);ctx.fillStyle='#c8ccd4';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=m.owner===me?'#35c759':'rgba(0,0,0,.3)';ctx.stroke();

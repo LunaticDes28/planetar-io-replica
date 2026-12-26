@@ -41,6 +41,11 @@ clients older than `minProto` are told to reload.
   380 away, outside its own influence on the owner; at spawn size pull on
   owner ~0.02, negligible. Worker parity for roaming moons; owned-moon
   gravity client-side only.
+- Capture swing: heavy moon enters tangent capture orbit with damped
+  oscillation (radius wobble up to 95, angle-rate wobble, both decaying
+  with progress squared to stable orbit at capture, no teleport); tractor
+  field rings distort/strain with the swing and relax as it settles.
+  Satellite capture assist has a smaller, faster-decaying swing.
 - Verified: node --check client+worker, comment-swallow grep, headless
   drone release sim (8 angles x mining/fighter, min distance 257/293 vs
   collision radius 214 over 10s). In-play feel unverified.
