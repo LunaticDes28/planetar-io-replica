@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-stars1';
+const BUILD='2026-12-26-beta1-satpersist2';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -55,7 +55,7 @@ function energyEffOf(slots,x,y,hp){const cap=energyCapOf(slots,x,y,hp),use=energ
 function publicPlayer(v){
  return{id:v.id,name:v.name,team:Number.isInteger(v.team)?v.team:-1,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
   hp:v.hp,slots:v.slots,bldHp:(v.slots||[]).map(()=>100),min:v.min,gas:v.gas,shieldOn:!!v.shieldOn,tech:v.tech,upg:v.upg||[],mass:v.mass,
-  fuel:v.fuel,aimAng:v.aimAng??null,aimPoint:v.aimPoint||null,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0,pendingPreMass:0,pendingDeathSlots:5,pendingTech:[]},score:scoreOf(v)};
+  fuel:v.fuel,sats:v.sats||[],discovered:v.discovered||[],specialRes:v.specialRes||{},battleScore:v.battleScore||0,discScore:v.discScore||0,aimAng:v.aimAng??null,aimPoint:v.aimPoint||null,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0,pendingPreMass:0,pendingDeathSlots:5,pendingTech:[]},score:scoreOf(v)};
 }
 function extrapolated(v,now){
  let age=Math.min(IDLE_MS/1000,Math.max(0,(now-v.t)/1000));
