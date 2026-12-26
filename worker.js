@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-coll3';
+const BUILD='2026-12-26-proto8-kill';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -711,9 +711,9 @@ export class Room{
    let hx=clamp(ev.hx,-12000,12000,t.x),hy=clamp(ev.hy,-12000,12000,t.y);
    let impactMax=src==='collision'?radiusOf(target)+70:200;
    if(Math.hypot(hx-t.x,hy-t.y)>impactMax){drop('impact');continue}
-   if(!this.bucket('ev:'+attacker.id,now,8,1)){drop('rate_events');continue}
-   if(!this.bucket('pair:'+attacker.id+'>'+targetId,now,120,dmg)){drop('rate_pair_dmg');continue}
-   if(!this.bucket('recv:'+targetId,now,300,dmg)){drop('rate_recv_dmg');continue}
+   if(!this.bucket('ev:'+attacker.id,now,30,1)){drop('rate_events');continue} // legit dual machine guns ~18 hits/s + laser/rocket
+   if(!this.bucket('pair:'+attacker.id+'>'+targetId,now,600,dmg)){drop('rate_pair_dmg');continue} // was 120/s: legit dual kinetic 225dps mostly dropped, bot never died
+   if(!this.bucket('recv:'+targetId,now,900,dmg)){drop('rate_recv_dmg');continue}
    let dvx=clamp(ev.dvx,-2.6,2.6,0),dvy=clamp(ev.dvy,-2.6,2.6,0);
    let dvl=Math.hypot(dvx,dvy);if(dvl>2.6){dvx*=2.6/dvl;dvy*=2.6/dvl} // momentum cap, no catapult via forged event
    this.eventKeys.add(key);this.stats.evOk++;
