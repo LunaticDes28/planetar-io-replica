@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-spike';
+const BUILD='2026-12-26-proto8-respawn';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -953,9 +953,11 @@ export class Room{
   existing.spawnIndex=idx;
   let others=[...this.players.values()].filter(v=>v.id!==id);
 
+  let _ex0=!isNew?extrapolated(existing,now):null;
+  if(_ex0&&p.join&&(_ex0.hp<=0||sunTouch(_ex0)))p.respawn=true; // dead/sun-crashed cached state: fresh spawn, never restore crash
   if(!isNew&&p.join&&!p.respawn){
    // Commit extrapolated restore state before responding: no snap-back.
-   let ex=extrapolated(existing,now);
+   let ex=_ex0;
    Object.assign(existing,{x:ex.x,y:ex.y,vx:ex.vx,vy:ex.vy,hp:ex.hp,min:ex.min,
     gas:ex.gas,fuel:ex.fuel,researchLeft:ex.researchLeft,upgLeft:ex.upgLeft});
    let oldRestoreName=existing.name;
