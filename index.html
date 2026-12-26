@@ -115,7 +115,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=termPop style="pointer-events:auto;display:none;position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);align-items:center;justify-content:center"><div class=sheet style="background:#1c222b;border-radius:14px;padding:22px 26px;text-align:center;color:#fff;max-width:340px"><h2 style="margin:0 0 8px">Terminate session?</h2><p style="opacity:.85">This planet is deleted fully. Refresh or rejoin starts a new session.</p><button id=termYes style="background:#a32727;color:#fff;padding:10px 18px;border-radius:9px;margin-right:8px">Terminate</button><button id=termNo style="padding:10px 18px;border-radius:9px">Cancel</button></div></div><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-beta1-fov1';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-beta1-satgrav1';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=1400,PLANET_R=50,BELT_R=11000,BELT_W=1600,MAX_SLOTS=15,FAR_R=50000,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
@@ -2074,14 +2074,24 @@ satellites=satellites.filter(q=>{
   q.x=q.owner.x+Math.cos(q.ang)*rr2;q.y=q.owner.y+Math.sin(q.ang)*rr2;q.vx=q.owner.vx;q.vy=q.owner.vy;
   let tang=q.ang+Math.PI/2,dd=Math.atan2(Math.sin(tang-q.launchDir),Math.cos(tang-q.launchDir));
   if(Math.abs(dd)<dt*.45){q.spinOrbit=0;q.vx=q.owner.vx+Math.cos(q.launchDir)*150;q.vy=q.owner.vy+Math.sin(q.launchDir)*150}}
- else if(q.captured){let bp=bodyPos(q.captured,simTime);q.ang+=dt*.35;
-  q.px=q.x;q.py=q.y;q.x=bp.x+Math.cos(q.ang)*(q.captured.r+120);q.y=bp.y+Math.sin(q.ang)*(q.captured.r+120);q.vx=bp.vx;q.vy=bp.vy}
- else{grav(q,dt); // floats and travels indefinitely under gravity
-  for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime),d=Math.hypot(q.x-bp.x,q.y-bp.y);
-   if(d<bd.r+150&&d>bd.r+30){q.captured=bd;q.ang=Math.atan2(q.y-bp.y,q.x-bp.x);
-    if(q.owner===me)msg('Satellite captured by '+bd.name+' — permanent tracking');break}
-   if(d<=bd.r+30){addBurst(q.x,q.y,q.vx,q.vy,16,['#59d7f2','#ffffff'],80,.5,3);
-    if(q.owner===me)msg('Satellite crashed into '+bd.name);return false}}}
+ else{grav(q,dt); // real gravity: sun (verlet) + each solar body mu/d^2; capture = bound orbit energy<0, station-keeping nudges toward circular orbit
+  let bound=null;
+  for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime),dx=bp.x-q.x,dy=bp.y-q.y,d=Math.hypot(dx,dy)||1;
+   if(d<=bd.r+10){addBurst(q.x,q.y,q.vx,q.vy,16,['#59d7f2','#ffffff'],80,.5,3);
+    if(q.owner===me)msg('Satellite crashed into '+bd.name);return false}
+   let mu=bd.density*Math.pow(bd.r,3)*.0125;
+   if(d<bd.r*7){let a=mu/(d*d);q.vx+=dx/d*a*dt;q.vy+=dy/d*a*dt;
+    let rvx=q.vx-bp.vx,rvy=q.vy-bp.vy,energy=(rvx*rvx+rvy*rvy)/2-mu/d;
+    if(energy<0&&d<bd.r+700)bound={bd,bp,dx,dy,d,mu,rvx,rvy}}}
+  if(bound&&!q.captured){q.captured=bound.bd;if(q.owner===me)msg('Satellite captured by '+bound.bd.name+' gravity — stabilizing orbit')}
+  if(!bound&&q.captured){if(q.owner===me)msg('Satellite escaped '+q.captured.name+' gravity');q.captured=null}
+  if(bound){let{bd,bp,dx,dy,d,mu,rvx,rvy}=bound;
+   let ux=-dx/d,uy=-dy/d; // outward from body
+   let h=ux*rvy-uy*rvx,sgn=h>=0?1:-1;
+   let vc=Math.sqrt(mu/d),tvx=-uy*sgn*vc,tvy=ux*sgn*vc; // circular-orbit velocity
+   let k=1-Math.exp(-.18*dt); // gentle station-keeping toward stable circular orbit
+   q.vx+=(bp.vx+tvx-q.vx)*k;q.vy+=(bp.vy+tvy-q.vy)*k;
+   q.ang=Math.atan2(q.y-bp.y,q.x-bp.x)}}
  let sr=Math.hypot(q.x,q.y);if(sr>FAR_R)q.hp=(q.hp??60)-FAR_DPS*dt; // like player: health drains outside map boundary, low satellite HP dies quickly
  return (q.hp===undefined||q.hp>0)});
 // Drones: Mining tech13 auto-produces up to 3, 30 minerals each, 90s life,
