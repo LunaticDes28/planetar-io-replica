@@ -1,8 +1,8 @@
-const BUILD='2026-12-26-proto8-trajfix';
+const BUILD='2026-12-26-proto8-mass';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
-const SLOT_MASS=[0,.6,1.5,2.8,4.6,7,10.2,14.4,19.9,27,36.2],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
+const SLOT_MASS=[15625,22500,30625,40000,50625,62500,75625,90000,105625,122500,140625],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
 const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
 function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}
@@ -74,7 +74,7 @@ function extrapolated(v,now){
  out.hp=hp;
  if(!dead&&(countId(v.slots,5)||countId(v.slots,6))&&out.gas>0){
   out.hp=Math.min(1000,out.hp+ea*5*eff); // converter heal, never resurrects dead
-  out.mass=(v.mass||0)+ea*eff*(countId(v.slots,5)+countId(v.slots,6)*2)/30;
+  out.mass=Math.min(140625,(v.mass||15626)+ea*eff*(countId(v.slots,5)*320+countId(v.slots,6)*416));
   let target=slotLevel(out.mass).slots;
   out.slots=[...(v.slots||[])];
   while(out.slots.length<target)out.slots.push(0)}
@@ -88,7 +88,7 @@ function cleanSlots(v){return Array.isArray(v)?v.slice(0,MAX_SLOTS).map(x=>{x=+x
 function cleanTech(v){return Array.isArray(v)?[...new Set(v.map(x=>+x|0).filter(x=>x>=1&&x<=16))].slice(0,16):[]}
 function respawnFixedTech(deathSlots){deathSlots=deathSlots|0;return deathSlots>=13?[1,2,10,16]:deathSlots>=10?[1,2]:[]} // death >=10 Mass+Gas, >=13 +Thrusters+Fuel Collection; derived from death slots, client tech list ignored
 function respawnSlotsFor(d){d=Math.max(5,Math.min(MAX_SLOTS,d|0||5));return d>=15?9:5+Math.round((d-5)/3)} // death5-15 -> 5,5,6,6,6,7,7,7,8,8,9
-function respawnRetainedMass(pre,d){let rs=respawnSlotsFor(d),floor=SLOT_MASS[rs-5],cap=Math.max(floor,Math.min(4,(SLOT_MASS[rs-4]??4)-.01));return Math.max(floor,Math.min(cap,(pre||0)*.45))} // exactly formula slots; cap 4.6 only death15->9
+function respawnRetainedMass(pre,d){let rs=respawnSlotsFor(d),floor=SLOT_MASS[rs-5],cap=Math.max(floor,(SLOT_MASS[rs-4]??140625)-1);return Math.max(floor,Math.min(cap,(pre||0)*.45))} // vanilla mass retained, exactly formula slots
 function isDefaultName(n){return /^Commander(\s+\d+)?$/i.test(cleanName(n))}
 function cleanName(v){return String(v||'Commander').replace(/[<>&"'\\]/g,'').trim().slice(0,32)||'Commander'}
 function stateFromPayload(p){
@@ -96,7 +96,7 @@ function stateFromPayload(p){
  return{x:clamp(p.x,-12000,12000,0),y:clamp(p.y,-12000,12000,0), // beyond far-damage 6000 so an ejected player can still thrust back, not clamped at the boundary
   vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
-  mass:clamp(p.mass,0,120,0),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,fuel:clamp(p.fuel,0,3600,1800),
+  mass:clamp(p.mass,15625,140625,15626),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,fuel:clamp(p.fuel,0,3600,1800),
   research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10].includes(p.upgFrom|0)?p.upgFrom|0:0,upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
   slots:slots.slice(0,MAX_SLOTS),respawnProg:(()=>{let pre=clamp(p.respawnProg&&p.respawnProg.pendingPreMass,0,120,0),ds=Math.max(5,Math.min(MAX_SLOTS,(p.respawnProg&&p.respawnProg.pendingDeathSlots)|0||5));return{spent:clamp(p.respawnProg&&p.respawnProg.spent,0,9,0)|0,milestones:clamp(p.respawnProg&&p.respawnProg.milestones,0,511,0)|0,pendingMass:respawnRetainedMass(pre,ds),pendingPreMass:pre,pendingDeathSlots:ds,pendingTech:respawnFixedTech(ds)}})()}; // respawn slots 5+round((death-5)/3), retained mass derived server-side grants exactly that
 }
@@ -270,7 +270,7 @@ function freshBot(name,a,r){
  let x=Math.cos(a)*r,y=Math.sin(a)*r;
  return{bot:true,name,x,y,vx:-Math.sin(a)*circVel(r),vy:Math.cos(a)*circVel(r),
   hp:1000,slots:Array(5).fill(0),min:130,gas:25,
-  tech:[],upg:[],mass:0,batteryCharge:0,rot:Math.random()*6,fuel:1800,score:580,stance:'truce',fireCd:0,burst:0};
+  tech:[],upg:[],mass:15626,batteryCharge:0,rot:Math.random()*6,fuel:1800,score:580,stance:'truce',fireCd:0,burst:0};
 }
 function freshBots(){let names=pickBotDefs().map(d=>d[0]),placed=[];
  return names.map((nm,i)=>{let sp=spawnFor(i,placed,i*2.1+1.3);let b=freshBot(nm,sp.angle,sp.radius);placed.push(b);return b})}
@@ -535,7 +535,7 @@ export class Room{
    b.gas+=countId(b.slots,4)*(belt?2.1:1.05)*eff*h;
    if((countId(b.slots,5)||countId(b.slots,6))&&b.gas>0){
     b.gas=Math.max(0,b.gas-h*.05*eff);if(b.hp>0)b.hp=Math.min(1000,b.hp+h*5*eff); // heal never resurrects hp<=0
-    b.mass=(b.mass||0)+h*eff*(countId(b.slots,5)+countId(b.slots,6)*2)/30;
+    b.mass=Math.min(140625,(b.mass||15626)+h*eff*(countId(b.slots,5)*320+countId(b.slots,6)*416));
     let target=slotLevel(b.mass).slots;
     while(b.slots.length<target)b.slots.push(0)}
    // Bot upgrades: same 4.5x/1.5x costs, reserve kept, 40s job converts all placed.
