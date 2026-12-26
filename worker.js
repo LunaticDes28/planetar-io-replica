@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-respawn';
+const BUILD='2026-12-26-proto8-dmg2';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -286,7 +286,7 @@ function freshBot(name,a,r){
 function freshBots(){let names=pickBotDefs().map(d=>d[0]),placed=[];
  return names.map((nm,i)=>{let sp=spawnFor(i,placed,i*2.1+1.3);let b=freshBot(nm,sp.angle,sp.radius);placed.push(b);return b})}
 const EVENT_RULES={
- bullet:{cap:17,slots:[10,11],range:820},mg:{cap:15,slots:[11],range:820},
+ bullet:{cap:15,slots:[10,11],range:820},mg:{cap:15,slots:[11],range:820},
  laser:{cap:20,slots:[12],range:870},rocket:{cap:80,slots:[20],range:1800},
  sat:{cap:40,slots:[19],range:1600},collision:{cap:120,slots:null,range:320}}; // collision range = sum of planet radii + margin, computed per pair
 function normalizeSrc(src){
@@ -577,7 +577,7 @@ export class Room{
      let tof=dd/340,tx=cand.x+(cand.vx||0)*tof,ty=cand.y+(cand.vy||0)*tof; // aim lead
      let bSlot=turretSlotInArc(b,Math.atan2(ty-b.y,tx-b.x),[10,11]),bAng=bSlot>=0?turretAimAngleOf(b,bSlot,tx,ty):0; // mouth -> lead point
      if(bSlot<0||!sunPeaceFire(b,bAng,.35)){b.fireCd=.4}else{ // lead out of arc / sun-peace recoil gate: no shot
-     let dmg=countId(b.slots,11)?12:15;
+     let dmg=countId(b.slots,11)?7:13;
      b.shotAt=now;b.shotTx=tx;b.shotTy=ty;b.shotAng=bAng;b.shotSlot=bSlot;b.shotKind='bullet';b.shotTarget=cand.name;b.shotDmg=dmg;
      b.shotId=this.spawnProjectile(b,bSlot,bAng,340,dmg,'bullet',2.2,1.3,cand,now);botRecoil(b,bAng,.35)}}
     // Higher weapons: laser (instant, arc), rocket (heavy, cd), satellite (orbit gun)
@@ -663,7 +663,7 @@ export class Room{
   // Remote human shots relayed as projectile bodies: previously only the
   // damage event arrived, enemy human bullets were never rendered.
   let list=Array.isArray(p.shots)?p.shots.slice(0,40):[];
-  const W={bullet:{slots:[10,11],dmg:17,life:2.2},laser:{slots:[12],dmg:12,life:0},
+  const W={bullet:{slots:[10,11],dmg:15,life:2.2},laser:{slots:[12],dmg:12,life:0},
    rocket:{slots:[20],dmg:60,life:12},satellite:{slots:[19],dmg:10,life:1.6}};
   for(let sh of list){
    if(!sh||!W[sh.src]||!sh.uid)continue;
