@@ -1,8 +1,8 @@
-const BUILD='2026-12-26-beta1-ui1';
+const BUILD='2026-12-26-beta1-scale1';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
-const MAX_REAL=999,SUN_R=525,MAX_SLOTS=15,FAR_R=11500,FAR_RAMP=1500,FAR_DPS=100;
+const MAX_REAL=999,SUN_R=525,MAX_SLOTS=15,FAR_R=23000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
-const SLOT_MASS=[15625,22500,30625,40000,50625,62500,75625,90000,105625,122500,140625],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=3350,BELT_W=380;
+const SLOT_MASS=[15625,22500,30625,40000,50625,62500,75625,90000,105625,122500,140625],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=5600,BELT_W=380;
 const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
 function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}
@@ -14,7 +14,7 @@ const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 // population (not one narrow orbit), golden-angle candidate search maximising
 // minimum distance to existing planets/bots, sun/belt clearance, matched
 // circular velocity sqrt(g*r), g=gravG(r) tangential; lanes >=1250-60=1190 periapsis >> SUN_R+margin.
-function spawnLanes(count){return count<=4?[1500,1750,2000]:count<=8?[1350,1600,1850,2100]:[1250,1500,1750,2000,2250]}
+function spawnLanes(count){return count<=4?[2500,2900,3300]:count<=8?[2400,2800,3200,3600]:[2300,2700,3100,3500,3900]}
 function spawnFor(index,others,seed=0){
  others=others||[];let lanes=spawnLanes(others.length+1),best=null;
  for(let k=0;k<144;k++){
@@ -97,10 +97,10 @@ function isDefaultName(n){return /^Commander(\s+\d+)?$/i.test(cleanName(n))}
 function cleanName(v){return String(v||'Commander').replace(/[<>&"'\\]/g,'').trim().slice(0,32)||'Commander'}
 function stateFromPayload(p){
  const slots=cleanSlots(p.slots);
- return{x:clamp(p.x,-12000,12000,0),y:clamp(p.y,-12000,12000,0), // beyond far-damage 6000 so an ejected player can still thrust back, not clamped at the boundary
+ return{x:clamp(p.x,-26000,26000,0),y:clamp(p.y,-26000,26000,0), // beyond far-damage 6000 so an ejected player can still thrust back, not clamped at the boundary
   vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),shieldOn:!!p.shieldOn,discScore:clamp(p.discScore,0,25400,0),tech:cleanTech(p.tech),
-  mass:clamp(p.mass,15625,140625,15626),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,aimPoint:(p.aimPoint&&Number.isFinite(+p.aimPoint.x)&&Number.isFinite(+p.aimPoint.y))?{x:clamp(p.aimPoint.x,-12000,12000,0),y:clamp(p.aimPoint.y,-12000,12000,0)}:null,fuel:clamp(p.fuel,0,3600,1800),
+  mass:clamp(p.mass,15625,140625,15626),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,aimPoint:(p.aimPoint&&Number.isFinite(+p.aimPoint.x)&&Number.isFinite(+p.aimPoint.y))?{x:clamp(p.aimPoint.x,-26000,26000,0),y:clamp(p.aimPoint.y,-26000,26000,0)}:null,fuel:clamp(p.fuel,0,3600,1800),
   research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10].includes(p.upgFrom|0)?p.upgFrom|0:0,upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
   slots:slots.slice(0,MAX_SLOTS),respawnProg:(()=>{let pre=clamp(p.respawnProg&&p.respawnProg.pendingPreMass,0,120,0),ds=Math.max(5,Math.min(MAX_SLOTS,(p.respawnProg&&p.respawnProg.pendingDeathSlots)|0||5));return{spent:clamp(p.respawnProg&&p.respawnProg.spent,0,9,0)|0,milestones:clamp(p.respawnProg&&p.respawnProg.milestones,0,511,0)|0,pendingMass:respawnRetainedMass(pre,ds),pendingPreMass:pre,pendingDeathSlots:ds,pendingTech:respawnFixedTech(ds)}})()}; // respawn slots 5+round((death-5)/3), retained mass derived server-side grants exactly that
 }
@@ -724,7 +724,7 @@ export class Room{
    // Collision: planets must actually be touching (radii grow with mass).
    let range=src==='collision'?Math.max(rule.range,radiusOf(attacker)+radiusOf(target)+30):rule.range;
    if(dist>range){drop('range');continue}
-   let hx=clamp(ev.hx,-12000,12000,t.x),hy=clamp(ev.hy,-12000,12000,t.y);
+   let hx=clamp(ev.hx,-26000,26000,t.x),hy=clamp(ev.hy,-26000,26000,t.y);
    let impactMax=src==='collision'?radiusOf(target)+70:200;
    if(Math.hypot(hx-t.x,hy-t.y)>impactMax){drop('impact');continue}
    if(!this.bucket('ev:'+attacker.id,now,30,1)){drop('rate_events');continue} // legit dual machine guns ~18 hits/s + laser/rocket
