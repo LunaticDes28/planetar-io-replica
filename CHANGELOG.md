@@ -74,6 +74,15 @@ clients older than `minProto` are told to reload.
   orbit. Escape at capture edge: Mars 24.6, Venus 32.2, Jupiter 63.1;
   assist ceilings 49/64/126.
 
+- Uniform planet gravity audit: accel() already applied mu=density*r^3*0.0125
+  (tapered, influence r*7) to every verlet entity — player, client bots,
+  remotes, asteroids, shards, bullets incl. defense, rockets, satellites.
+  Satellites were double-counted (verlet + explicit mu add); explicit add
+  removed. Drones had no gravity: now sun+planet gravity via accel(), steering
+  is propulsion on top, drone velocity is real dvx/dvy. Worker bots and
+  projectiles had sun-only gravity: planetGravOf parity added. Roaming moons
+  remain scripted solar orbits (exception: they are bodies, not entities).
+
 - Verified: node --check client+worker, comment-swallow grep, headless
   geometry + moon-slot click test. Not yet user-verified in play.
 

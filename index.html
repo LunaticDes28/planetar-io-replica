@@ -769,10 +769,10 @@ function vision(p){return 1000+Math.max(countsAt(p,15,false)?600:0,countsAt(p,15
 function seenByMe(x,y,pad=0){if(Math.hypot(x-me.x,y-me.y)<=vision(me)+pad)return true;return satellites.some(q=>q.owner===me&&Math.hypot(x-q.x,y-q.y)<=1100+pad)} // decompile: Optics research unlocks Observatory only, no direct FOV; Observatory vision non-stacking, total 1190 preserved
 let _msgTimer=0;const msgEl=document.getElementById('msg');
 function msg(t){if(msgEl.textContent===t)return;msgEl.textContent=t;clearTimeout(_msgTimer);_msgTimer=setTimeout(()=>msgEl.textContent='',2500)}
-function accel(x,y,ax=0,ay=0,inertia=1,t=simTime){let d=Math.hypot(x,y)||1,k=-gravG(d)/(d*inertia);let gx=k*x+ax,gy=k*y+ay;
- for(let b of SOLAR_BODIES){let bp=bodyPos(b,t),dx=bp.x-x,dy=bp.y-y,dd=Math.hypot(dx,dy)||1,influence=b.r*7;
-  if(dd<influence){let mu=b.density*Math.pow(b.r,3)*.0125;let g=mu/(Math.max(dd,b.r)*Math.max(dd,b.r))*(1-dd/influence*.35);gx+=dx/dd*g/inertia;gy+=dy/dd*g/inertia}}
- return[gx,gy]} // gravity/inertia, thruster (ax,ay) full: favors escape
+function planetGrav(x,y,t=simTime){let gx=0,gy=0;for(let b of SOLAR_BODIES){let bp=bodyPos(b,t),dx=bp.x-x,dy=bp.y-y,dd=Math.hypot(dx,dy)||1,influence=b.r*7; // unified planet gravity: mu=density*r^3*0.0125, inverse-square, taper (1-0.35*d/influence), influence r*7
+  if(dd<influence){let mu=b.density*Math.pow(b.r,3)*.0125;let g=mu/(Math.max(dd,b.r)*Math.max(dd,b.r))*(1-dd/influence*.35);gx+=dx/dd*g;gy+=dy/dd*g}}return[gx,gy]}
+function accel(x,y,ax=0,ay=0,inertia=1,t=simTime){let d=Math.hypot(x,y)||1,k=-gravG(d)/(d*inertia);let[pgx,pgy]=planetGrav(x,y,t);
+ return[k*x+ax+pgx/inertia,k*y+ay+pgy/inertia]} // sun+planet gravity/inertia, thruster (ax,ay) full: favors escape; every verlet entity shares this
 function verlet(o,h,ax=0,ay=0,inertia=1){o.px=o.x;o.py=o.y;
  let r=Math.hypot(o.x,o.y)||1,v=Math.hypot(o.vx,o.vy)||1;
  let hMax=Math.max(1/480,Math.min(h,8/v,.06*Math.sqrt(r/gravG(r))));
@@ -2170,8 +2170,7 @@ satellites=satellites.filter(q=>{
    if(d<=bd.r+10){addBurst(q.x,q.y,q.vx,q.vy,16,['#59d7f2','#ffffff'],80,.5,3);
     if(q.owner===me)msg('Satellite crashed into '+bd.name);return false}
    let mu=bd.density*Math.pow(bd.r,3)*.0125;
-   if(d<bd.r*7){let a=mu/(d*d);q.vx+=dx/d*a*dt;q.vy+=dy/d*a*dt;
-    let rvx=q.vx-bp.vx,rvy=q.vy-bp.vy,energy=(rvx*rvx+rvy*rvy)/2-mu/d,relSp=Math.hypot(rvx,rvy),vesc=Math.sqrt(2*mu/d);
+   if(d<bd.r*7){let rvx=q.vx-bp.vx,rvy=q.vy-bp.vy,energy=(rvx*rvx+rvy*rvy)/2-mu/d,relSp=Math.hypot(rvx,rvy),vesc=Math.sqrt(2*mu/d);
     if(d<bd.r+700&&relSp<2*vesc&&energy>=0){let ux=-dx/d,uy=-dy/d,h=ux*rvy-uy*rvx,sgn=h>=0?1:-1,vc=Math.sqrt(mu/d); // capture assist: inside capture radius and under 2x escape, velocity blends toward circular orbit (rate .4/s), dissipating energy until bound; faster flybys still escape
      let k=1-Math.exp(-.4*dt);q.vx+=(bp.vx-uy*sgn*vc-q.vx)*k;q.vy+=(bp.vy+ux*sgn*vc-q.vy)*k;
      rvx=q.vx-bp.vx;rvy=q.vy-bp.vy;energy=(rvx*rvx+rvy*rvy)/2-mu/d}
@@ -2234,7 +2233,9 @@ drones=drones.filter(q=>{
     if(sh.kind==='min')q.owner.min+=sh.amt||8;else q.owner.gas+=sh.amt||6;
     addBurst(q.x,q.y,q.vx,q.vy,5,['#e5484d','#ffd83d'],40,.3,2.2);
     if(q.owner===me)msg('Mining drone collected +'+(sh.amt||8)+' '+(sh.kind==='min'?'minerals':'gas'))}}}
- q.px=q.x;q.py=q.y;let dx2=tx-q.x,dy2=ty-q.y,dd2=Math.hypot(dx2,dy2)||1;let desX=q.owner.vx+dx2/dd2*Math.min(q.shard?170:130,dd2*1.4),desY=q.owner.vy+dy2/dd2*Math.min(q.shard?170:130,dd2*1.4);let kk=1-Math.exp(-2.2*dt);q.dvx=(q.dvx??q.owner.vx)+(desX-(q.dvx??q.owner.vx))*kk;q.dvy=(q.dvy??q.owner.vy)+(desY-(q.dvy??q.owner.vy))*kk;q.x+=q.dvx*dt;q.y+=q.dvy*dt;q.vx=q.owner.vx;q.vy=q.owner.vy;
+ q.px=q.x;q.py=q.y;let dx2=tx-q.x,dy2=ty-q.y,dd2=Math.hypot(dx2,dy2)||1;let desX=q.owner.vx+dx2/dd2*Math.min(q.shard?170:130,dd2*1.4),desY=q.owner.vy+dy2/dd2*Math.min(q.shard?170:130,dd2*1.4);let kk=1-Math.exp(-2.2*dt);q.dvx=(q.dvx??q.owner.vx)+(desX-(q.dvx??q.owner.vx))*kk;q.dvy=(q.dvy??q.owner.vy)+(desY-(q.dvy??q.owner.vy))*kk;
+ {let[pgx,pgy]=accel(q.x,q.y);q.dvx+=pgx*dt;q.dvy+=pgy*dt} // uniform gravity: drones feel sun+planet gravity like everything else, steering is propulsion on top
+ q.x+=q.dvx*dt;q.y+=q.dvy*dt;q.vx=q.dvx;q.vy=q.dvy;
  if(q.kind==='mine')for(let sh of[...shards])if(Math.hypot(sh.x-q.x,sh.y-q.y)<70){shards=shards.filter(x=>x!==sh);if(q.shard===sh)q.shard=null;if(sh.kind==='min')q.owner.min+=sh.amt||8;else q.owner.gas+=sh.amt||6} // vacuum pass-by
  if(q.kind==='mine'){let ba=null,bdd=460*460;for(let a2 of asteroids){let d=(a2.x-q.x)**2+(a2.y-q.y)**2;if(d<bdd){bdd=d;ba=a2}}
   q.mineTgt=ba;q.owner.min+=(ba?.8:.25)*dt;if(ba&&q.cd<=0){q.cd=.7;let a=Math.atan2(ba.y-q.y,ba.x-q.x);addBurst(q.x+Math.cos(a)*16,q.y+Math.sin(a)*16,q.vx,q.vy,3,['#e5484d','#ffffff'],35,.16,1.8);bullets.push({owner:q.owner,dmg:8,src:'mineDrone',x:q.x,y:q.y,px:q.x,py:q.y,vx:q.owner.vx+Math.cos(a)*320,vy:q.owner.vy+Math.sin(a)*320,life:1.6,age:0,shotId:null})}}
