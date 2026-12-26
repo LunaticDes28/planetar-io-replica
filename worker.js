@@ -1,4 +1,4 @@
-const BUILD='2026-12-27-beta1-moon1';
+const BUILD='2026-12-27-beta1-moon2';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=1400,MAX_SLOTS=15,FAR_R=50000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -62,7 +62,7 @@ function energyEffOf(slots,x,y,hp,moonSlots){const cap=energyCapOf(slots,x,y,hp,
  return use<=0?1:Math.min(1,cap/use)}
 function publicPlayer(v){
  return{id:v.id,name:v.name,team:Number.isInteger(v.team)?v.team:-1,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
-  hp:v.hp,slots:v.slots,moonSlots:v.moonSlots||[],bldHp:(v.slots||[]).map(()=>100),min:v.min,gas:v.gas,shieldOn:!!v.shieldOn,tech:v.tech,upg:v.upg||[],mass:v.mass,
+  hp:v.hp,slots:v.slots,moonSlots:v.moonSlots||[],moonAng:v.moonAng??null,moonPhase:v.moonPhase??null,bldHp:(v.slots||[]).map(()=>100),min:v.min,gas:v.gas,shieldOn:!!v.shieldOn,tech:v.tech,upg:v.upg||[],mass:v.mass,
   fuel:v.fuel,sats:v.sats||[],discovered:v.discovered||[],specialRes:v.specialRes||{},battleScore:v.battleScore||0,discScore:v.discScore||0,aimAng:v.aimAng??null,aimPoint:v.aimPoint||null,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgTo:v.upgTo||0,upgChoice:v.upgChoice||{},upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0,pendingPreMass:0,pendingDeathSlots:5,pendingTech:[]},score:scoreOf(v)};
 }
 function extrapolated(v,now){
@@ -110,7 +110,7 @@ function stateFromPayload(p){
   vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),shieldOn:!!p.shieldOn,discScore:clamp(p.discScore,0,25400,0),discovered:Array.isArray(p.discovered)?[...new Set(p.discovered.filter(x=>['Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune'].includes(x)))]:[],specialRes:(p.specialRes&&typeof p.specialRes==='object')?Object.fromEntries(Object.entries(p.specialRes).slice(0,12).map(([k,v])=>[String(k).slice(0,32),clamp(v,0,1e6,0)])):{},battleScore:clamp(p.battleScore,0,1e6,0),sats:Array.isArray(p.sats)?p.sats.slice(0,25).map(z=>({x:clamp(z.x,-42000,42000,0),y:clamp(z.y,-42000,42000,0),vx:clamp(z.vx,-400,400,0),vy:clamp(z.vy,-400,400,0),hp:clamp(z.hp,0,60,60),capName:['Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune'].includes(z.capName)?z.capName:null,capAng:clamp(z.capAng,-7,7,0)})):[],tech:cleanTech(p.tech),
   mass:clamp(p.mass,15625,271854,15626),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,aimPoint:(p.aimPoint&&Number.isFinite(+p.aimPoint.x)&&Number.isFinite(+p.aimPoint.y))?{x:clamp(p.aimPoint.x,-42000,42000,0),y:clamp(p.aimPoint.y,-42000,42000,0)}:null,fuel:clamp(p.fuel,0,3600,1800),
-  research:clamp(p.research,0,20,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10,14].includes(p.upgFrom|0)?p.upgFrom|0:0,upgTo:[3,6,8,9,11,31,34].includes(p.upgTo|0)?p.upgTo|0:0,moonSlots:cleanMoonSlots(p.moonSlots,slots),upgChoice:(p.upgChoice&&[11,31].includes(p.upgChoice[10]|0))?{10:p.upgChoice[10]|0}:{},upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10,14].includes(x)))]:[],
+  research:clamp(p.research,0,20,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10,14].includes(p.upgFrom|0)?p.upgFrom|0:0,upgTo:[3,6,8,9,11,31,34].includes(p.upgTo|0)?p.upgTo|0:0,moonSlots:cleanMoonSlots(p.moonSlots,slots),moonAng:Number.isFinite(+p.moonAng)?clamp(p.moonAng,-3.2,3.2,0):null,moonPhase:Number.isFinite(+p.moonPhase)?clamp(p.moonPhase,-7,7,0):null,upgChoice:(p.upgChoice&&[11,31].includes(p.upgChoice[10]|0))?{10:p.upgChoice[10]|0}:{},upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10,14].includes(x)))]:[],
   slots:slots.slice(0,MAX_SLOTS),respawnProg:(()=>{let pre=clamp(p.respawnProg&&p.respawnProg.pendingPreMass,0,120,0),ds=Math.max(5,Math.min(MAX_SLOTS,(p.respawnProg&&p.respawnProg.pendingDeathSlots)|0||5));return{spent:clamp(p.respawnProg&&p.respawnProg.spent,0,9,0)|0,milestones:clamp(p.respawnProg&&p.respawnProg.milestones,0,511,0)|0,pendingMass:respawnRetainedMass(pre,ds),pendingPreMass:pre,pendingDeathSlots:ds,pendingTech:respawnFixedTech(ds)}})()}; // respawn slots 5+round((death-5)/3), retained mass derived server-side grants exactly that
 }
 function b64url(bytes){let s='';for(let b of bytes)s+=String.fromCharCode(b);
@@ -133,27 +133,33 @@ const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[200,75,[2]],5:[150,75
 
 const TURRET_ARC=80*Math.PI/180; // parity client: +-80deg from slot outward normal, outside = no fire
 function wrapAng(a){return Math.atan2(Math.sin(a),Math.cos(a))}
-function slotAngleOf(p,i){let nn=Math.max(1,(p.slots||[]).length);return -Math.PI/2+i*6.283185307179586/nn+(p.rot||0)}
+function slotGeomOf(p,i){ // parity client slotGeom: planet ring, or moon surface (orbit radius+180, slot ring 62, 120deg apart)
+ if(isMoonIdx(p.moonSlots,i)){let ma=p.moonAng||0,or=radiusOf(p)+180,mx=p.x+Math.cos(ma)*or,my=p.y+Math.sin(ma)*or,rank=p.moonSlots.indexOf(i),a=ma+rank*6.283185307179586/3;
+  return{x:mx+Math.cos(a)*62,y:my+Math.sin(a)*62,angle:a,cx:mx,cy:my,ring:62,moon:true}}
+ let idx=[];for(let k=0;k<(p.slots||[]).length;k++)if(!isMoonIdx(p.moonSlots,k))idx.push(k);
+ let rank=Math.max(0,idx.indexOf(i)),nn=Math.max(1,idx.length),ring=radiusOf(p)*1.28,a=-Math.PI/2+rank*6.283185307179586/nn+(p.rot||0);
+ return{x:p.x+Math.cos(a)*ring,y:p.y+Math.sin(a)*ring,angle:a,cx:p.x,cy:p.y,ring,moon:false}}
+function slotAngleOf(p,i){return slotGeomOf(p,i).angle}
 function turretSlotInArc(p,aim,ids){for(let i=0;i<(p.slots||[]).length;i++){let id=p.slots[i];
  if(!ids.includes(id))continue;
  if(Math.abs(wrapAng(aim-slotAngleOf(p,i)))<=TURRET_ARC)return i}return -1} // exact weapon slot or -1: recoil/shot/cooldown ONLY on >=0
 function turretInArc(p,aim,ids=[10,11,12]){return turretSlotInArc(p,aim,ids)>=0}
-function groundSinkOf(id,p){let n=Math.max(1,(p.slots||[]).length),ring=radiusOf(p)*1.28,ss=Math.max(18,Math.min(30,6.283*ring/n-5)),sc=(ss/38)*(76/128);
- let tang=({10:24,11:23,12:24,20:30}[id]||30)*sc,surfR=radiusOf(p),baseY=(id>=10&&id<=12)?52:50;
+function groundSinkOf(id,p,moon){let n=Math.max(1,(p.slots||[]).filter((v,i)=>!isMoonIdx(p.moonSlots,i)).length),ring=moon?62:radiusOf(p)*1.28,ss=Math.max(18,Math.min(30,6.283*radiusOf(p)*1.28/n-5)),sc=(ss/38)*(76/128);
+ let tang=({10:24,11:23,12:24,20:30}[id]||30)*sc,surfR=moon?48:radiusOf(p),baseY=(id>=10&&id<=12)?52:50;
  let want=Math.sqrt(Math.max(120,surfR*surfR-tang*tang))-1.5;
  return Math.max(0,Math.min(24,(ring-baseY*sc)-want))} // parity client groundSink turret ids
-function turretMuzzleOf(p,i,aim,advance){let n=Math.max(1,(p.slots||[]).length),ring=radiusOf(p)*1.28,ss=Math.max(18,Math.min(30,6.283*ring/n-5)),sc=(ss/38)*(76/128);
- let a=slotAngleOf(p,i),id=p.slots[i];
+function turretMuzzleOf(p,i,aim,advance){let n=Math.max(1,(p.slots||[]).filter((v,k)=>!isMoonIdx(p.moonSlots,k)).length),ss=Math.max(18,Math.min(30,6.283*radiusOf(p)*1.28/n-5)),sc=(ss/38)*(76/128);
+ let g=slotGeomOf(p,i),a=g.angle,ring=g.ring,id=p.slots[i];
  // CALCULATED barrel MOUTH parity client: kinetic (0,-52), machine twin
  // mouths (-14,-46)/(+14,-46) alternate per shot, laser front (0,-84),
  // rocket nose (0,-56) in slot frame. Ball centre sprite (0,28).
- if(id===20){let rad=ring-groundSinkOf(20,p)+56*sc;return{x:p.x+Math.cos(a)*rad,y:p.y+Math.sin(a)*rad}}
- let rad=ring-groundSinkOf(id,p)-28*sc;
- let bx=p.x+Math.cos(a)*rad,by=p.y+Math.sin(a)*rad,tip=(id===12?84:id===11?46:52)*sc,lat=0;
+ if(id===20){let rad=ring-groundSinkOf(20,p,g.moon)+56*sc;return{x:g.cx+Math.cos(a)*rad,y:g.cy+Math.sin(a)*rad}}
+ let rad=ring-groundSinkOf(id,p,g.moon)-28*sc;
+ let bx=g.cx+Math.cos(a)*rad,by=g.cy+Math.sin(a)*rad,tip=(id===12?84:id===11?46:52)*sc,lat=0;
  if(id===11){p._barrelSide=Array.isArray(p._barrelSide)?p._barrelSide:[];lat=(p._barrelSide[i]?14:-14)*sc;if(advance)p._barrelSide[i]=p._barrelSide[i]?0:1}
  return{x:bx+Math.cos(aim)*tip-Math.sin(aim)*lat,y:by+Math.sin(aim)*tip+Math.cos(aim)*lat,lat}}
-function turretAimAngleOf(p,i,tx,ty){let n=Math.max(1,(p.slots||[]).length),ring=radiusOf(p)*1.28,ss=Math.max(18,Math.min(30,6.283*ring/n-5)),sc=(ss/38)*(76/128);
- let a=slotAngleOf(p,i),rad=ring-groundSinkOf(p.slots[i],p)-28*sc,bx=p.x+Math.cos(a)*rad,by=p.y+Math.sin(a)*rad,aim=Math.atan2(ty-by,tx-bx);
+function turretAimAngleOf(p,i,tx,ty){let n=Math.max(1,(p.slots||[]).filter((v,k)=>!isMoonIdx(p.moonSlots,k)).length),ss=Math.max(18,Math.min(30,6.283*radiusOf(p)*1.28/n-5)),sc=(ss/38)*(76/128);
+ let g=slotGeomOf(p,i),a=g.angle,rad=g.ring-groundSinkOf(p.slots[i],p,g.moon)-28*sc,bx=g.cx+Math.cos(a)*rad,by=g.cy+Math.sin(a)*rad,aim=Math.atan2(ty-by,tx-bx);
  for(let k=0;k<4;k++){let m=turretMuzzleOf(p,i,aim,false);aim=Math.atan2(ty-m.y,tx-m.x)}return aim} // barrel mouth -> target point, parity client
 function botWeaponInArc(b,aim){return ((countId(b.slots,10)||countId(b.slots,11))&&turretInArc(b,aim,[10,11]))||(countId(b.slots,12)&&turretInArc(b,aim,[12]))||(countId(b.slots,20)&&rocketSpikeReady(b)&&turretInArc(b,aim,[20]))} // owned weapon exact arc, never another turret's arc
 function hitMomentumDv(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1,R=radiusOf(p);

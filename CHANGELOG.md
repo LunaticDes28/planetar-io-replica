@@ -9,6 +9,22 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon2
+
+- Owned moon orbit radius is now planetRadius+180 (380 at max size; was fixed
+  190, inside a 200-radius sandbox planet — moon sat on the ground). Moon
+  tangent velocity = orbitR*0.5, satellite moon-spin escape uses it.
+- Moon-slot buildings physically sit on the moon: 3 slots 120 degrees apart
+  at ring 62 from the moon centre, outward orientation, rotating with the
+  moon orbit; moon disc occludes their bases. One central slotGeom helper
+  routes rendering, click/build/armed-card, hover, drag/swap, demolish box,
+  turret ball/muzzle/arc, collector beam, satellite launcher emerge, drone
+  factory spawn and defense range. Planet slot angles now use planet-slot
+  count only (no gap). Remote moons sync via moonAng/moonPhase (Worker
+  passthrough + slotGeomOf parity for muzzle/arc validation).
+- Verified: node --check client+worker, comment-swallow grep, headless
+  geometry test. Not yet user-verified in play.
+
 ## 2026-12-27-beta1-moon1
 
 - Moon slots: the +3 captured-moon slots are tracked by index (`moonSlots`,
