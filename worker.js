@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-sway';
+const BUILD='2026-12-26-proto8-nerf';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -73,7 +73,7 @@ function extrapolated(v,now){
   -((countId(v.slots,5)||countId(v.slots,6))?ea*.05*eff:0));
  out.hp=hp;
  if(!dead&&(countId(v.slots,5)||countId(v.slots,6))&&out.gas>0){
-  out.hp=Math.min(1500,out.hp+ea*5*eff); // player max hp 1500 // converter heal, never resurrects dead
+  out.hp=Math.min(1000,out.hp+ea*5*eff); // converter heal, never resurrects dead
   out.mass=Math.min(140625,(v.mass||15626)+ea*eff*(countId(v.slots,5)*320+countId(v.slots,6)*416));
   let target=slotLevel(out.mass).slots;
   out.slots=[...(v.slots||[])];
@@ -94,7 +94,7 @@ function cleanName(v){return String(v||'Commander').replace(/[<>&"'\\]/g,'').tri
 function stateFromPayload(p){
  const slots=cleanSlots(p.slots);
  return{x:clamp(p.x,-12000,12000,0),y:clamp(p.y,-12000,12000,0), // beyond far-damage 6000 so an ejected player can still thrust back, not clamped at the boundary
-  vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1500,1500),
+  vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
   mass:clamp(p.mass,15625,140625,15626),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,aimPoint:(p.aimPoint&&Number.isFinite(+p.aimPoint.x)&&Number.isFinite(+p.aimPoint.y))?{x:clamp(p.aimPoint.x,-12000,12000,0),y:clamp(p.aimPoint.y,-12000,12000,0)}:null,fuel:clamp(p.fuel,0,3600,1800),
   research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10].includes(p.upgFrom|0)?p.upgFrom|0:0,upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
@@ -286,9 +286,9 @@ function freshBot(name,a,r){
 function freshBots(){let names=pickBotDefs().map(d=>d[0]),placed=[];
  return names.map((nm,i)=>{let sp=spawnFor(i,placed,i*2.1+1.3);let b=freshBot(nm,sp.angle,sp.radius);placed.push(b);return b})}
 const EVENT_RULES={
- bullet:{cap:25,slots:[10,11],range:820},mg:{cap:15,slots:[11],range:820},
- laser:{cap:35,slots:[12],range:870},rocket:{cap:120,slots:[20],range:1800},
- sat:{cap:80,slots:[19],range:1600},collision:{cap:120,slots:null,range:320}}; // collision range = sum of planet radii + margin, computed per pair
+ bullet:{cap:17,slots:[10,11],range:820},mg:{cap:15,slots:[11],range:820},
+ laser:{cap:20,slots:[12],range:870},rocket:{cap:80,slots:[20],range:1800},
+ sat:{cap:40,slots:[19],range:1600},collision:{cap:120,slots:null,range:320}}; // collision range = sum of planet radii + margin, computed per pair
 function normalizeSrc(src){
  src=String(src||'').toLowerCase();
  if(src.includes('collision'))return'collision';
@@ -577,7 +577,7 @@ export class Room{
      let tof=dd/340,tx=cand.x+(cand.vx||0)*tof,ty=cand.y+(cand.vy||0)*tof; // aim lead
      let bSlot=turretSlotInArc(b,Math.atan2(ty-b.y,tx-b.x),[10,11]),bAng=bSlot>=0?turretAimAngleOf(b,bSlot,tx,ty):0; // mouth -> lead point
      if(bSlot<0||!sunPeaceFire(b,bAng,.35)){b.fireCd=.4}else{ // lead out of arc / sun-peace recoil gate: no shot
-     let dmg=countId(b.slots,11)?18:22;
+     let dmg=countId(b.slots,11)?12:15;
      b.shotAt=now;b.shotTx=tx;b.shotTy=ty;b.shotAng=bAng;b.shotSlot=bSlot;b.shotKind='bullet';b.shotTarget=cand.name;b.shotDmg=dmg;
      b.shotId=this.spawnProjectile(b,bSlot,bAng,340,dmg,'bullet',2.2,1.3,cand,now);botRecoil(b,bAng,.35)}}
     // Higher weapons: laser (instant, arc), rocket (heavy, cd), satellite (orbit gun)
@@ -598,9 +598,9 @@ export class Room{
      let mom=hitMomentumDv(cand,dx,dy,dmg,1.3);
      if(cand.id){let ev={id:'bot'+now+'-'+b.shotId,shotId:b.shotId,type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
      else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
-    if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){if(botHit(18,'laser',.95,[12],.5))b.laserCd=2.2/Math.max(eff,.1);else{b.laserCd=.3}} // laser slot arc only, kinetic arc does not authorize
-    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(!rocketSpikeReady(b))b.rocketCd=.4;else if(botHit(90,'rocket',.7,[20],2.2)){b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=6}else{b.rocketCd=.4}} // spike consumed only on actual launch, not arc-blocked
-    if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.9;botHit(15,'satellite',.8,null,0)}
+    if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){if(botHit(12,'laser',.95,[12],.5))b.laserCd=2.2/Math.max(eff,.1);else{b.laserCd=.3}} // laser slot arc only, kinetic arc does not authorize
+    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(!rocketSpikeReady(b))b.rocketCd=.4;else if(botHit(60,'rocket',.7,[20],2.2)){b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=6}else{b.rocketCd=.4}} // spike consumed only on actual launch, not arc-blocked
+    if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.9;botHit(10,'satellite',.8,null,0)}
     let battleWant=null;
     let botR=Math.hypot(b.x,b.y),tgtR=Math.hypot(cand.x,cand.y);
     if(b.stance==='flee')battleWant=[-ux,-uy];
@@ -663,8 +663,8 @@ export class Room{
   // Remote human shots relayed as projectile bodies: previously only the
   // damage event arrived, enemy human bullets were never rendered.
   let list=Array.isArray(p.shots)?p.shots.slice(0,40):[];
-  const W={bullet:{slots:[10,11],dmg:25,life:2.2},laser:{slots:[12],dmg:18,life:0},
-   rocket:{slots:[20],dmg:90,life:12},satellite:{slots:[19],dmg:15,life:1.6}};
+  const W={bullet:{slots:[10,11],dmg:17,life:2.2},laser:{slots:[12],dmg:12,life:0},
+   rocket:{slots:[20],dmg:60,life:12},satellite:{slots:[19],dmg:10,life:1.6}};
   for(let sh of list){
    if(!sh||!W[sh.src]||!sh.uid)continue;
    let rule=W[sh.src];
