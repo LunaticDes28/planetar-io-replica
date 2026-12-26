@@ -504,3 +504,16 @@ gravity dominance: roaming moons, asteroid fields, gas nebula pockets
 (refuel ambush points), and derelict structures. Crossing is where
 expeditions get intercepted. Midpoint gravity cancels: drift, plan,
 burn.
+
+## Landing damage and battle score
+
+- **Bad landing costs damage.** Approach speed toward planet surface:
+  under 14 = rough touchdown, no damage; 14-24 = landable;
+  24-42 = hard landing, 1.4 hp per excess speed; over 42 = crash,
+  3.2 hp per excess speed, capped 220. Skill is matching planet
+  velocity, not just touching it.
+- **Battle score:** damage dealt 0.6 score per hp (capped 120 hp per
+  hit event, no farming a tank forever), kill bonus 300 + 8% of victim
+  score. Killing a 15,000-score player = 1,500. Battle, exploration,
+  economy and growth are separate score pillars; no single pillar
+  reaches legendary alone.
