@@ -44,6 +44,17 @@ clients older than `minProto` are told to reload.
   Turret interception is testable. Fixed comment-swallow that skipped bot
   rocket battery-spike deduction.
 
+- Planet stroke loss: damage flash was drawn after buildings/overlay with a
+  white fill + white rim stroke, washing out the segmented rim and building
+  base strokes on other planets. Flash now draws under the overlay at alpha
+  .30 with the segmented rim redrawn on top (planetRim). Fog-clip boundary
+  still cuts strokes by design (fixed fog logic); no shield bubble/team ring
+  exists in drawPlanet.
+- Sandbox bot respawn restores maxed state via sandboxBotMax (mass 271854,
+  15 slots, full tech, rocket + fighter/mining factory loadout, 99999
+  resources, HP1250, fuel 3600, charged battery). Sandbox is local-only;
+  Worker arena/room bots keep normal respawn.
+
 - Verified: node --check client+worker, comment-swallow grep, headless
   geometry + moon-slot click test. Not yet user-verified in play.
 
