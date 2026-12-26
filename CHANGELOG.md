@@ -9,6 +9,26 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon9
+
+- Owned moon single label + health bar only (750/750 number removed,
+  duplicate Moon/HP stacked text fixed: one draw source).
+- Shield dome hex visibility raised (pale yellow fill/stroke/shimmer)
+  with delicate thin rim, curvature preserved, no flat sheet.
+- Trajectory: bounce cooldown only blinds the body just bounced off
+  (line no longer passes through other masses); red only final
+  approach to fatal sun, amber bounce / green landing / red sun
+  markers one per real impact, sun marker at surface. Flicker
+  stabilized: quantized timestep ladder, landing hysteresis
+  (enter 18/26, exit 22/30), grazing-bounce hysteresis, displayed
+  path blended with previous frame. Headless frame deviation
+  8.613 -> 3.413 units.
+- Gravity field: single dashed ring + label (triple strain rings and
+  arc streams removed).
+- Satellite Launcher hazard gate stripes full gate width, period
+  11.5 divides 46 gate / 23 halves, aligned ends in card sprite and
+  in-game gate overlay.
+
 ## 2026-12-27-beta1-moon8
 
 - Moon capture break by heavy collision: closing speed >=55 enemy

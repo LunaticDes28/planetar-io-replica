@@ -117,7 +117,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=termPop style="pointer-events:auto;display:none;position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);align-items:center;justify-content:center"><div class=sheet style="background:#1c222b;border-radius:14px;padding:22px 26px;text-align:center;color:#fff;max-width:340px"><h2 style="margin:0 0 8px">Terminate session?</h2><p style="opacity:.85">This planet is deleted fully. Refresh or rejoin starts a new session.</p><button id=termYes style="background:#a32727;color:#fff;padding:10px 18px;border-radius:9px;margin-right:8px">Terminate</button><button id=termNo style="padding:10px 18px;border-radius:9px">Cancel</button></div></div><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-27-beta1-moon8';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-27-beta1-moon9';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=1400,PLANET_R=50,BELT_R=11000,BELT_W=1600,MAX_SLOTS=15,FAR_R=50000,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
@@ -366,7 +366,7 @@ sprite('b18',g=>{ // collector: yellow ball, one trapezoid strand to stand
 sprite('b19',g=>{ // launcher station, satellite hidden inside; hazard gate baked in so icons match world (overlay animates it open in building draw)
  poly(g,'#8b98a3',[[-48,50],[-42,-2],[42,-2],[48,50]]);
  g.save();g.beginPath();g.rect(-23,-9,46,10);g.clip();g.fillStyle='#f2c41c';g.fillRect(-23,-9,46,10);g.fillStyle='#191919';
- for(let x=-35;x<23;x+=11){g.beginPath();g.moveTo(x,1);g.lineTo(x+5,1);g.lineTo(x+11,-9);g.lineTo(x+6,-9);g.fill()}g.restore();
+ for(let x=-23;x<23;x+=11.5){g.beginPath();g.moveTo(x,1);g.lineTo(x+5.75,1);g.lineTo(x+11.5,-9);g.lineTo(x+5.75,-9);g.fill()}g.restore();
  g.strokeStyle=shade('#7d8b96');g.lineWidth=2.4;g.strokeRect(-23,-9,46,10)});
 sprite('satFold',g=>{rect(g,'#aebfca',-13,-24,26,48);circ(g,'#59d7f2',0,30,7)});
 sprite('sat',g=>{ // orbiting satellite entity: panels + body, no base
@@ -411,7 +411,7 @@ let camFocus=true,camDrag=null,selSat=null;let rockets=[],rocketCd=0,rocketMsgCd
 // duration=.32+.035*amp cap.85s. Satellite15->2.2/.40s, bullet18->2.5/.41s,
 // bullet25->3.2/.43s, laser18->2.5, rocket90->9.4/.65s, massive260->14/.81s.
 function shakeAmpFor(dmg){return Math.min(14,.8+Math.max(0,dmg||0)*.095)}
-function hitShake(dmg){let amp=shakeAmpFor(dmg);addShake(amp,Math.min(.85,.32+amp*.035));return amp}let trajN=0,trajDanger=false,trajClosed=false,trajImpact=null;let CLIENT_ID='',CLIENT_TOKEN='',syncGen=0,syncAbort=null,authResets=[],authRetryTimer=0,serverJoinTime=0,updateBannerShown=false,lastReplaced=null;const PROTO_VER=9;
+function hitShake(dmg){let amp=shakeAmpFor(dmg);addShake(amp,Math.min(.85,.32+amp*.035));return amp}let trajN=0,trajDanger=false,trajClosed=false,trajImpact=null,trajImpacts=[],trajDangerAt=1e9,trajPrev=new Float32Array(16384),trajPrevN=0,trajLandLatch=false;let CLIENT_ID='',CLIENT_TOKEN='',syncGen=0,syncAbort=null,authResets=[],authRetryTimer=0,serverJoinTime=0,updateBannerShown=false,lastReplaced=null;const PROTO_VER=9;
 let hasNetSnap=false,claimingIdentity=false,netHalted=false,lastBoardHtml='';
 let netState='menu',prevSession='',hiddenAt=0; // idle/connection state machine: menu|claiming|connecting|online|reconnecting|halted|idle-reset
 let ws=null,wsReady=false,wsGen=0,wsBackoff=250,wsReconnectTimer=0,wsFallback=false,wsEverOpened=false;
@@ -1134,18 +1134,18 @@ function drawShieldDome(p){if(!shieldActive(p))return;let R=planetRadius(p),Rd=R
  let proj=v=>{let x=v[0]*cy+v[2]*sy,z=-v[0]*sy+v[2]*cy,y=v[1]*ct-z*st,z2=v[1]*st+z*ct;return[x*Rd,y*Rd,z2]};
  ctx.save();ctx.beginPath();ctx.arc(0,0,Rd,0,6.29);ctx.clip();
  let gr=ctx.createRadialGradient(-Rd*.38,-Rd*.42,Rd*.08,0,0,Rd*1.05);
- gr.addColorStop(0,'rgba(255,248,201,.13)');gr.addColorStop(.55,'rgba(255,240,170,.045)');gr.addColorStop(1,'rgba(245,197,24,.02)');
+ gr.addColorStop(0,'rgba(255,248,201,.22)');gr.addColorStop(.55,'rgba(255,240,170,.10)');gr.addColorStop(1,'rgba(245,197,24,.05)');
  ctx.fillStyle=gr;ctx.fillRect(-Rd,-Rd,Rd*2,Rd*2);
- if(Rd*cam.z>34){ctx.lineWidth=Math.max(.7,1.15/cam.z);ctx.lineJoin='round';
+ if(Rd*cam.z>34){ctx.lineWidth=Math.max(.9,1.55/cam.z);ctx.lineJoin='round';
   for(let cell of SHIELD_CELLS){let c=proj(cell.c);if(c[2]<-.04)continue;
-   let rim=1-Math.max(0,c[2]),shim=Math.max(0,Math.sin(t*1.7+cell.ph))*.05;
+   let rim=1-Math.max(0,c[2]),shim=Math.max(0,Math.sin(t*1.7+cell.ph))*.12;
    ctx.beginPath();for(let k=0;k<6;k++){let q=proj(cell.pts[k]);k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])}ctx.closePath();
-   ctx.fillStyle='rgba(255,240,170,'+(.018+.05*rim*rim).toFixed(3)+')';ctx.fill();
-   ctx.strokeStyle='rgba(255,243,166,'+Math.min(.62,.07+.42*rim*rim+shim).toFixed(3)+')';ctx.stroke()}}
+   ctx.fillStyle='rgba(255,240,170,'+(.055+.10*rim*rim).toFixed(3)+')';ctx.fill();
+   ctx.strokeStyle='rgba(255,243,166,'+Math.min(.88,.24+.52*rim*rim+shim).toFixed(3)+')';ctx.stroke()}}
  ctx.restore();
- ctx.beginPath();ctx.arc(0,0,Rd,0,6.29);ctx.strokeStyle='rgba(245,197,24,.16)';ctx.lineWidth=7/cam.z;ctx.stroke();
- ctx.beginPath();ctx.arc(0,0,Rd,0,6.29);ctx.strokeStyle='rgba(255,228,94,.55)';ctx.lineWidth=2/cam.z;ctx.stroke();
- ctx.beginPath();ctx.arc(0,0,Rd-2.5/cam.z,Math.PI*1.08,Math.PI*1.62);ctx.strokeStyle='rgba(255,248,201,.75)';ctx.lineWidth=1.4/cam.z;ctx.lineCap='round';ctx.stroke();ctx.lineCap='butt'}
+ ctx.beginPath();ctx.arc(0,0,Rd,0,6.29);ctx.strokeStyle='rgba(245,197,24,.18)';ctx.lineWidth=5/cam.z;ctx.stroke();
+ ctx.beginPath();ctx.arc(0,0,Rd,0,6.29);ctx.strokeStyle='rgba(255,228,94,.70)';ctx.lineWidth=1.6/cam.z;ctx.stroke();
+ ctx.beginPath();ctx.arc(0,0,Rd-2.5/cam.z,Math.PI*1.08,Math.PI*1.62);ctx.strokeStyle='rgba(255,248,201,.85)';ctx.lineWidth=1.3/cam.z;ctx.lineCap='round';ctx.stroke();ctx.lineCap='butt'}
 function drawPlanet(p,isMe){if(!isMe&&!seenByMe(p.x,p.y,planetRadius(p)))return;if(Math.hypot(p.rx??p.x,p.ry??p.y)<=SUN_R+planetRadius(p))return; // touching sun = dead, never render alive overlap
 ctx.save();ctx.translate(p.rx??p.x,p.ry??p.y);
 let nn=(p.slots||[]).length,rr=slotRing(p),ss=slotSize(p);
@@ -1199,7 +1199,7 @@ if(id){ctx.translate(0,groundSink(id,p,g.moon)/(ss/38));let tNow=performance.now
  if(id===19){let open=Math.max(0,Math.min(1,(p.satAnim||0)>0&&p.satSlot===i?Math.sin(Math.min(1,p.satAnim/1.4)*Math.PI):0))*18; // gate opens, satellite emerges, gate closes
   for(let side=-1;side<=1;side+=2){let x0=(side<0?-23:0)+side*open;ctx.save();ctx.beginPath();ctx.rect(x0,-9,23,10);ctx.clip();
    ctx.fillStyle='#f2c41c';ctx.fillRect(x0,-9,23,10);ctx.fillStyle='#191919';
-   for(let x=x0-12;x<x0+23;x+=11){ctx.beginPath();ctx.moveTo(x,1);ctx.lineTo(x+5,1);ctx.lineTo(x+11,-9);ctx.lineTo(x+6,-9);ctx.fill()}ctx.restore();
+   for(let x=x0;x<x0+23;x+=11.5){ctx.beginPath();ctx.moveTo(x,1);ctx.lineTo(x+5.75,1);ctx.lineTo(x+11.5,-9);ctx.lineTo(x+5.75,-9);ctx.fill()}ctx.restore();
    ctx.strokeStyle=shade('#7d8b96');ctx.lineWidth=2.4;ctx.strokeRect(x0,-9,23,10)}}
  if(id===14||id===34){let bf=Math.max(0,Math.min(1,(p.batteryCharge||0)/Math.max(1,batteryCap(p))));
   ctx.fillStyle=id===34?'#ffe600':'#3cb54a';ctx.fillRect(-10,25-45*bf,20,45*bf);
@@ -1250,8 +1250,7 @@ drawShieldDome(p);
 if((p.moonSlots&&p.moonSlots.length)||(p===me&&myMoon)||Number.isFinite(p.moonAng)){let mp=ownedMoonPos(p,true),mx=mp.x-(p.rx??p.x),my=mp.y-(p.ry??p.y); // moon disc over moon building bases, like planet disc over planet buildings
  ctx.beginPath();ctx.arc(mx,my,MOON_R,0,6.29);ctx.fillStyle='#c8ccd4';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=isMe?'#35c759':'rgba(0,0,0,.3)';ctx.stroke();
  ctx.fillStyle='rgba(90,95,105,.5)';ctx.beginPath();ctx.arc(mx-10,my-6,7,0,6.29);ctx.fill();ctx.beginPath();ctx.arc(mx+12,my+10,5,0,6.29);ctx.fill();
- if(isMe)text('Moon',mx,my-MOON_R-8/cam.z,10/cam.z,'rgba(255,255,255,.8)');
- {let _mhp=isMe?(myMoon?myMoon.hp:750):p.moonHp;if(Number.isFinite(_mhp)&&(isMe||_mhp<750)){let _bw=84,_bh=7/cam.z;ctx.fillStyle='#333';ctx.fillRect(mx-_bw/2,my+MOON_R+6/cam.z,_bw,_bh);ctx.fillStyle=_mhp<225?'#e5484d':_mhp<450?'#f5a623':'#35c759';ctx.fillRect(mx-_bw/2,my+MOON_R+6/cam.z,_bw*Math.max(0,Math.min(1,_mhp/750)),_bh);if(isMe)text(Math.ceil(_mhp)+'/750',mx,my+MOON_R+22/cam.z,10/cam.z,'rgba(255,255,255,.85)')}}}
+ {let _mhp=p.moonHp;if(!isMe&&Number.isFinite(_mhp)&&_mhp<750){let _bw=84,_bh=7/cam.z;ctx.fillStyle='#333';ctx.fillRect(mx-_bw/2,my+MOON_R+6/cam.z,_bw,_bh);ctx.fillStyle=_mhp<225?'#e5484d':_mhp<450?'#f5a623':'#35c759';ctx.fillRect(mx-_bw/2,my+MOON_R+6/cam.z,_bw*Math.max(0,Math.min(1,_mhp/750)),_bh)}}}
 for(let i=0;i<nn;i++){let g=slotGeom(p,i,true),a=g.angle,x=g.x-(p.rx??p.x),y=g.y-(p.ry??p.y);ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.scale(ss/38,ss/38);
 let id=p.slots?p.slots[i]:0;
 if(isMoonSlot(p,i)){ctx.beginPath();ctx.arc(0,-6,33,0,6.29);ctx.strokeStyle='rgba(207,232,255,.85)';ctx.lineWidth=2.2;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(24,-30,7,0,6.29);ctx.fillStyle='#dfe8f2';ctx.fill();ctx.beginPath();ctx.arc(27,-32,6,0,6.29);ctx.fillStyle='rgba(10,14,22,.85)';ctx.fill()} // moon slot marker: dashed pale ring + crescent
@@ -2404,14 +2403,14 @@ ctx.beginPath();ctx.arc(me.rx,me.ry,vision(me),0,6.29);ctx.strokeStyle='rgba(255
 let trajStale=(trajFrame++%3===0)||thrust.x||thrust.y||Math.hypot(me.vx-trajObj.vx,me.vy-trajObj.vy)>.04||trajN===0;
 if(trajStale&&!dead&&!landedOn){trajObj.x=me.rx;trajObj.y=me.ry;trajObj.vx=me.vx;trajObj.vy=me.vy;
 let x=me.rx,y=me.ry,vx=me.vx,vy=me.vy,x0=x,y0=y;
-trajN=0;trajDanger=false;trajClosed=false;trajImpact=null;let _bounces=0,_cool=0,_nearD=1e9;
+trajN=0;trajDanger=false;trajClosed=false;trajImpact=null;trajImpacts=[];trajDangerAt=1e9;let _bounces=0,_coolKey=null,_cool=0,_nearD=1e9;
 trajPts[trajN++]=x;trajPts[trajN++]=y;
 let sunHit=SUN_R+planetRadius(me),tAcc=0,swept=0,prevAng=Math.atan2(y,x),pathLen=0;
 let r0=Math.hypot(x,y)||1,period=2*Math.PI*Math.sqrt(MOMENTUM_INERTIA*r0/gravG(r0));
 let bound=Math.hypot(vx,vy)<Math.sqrt(2*gravG(r0)*r0*1.45/MOMENTUM_INERTIA); // shallow+exponential potential: escape approx, integrator below exact gravG
 let tMax=bound?Math.min(period*1.12,460):200; // integrate past nominal period so closure is reached by swept angle, not chord
 for(let i=0;i<6000;i++){let r=Math.hypot(x,y)||1,v=Math.hypot(vx,vy)||1;
- let h=Math.min(2,Math.max(.012,Math.min(42/v,.05*Math.sqrt(r/gravG(r)))));if(_nearD<900)h=Math.min(h,Math.max(.01,(_nearD+40)/(v*3))); // adaptive substeps near mass bodies: segment stays short vs body radius
+ let hRaw=Math.min(2,Math.max(.012,Math.min(42/v,.05*Math.sqrt(r/gravG(r)))));if(_nearD<900)hRaw=Math.min(hRaw,Math.max(.01,(_nearD+40)/(v*3)));let h=Math.pow(2,Math.round(Math.log2(hRaw)));_nearD=1e9;
  let[a1x,a1y]=accel(x,y,0,0,MOMENTUM_INERTIA,simTime+tAcc);
  let ox2=x,oy2=y;
  x+=vx*h+.5*a1x*h*h;y+=vy*h+.5*a1y*h*h;let[a2x,a2y]=accel(x,y,0,0,MOMENTUM_INERTIA,simTime+tAcc+h);
@@ -2419,27 +2418,28 @@ for(let i=0;i<6000;i++){let r=Math.hypot(x,y)||1,v=Math.hypot(vx,vy)||1;
  let ang=Math.atan2(y,x),da=ang-prevAng;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;swept+=da;prevAng=ang;
  {let _segT=(cx,cy,R)=>{let ex=x-ox2,ey=y-oy2,fx=ox2-cx,fy=oy2-cy,A=ex*ex+ey*ey;if(A<1e-9)return null;let B=2*(fx*ex+fy*ey),C=fx*fx+fy*fy-R*R;if(C<=0)return null;let disc=B*B-4*A*C;if(disc<0)return null;let t=(-B-Math.sqrt(disc))/(2*A);return t>=0&&t<=1?t:null};
   let _hit=null;let _st=_segT(0,0,sunHit);if(_st!==null)_hit={t:_st,cx:0,cy:0,R:sunHit,bvx:0,bvy:0,fatal:true}; // sun: stop at surface, fatal, never through body
-  if(_cool<=0){for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime+tAcc),R=bd.r+planetRadius(me),t=_segT(bp.x,bp.y,R);_nearD=Math.min(_nearD,Math.hypot(x-bp.x,y-bp.y)-R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx:bp.x,cy:bp.y,R,bvx:bp.vx,bvy:bp.vy,land:bd.name}}
-   for(let m of MOONS){if(m.dead)continue;let mp=moonPos(m,simTime+tAcc),R=m.r+planetRadius(me),t=_segT(mp.x,mp.y,R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx:mp.x,cy:mp.y,R,bvx:mp.vx,bvy:mp.vy}}
-   for(let pl of[...bots,...remotes]){if(pl.hp<=0)continue;let cx=pl.x+pl.vx*tAcc,cy=pl.y+pl.vy*tAcc,R=planetRadius(pl)+planetRadius(me),t=_segT(cx,cy,R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx,cy,R,bvx:pl.vx,bvy:pl.vy}}
-   for(let a of asteroids){if(a.dead)continue;let cx=a.x+a.vx*tAcc,cy=a.y+a.vy*tAcc,R=a.r+planetRadius(me);if(Math.abs(cx-x)>R+80||Math.abs(cy-y)>R+80)continue;let t=_segT(cx,cy,R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx,cy,R,bvx:a.vx,bvy:a.vy}}} // asteroid bounce predicted too, quick-reject keeps perf
-  _cool--;
-  if(_hit){x=ox2+(x-ox2)*_hit.t;y=oy2+(y-oy2)*_hit.t;trajDanger=true;trajImpact={x,y};
+  {for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime+tAcc),R=bd.r+planetRadius(me),t=_segT(bp.x,bp.y,R);_nearD=Math.min(_nearD,Math.hypot(x-bp.x,y-bp.y)-R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx:bp.x,cy:bp.y,R,bvx:bp.vx,bvy:bp.vy,land:bd.name,key:'bd'+bd.name}}
+   for(let m of MOONS){if(m.dead)continue;let mp=moonPos(m,simTime+tAcc),R=m.r+planetRadius(me),t=_segT(mp.x,mp.y,R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx:mp.x,cy:mp.y,R,bvx:mp.vx,bvy:mp.vy,key:'moon'+m.id}}
+   for(let pl of[...bots,...remotes]){if(pl.hp<=0)continue;let cx=pl.x+pl.vx*tAcc,cy=pl.y+pl.vy*tAcc,R=planetRadius(pl)+planetRadius(me),t=_segT(cx,cy,R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx,cy,R,bvx:pl.vx,bvy:pl.vy,key:'pl'+pl.name}}
+   for(let a of asteroids){if(a.dead)continue;let cx=a.x+a.vx*tAcc,cy=a.y+a.vy*tAcc,R=a.r+planetRadius(me);if(Math.abs(cx-x)>R+80||Math.abs(cy-y)>R+80)continue;let t=_segT(cx,cy,R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx,cy,R,bvx:a.vx,bvy:a.vy,key:'ast'+(a.id??a.seed)}}} // asteroid bounce predicted too, quick-reject keeps perf
+  if(_hit&&_cool>0&&_hit.key===_coolKey)_hit=null;_cool--; // cooldown only for the body just bounced off, never blinds prediction to other masses
+  if(_hit){x=ox2+(x-ox2)*_hit.t;y=oy2+(y-oy2)*_hit.t;trajImpact={x,y,fatal:!!_hit.fatal};trajImpacts.push(trajImpact);if(_hit.fatal){trajDanger=true;trajDangerAt=Math.max(0,trajN/2-180)} // red only final approach to fatal sun, bounce alone never paints whole line red
    if(trajN<16382){trajPts[trajN++]=x;trajPts[trajN++]=y}
    if(_hit.fatal||_bounces>=3)break;
    let _nx=(x-_hit.cx)/_hit.R,_ny=(y-_hit.cy)/_hit.R,_rvx=vx-_hit.bvx,_rvy=vy-_hit.bvy,_vn=_rvx*_nx+_rvy*_ny;
    if(_vn>=0)break;
-   if(_hit.land&&discovered.has(_hit.land)&&-_vn<20&&Math.abs(_rvx*(-_ny)+_rvy*_nx)<28){trajDanger=false;break} // predicted safe landing: stop at surface, no bounce (real landing capture state)
+   let _tang=Math.abs(_rvx*(-_ny)+_rvy*_nx);if(_hit.land&&discovered.has(_hit.land)&&((!trajLandLatch&&-_vn<18&&_tang<26)||(trajLandLatch&&-_vn<22&&_tang<30))){trajLandLatch=true;trajImpact.land=true;break}if(_hit.land)trajLandLatch=false;if(-_vn<4)break; // predicted safe landing: stop at surface, no bounce (real landing capture state)
    let _tx=_rvx-_vn*_nx,_ty=_rvy-_vn*_ny; // post-crash velocity calculated: restitution .7 normal, tangential scrub to .45, then line continues from impact
-   vx=_hit.bvx+_tx*.45-_vn*.7*_nx;vy=_hit.bvy+_ty*.45-_vn*.7*_ny;_bounces++;_cool=30;
+   vx=_hit.bvx+_tx*.45-_vn*.7*_nx;vy=_hit.bvy+_ty*.45-_vn*.7*_ny;_bounces++;_cool=30;_coolKey=_hit.key;
    x+=_nx*2;y+=_ny*2;continue}
   if(trajN<16382){trajPts[trajN++]=x;trajPts[trajN++]=y}}
- if(d>FAR_R){trajDanger=true;break} // far boundary: health drain zone, mark danger and stop
+ if(d>FAR_R){trajDanger=true;trajDangerAt=Math.max(0,trajN/2-180);break} // far boundary: health drain zone, mark danger and stop
  if(bound&&Math.abs(swept)>=Math.PI*2*.999){trajClosed=true;break} // full 360deg: end point lands on start naturally, no straight chord kink
  if(tAcc>=tMax)break;
  if(bound&&tAcc>period*.8&&Math.hypot(x-x0,y-y0)<14){trajClosed=true;break} // near-return only when truly back at start
  if(pathLen>260000)break}
 } // no appended chord to start: that straight segment was the visible kink at the planet
+if(trajStale&&trajPrevN>20&&Math.abs(trajPrevN-trajN)<trajN*.12){let _n=Math.min(trajPrevN,trajN);for(let i=2;i<_n;i++)trajPts[i]=trajPrev[i]*.45+trajPts[i]*.55}if(trajStale){trajPrev.set(trajPts);trajPrevN=trajN}
 if(!dead&&!landedOn){let ox=me.rx-trajObj.x,oy=me.ry-trajObj.y,pts=trajN/2,vrT=vision(me),chunks=24;
  let tz2=Math.max(.35,Math.min(1,cam.z*3));ctx.setLineDash([22*tz2/cam.z,7*tz2/cam.z]);ctx.lineWidth=4.5*tz2/cam.z;ctx.lineCap='butt'; // smaller dash gap: trajectory reads continuous into planet
  let arc=0,prevI=0;
@@ -2450,10 +2450,10 @@ if(!dead&&!landedOn){let ox=me.rx-trajObj.x,oy=me.ry-trajObj.y,pts=trajN/2,vrT=v
   let prog=pts>1?i0/(pts-1):0,alpha=.92*(1-prog)+.38*prog; // trajectory visible OUTSIDE FOV (full one-cycle arc), readable fade only; floor .38 so far side stays visible over sun disc
   ctx.lineDashOffset=-arc;ctx.beginPath();ctx.moveTo(mx,my);
   for(let i=i0+1;i<i1;i++)ctx.lineTo(trajPts[i*2]+ox,trajPts[i*2+1]+oy);
-  ctx.lineWidth=8.5*tz2/cam.z;ctx.strokeStyle=`rgba(24,18,12,${alpha*.62})`;ctx.stroke();ctx.lineWidth=4.5*tz2/cam.z;ctx.strokeStyle=trajDanger?`rgba(255,82,82,${alpha})`:`rgba(140,158,180,${alpha})`;ctx.stroke()} // dark underlay + brighter core: readable over orange sun (grey/red alone camouflaged close-in)
+  ctx.lineWidth=8.5*tz2/cam.z;ctx.strokeStyle=`rgba(24,18,12,${alpha*.62})`;ctx.stroke();ctx.lineWidth=4.5*tz2/cam.z;ctx.strokeStyle=(trajDanger&&i0>=trajDangerAt)?`rgba(255,82,82,${alpha})`:`rgba(140,158,180,${alpha})`;ctx.stroke()} // dark underlay + brighter core: readable over orange sun (grey/red alone camouflaged close-in)
  ctx.setLineDash([]);ctx.lineDashOffset=0;
  if(thrust.x||thrust.y)text('ballistic trajectory · no thrust',me.rx,me.ry-planetRadius(me)-26/cam.z,11/cam.z,'rgba(255,255,255,.65)'); // prediction assumes no thrust input
- if(trajImpact){let ix=trajImpact.x+ox,iy=trajImpact.y+oy,ir=14/cam.z;ctx.beginPath();ctx.arc(ix,iy,ir,0,6.29);ctx.strokeStyle=trajDanger?'rgba(255,82,82,.95)':'rgba(53,199,89,.95)';ctx.lineWidth=3/cam.z;ctx.stroke();ctx.beginPath();ctx.moveTo(ix-ir*.6,iy-ir*.6);ctx.lineTo(ix+ir*.6,iy+ir*.6);ctx.moveTo(ix+ir*.6,iy-ir*.6);ctx.lineTo(ix-ir*.6,iy+ir*.6);ctx.stroke()}}
+ for(let _im of trajImpacts){let ix=_im.x+ox,iy=_im.y+oy;if(_im.fatal){let _d=Math.hypot(ix,iy)||1,_min=SUN_R+planetRadius(me);if(_d<_min){ix*=_min/_d;iy*=_min/_d}}let ir=(_im.fatal?15:9)/cam.z;ctx.beginPath();ctx.arc(ix,iy,ir,0,6.29);ctx.strokeStyle=_im.fatal?'rgba(255,82,82,.95)':_im.land?'rgba(53,199,89,.95)':'rgba(255,190,60,.85)';ctx.lineWidth=(_im.fatal?3:2)/cam.z;ctx.stroke();ctx.beginPath();ctx.moveTo(ix-ir*.6,iy-ir*.6);ctx.lineTo(ix+ir*.6,iy+ir*.6);ctx.moveTo(ix+ir*.6,iy-ir*.6);ctx.lineTo(ix-ir*.6,iy+ir*.6);ctx.stroke()}}
 __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
 {for(let bd of SOLAR_BODIES)if(discovered.has(bd.name)){ctx.beginPath();ctx.arc(0,0,bd.orbit,0,6.29);ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=2/cam.z;ctx.setLineDash([18/cam.z,14/cam.z]);ctx.stroke();ctx.setLineDash([])}} // discovered planet: FULL orbit ring, uniform everywhere; undiscovered: no ring at all; FOV (earth/satellite) never partially reveals an orbit
 {ctx.save();ctx.beginPath();ctx.arc(me.rx,me.ry,vision(me),0,6.29);for(let q of satellites)if(q.owner===me){ctx.moveTo(q.rx+1100,q.ry);ctx.arc(q.rx,q.ry,1100,0,6.29)}ctx.clip();for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime);let known=discovered.has(bd.name);
@@ -2500,17 +2500,14 @@ __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
  if(bestBd&&bestD<bestBd.r+planetRadius(me)+420){let nx=(me.rx-bestBp.x)/(bestD||1),ny=(me.ry-bestBp.y)/(bestD||1);let rvx=me.vx-bestBp.vx,rvy=me.vy-bestBp.vy;let rel=Math.hypot(rvx,rvy);let tangV=rvx*(-ny)+rvy*nx,tang=Math.abs(tangV),closing=-(rvx*nx+rvy*ny);let safe=closing<20&&tang<28,rough=!safe&&closing<32&&tang<42;let col=safe?'#35c759':rough?'#ffd83d':'#ff5a5a';let label=bestBd.name+' '+(safe?'SAFE to land':rough?'ROUGH':'CRASH')+' · closing '+Math.round(closing)+' (safe<20) · sideways '+Math.round(tang)+' (safe<28)';
   ctx.save();ctx.font='700 '+(16/cam.z)+'px Ubuntu';let tw=ctx.measureText(label).width;let px=me.rx,py=me.ry-planetRadius(me)-44/cam.z;ctx.fillStyle='rgba(10,14,20,.88)';ctx.beginPath();ctx.roundRect(px-tw/2-12/cam.z,py-13/cam.z,tw+24/cam.z,26/cam.z,13/cam.z);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2/cam.z;ctx.stroke();ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,px,py+1/cam.z);ctx.restore();
   if(rel>8){let ba=Math.atan2(-rvy,-rvx);ctx.save();ctx.strokeStyle='#59d7f2';ctx.lineWidth=3/cam.z;let ax=me.rx+Math.cos(ba)*(planetRadius(me)+26/cam.z),ay=me.ry+Math.sin(ba)*(planetRadius(me)+26/cam.z);ctx.beginPath();ctx.moveTo(me.rx+Math.cos(ba)*planetRadius(me),me.ry+Math.sin(ba)*planetRadius(me));ctx.lineTo(ax,ay);ctx.lineTo(ax-Math.cos(ba-.45)*12/cam.z,ay-Math.sin(ba-.45)*12/cam.z);ctx.moveTo(ax,ay);ctx.lineTo(ax-Math.cos(ba+.45)*12/cam.z,ay-Math.sin(ba+.45)*12/cam.z);ctx.stroke();ctx.restore();text('thrust this way to match '+bestBd.name,ax,ay-16/cam.z,11/cam.z,'#59d7f2')}}}}
-{ctx.save();ctx.beginPath();ctx.arc(me.rx,me.ry,vision(me),0,6.29);for(let q of satellites)if(q.owner===me){ctx.moveTo(q.rx+1100,q.ry);ctx.arc(q.rx,q.ry,1100,0,6.29)}ctx.clip();for(let m of MOONS){if(m.owner===me||m.dead)continue;let mp=moonPos(m,simTime);let md=Math.hypot(mp.x-me.rx,mp.y-me.ry);if(!seenByMe(mp.x,mp.y,60))continue; // own moon drawn in drawPlanet with its buildings
+{ctx.save();ctx.beginPath();ctx.arc(me.rx,me.ry,vision(me),0,6.29);for(let q of satellites)if(q.owner===me){ctx.moveTo(q.rx+1100,q.ry);ctx.arc(q.rx,q.ry,1100,0,6.29)}ctx.clip();for(let m of MOONS){if(m.dead)continue;let mp=moonPos(m,simTime);let md=Math.hypot(mp.x-me.rx,mp.y-me.ry);if(!seenByMe(mp.x,mp.y,60))continue; // own moon drawn in drawPlanet with its buildings
   let fieldR=planetRadius(me)+260;if(!dead&&counts(me,22)&&m.owner!==me&&md<fieldR+200){ // manipulated gravity field: boundary = surface-relative capture range
-   ctx.save();ctx.strokeStyle='rgba(89,215,242,.55)';ctx.lineWidth=3/cam.z;ctx.setLineDash([14/cam.z,9/cam.z]);ctx.beginPath();ctx.arc(me.rx,me.ry,fieldR,0,6.29);ctx.stroke();ctx.setLineDash([]);
-   let _strain=m.capState?Math.pow(1-Math.min(1,m.cap/10),2):0;for(let k=0;k<3;k++){let rr=fieldR-((simTime*55+k*87)%260);ctx.strokeStyle='rgba(89,215,242,'+(.10+.22*Math.max(0,rr-planetRadius(me))/260)+')';ctx.lineWidth=4/cam.z;ctx.beginPath();for(let j=0;j<=48;j++){let a=j/48*6.283,wr=rr*(1+.055*_strain*Math.sin(3*a-simTime*4.2+k*2.1));let px2=me.rx+Math.cos(a)*wr,py2=me.ry+Math.sin(a)*wr;j?ctx.lineTo(px2,py2):ctx.moveTo(px2,py2)}ctx.closePath();ctx.stroke()} // rings distort/strain with capture swing, relax as moon settles
-   if(md<fieldR){for(let k=0;k<3;k++){let ph=(simTime*.45+k/3)%1,rr2=fieldR*(1-ph*.82),a0=Math.atan2(mp.y-me.ry,mp.x-me.rx)+ph*1.15;ctx.beginPath();ctx.arc(me.rx,me.ry,rr2,a0,a0+.85);ctx.strokeStyle='rgba(89,215,242,'+(.16+.5*Math.sin(ph*Math.PI))+')';ctx.lineWidth=3.5/cam.z;ctx.lineCap='round';ctx.stroke()}} // curved arc streams sweeping tangent-ward + inward, no straight pull lines
+   ctx.save();ctx.strokeStyle='rgba(89,215,242,.55)';ctx.lineWidth=3/cam.z;ctx.setLineDash([14/cam.z,9/cam.z]);ctx.beginPath();ctx.arc(me.rx,me.ry,fieldR,0,6.29);ctx.stroke();ctx.setLineDash([]);text('gravity field',me.rx,me.ry-fieldR-10/cam.z,11/cam.z,'rgba(89,215,242,.8)');
    ctx.restore()}
-  ctx.beginPath();ctx.arc(mp.x,mp.y,m.r,0,6.29);ctx.fillStyle='#c8ccd4';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=m.owner===me?'#35c759':'rgba(0,0,0,.3)';ctx.stroke();
-  ctx.fillStyle='rgba(90,95,105,.5)';ctx.beginPath();ctx.arc(mp.x-10,mp.y-6,7,0,6.29);ctx.fill();ctx.beginPath();ctx.arc(mp.x+12,mp.y+10,5,0,6.29);ctx.fill();
+  if(m.owner!==me){ctx.beginPath();ctx.arc(mp.x,mp.y,m.r,0,6.29);ctx.fillStyle='#c8ccd4';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.3)';ctx.stroke();ctx.fillStyle='rgba(90,95,105,.5)';ctx.beginPath();ctx.arc(mp.x-10,mp.y-6,7,0,6.29);ctx.fill();ctx.beginPath();ctx.arc(mp.x+12,mp.y+10,5,0,6.29);ctx.fill()} // owned disc drawn in drawPlanet over building bases
   if(m.cap>0&&m.owner!==me){ctx.beginPath();ctx.arc(mp.x,mp.y,m.r+12,-1.57,-1.57+6.29*m.cap/10);ctx.strokeStyle='#ffd83d';ctx.lineWidth=5/cam.z;ctx.stroke()}
   if(m.owner===me||Math.hypot(mp.x-me.rx,mp.y-me.ry)<420){text('Moon',mp.x,mp.y-m.r-8/cam.z,10/cam.z,'rgba(255,255,255,.8)')}
-  if((m.hp??750)<750){let _bw=84,_bh=7/cam.z;ctx.fillStyle='#333';ctx.fillRect(mp.x-_bw/2,mp.y+m.r+6/cam.z,_bw,_bh);ctx.fillStyle=m.hp<225?'#e5484d':m.hp<450?'#f5a623':'#35c759';ctx.fillRect(mp.x-_bw/2,mp.y+m.r+6/cam.z,_bw*Math.max(0,m.hp/750),_bh);text(Math.ceil(m.hp)+'/750',mp.x,mp.y+m.r+22/cam.z,10/cam.z,'rgba(255,255,255,.85)')}}ctx.restore()}
+  if(m.owner===me||(m.hp??750)<750){let _bw=84,_bh=7/cam.z;ctx.fillStyle='#333';ctx.fillRect(mp.x-_bw/2,mp.y+m.r+6/cam.z,_bw,_bh);ctx.fillStyle=m.hp<225?'#e5484d':m.hp<450?'#f5a623':'#35c759';ctx.fillRect(mp.x-_bw/2,mp.y+m.r+6/cam.z,_bw*Math.max(0,m.hp/750),_bh)}}ctx.restore()}
 {let vr2=vision(me);for(let a of asteroids){if(!seenByMe(a.rx,a.ry,a.r))continue;let dx=a.rx-me.rx,dy=a.ry-me.ry;
  if(dx*dx+dy*dy>vr2*vr2)continue;drawSpr('ast'+(a.variant??0),a.rx,a.ry,a.r*2.5,a.seed);if(a.massive){ctx.save(); // no red ring: size + HP bar + warning toast distinguish massive
  // subtle flat facets + craters (no dark crack stroke): deterministic from seed, clipped to body
