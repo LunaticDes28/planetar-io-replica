@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-board2';
+const BUILD='2026-12-26-beta1-reset2';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -284,7 +284,7 @@ function botNavSlew(b,want,dt){ // parity client: thrust direction slew <=1.5rad
 function freshBot(name,a,r,team=-1){
  let x=Math.cos(a)*r,y=Math.sin(a)*r;
  return{bot:true,name,x,y,vx:-Math.sin(a)*circVel(r),vy:Math.cos(a)*circVel(r),
-  hp:1000,team,slots:Array(5).fill(0),min:130,gas:25,
+  hp:1000,team,slots:Array(5).fill(0),min:110+((name.charCodeAt(0)*37)%90),gas:18+((name.charCodeAt(1)*29)%35),researchCd:(name.charCodeAt(0)%17),
   tech:[],upg:[],mass:15626,batteryCharge:0,rot:Math.random()*6,fuel:1800,score:580,stance:'truce',fireCd:0,burst:0};
 }
 function freshBots(){let names=pickBotDefs().map(d=>d[0]),placed=[];
@@ -1030,7 +1030,7 @@ export class Room{
   let url=new URL(req.url);
   let parts=url.pathname.split('/').filter(Boolean);
   if(parts[parts.length-1]==='ws')parts.pop();
-  this.room=parts[0]==='arena'?'ARENA-20261226-1705':decodeURIComponent(parts[parts.length-1]||'?').toUpperCase();
+  this.room=parts[0]==='arena'?'ARENA-20261226-1713':decodeURIComponent(parts[parts.length-1]||'?').toUpperCase();
   this.persistRoom();
   let now=Date.now();this.cleanup(now);this.advanceBots(now);this.maybeRollup(now);
   if((req.headers.get('Upgrade')||'').toLowerCase()==='websocket'){
