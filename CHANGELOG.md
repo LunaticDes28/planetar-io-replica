@@ -9,6 +9,20 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon8
+
+- Moon capture break by heavy collision: closing speed >=55 enemy
+  planet, >=45 massive asteroid, >=35 solar body (or >60 deep solar
+  overlap) knocks an owned moon out of gravity capture. Moon released
+  with orbital tangent velocity + 35% impact velocity, blending back
+  to roaming over 6s; owner loses moon slots and moon buildings are
+  destroyed. Warnings near threshold (40/32/25). 20s post-capture
+  grace (damage only, capture holds) and 15s recapture cooldown so
+  break/recapture is not instant or trivial. Normal small collisions
+  only HP damage as before. Headless threshold cases 9/9 PASS
+  (below/at each threshold, grace, roaming, slot/building clearing,
+  release velocity, cooldown).
+
 ## 2026-12-27-beta1-moon7
 
 - Moon HP 750 (roaming and owned), health bar when owned or damaged,

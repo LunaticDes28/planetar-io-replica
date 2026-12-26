@@ -117,7 +117,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=termPop style="pointer-events:auto;display:none;position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);align-items:center;justify-content:center"><div class=sheet style="background:#1c222b;border-radius:14px;padding:22px 26px;text-align:center;color:#fff;max-width:340px"><h2 style="margin:0 0 8px">Terminate session?</h2><p style="opacity:.85">This planet is deleted fully. Refresh or rejoin starts a new session.</p><button id=termYes style="background:#a32727;color:#fff;padding:10px 18px;border-radius:9px;margin-right:8px">Terminate</button><button id=termNo style="padding:10px 18px;border-radius:9px">Cancel</button></div></div><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-27-beta1-moon7';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-27-beta1-moon8';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=1400,PLANET_R=50,BELT_R=11000,BELT_W=1600,MAX_SLOTS=15,FAR_R=50000,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
@@ -138,7 +138,7 @@ function ownedMoonPos(p,render){let a=moonAngOf(p),or=moonOrbitR(p),cx=render?(p
 function moonPos(m,t){if(m.owner){let a=t*MOON_OMEGA+m.phase,or=moonOrbitR(m.owner);return{x:m.owner.x+Math.cos(a)*or,y:m.owner.y+Math.sin(a)*or,vx:m.owner.vx-Math.sin(a)*or*MOON_OMEGA,vy:m.owner.vy+Math.cos(a)*or*MOON_OMEGA,angle:a,orbitR:or}}
  if(m.capState)return{x:m.capState.x,y:m.capState.y,vx:m.capState.vx,vy:m.capState.vy,angle:m.capState.ang,orbitR:m.capState.rad}; // tangent capture spin-orbit state, rendering/collision/field share it
  let period=m.period||240*Math.pow(m.orbit/850,1.5);let a=m.phase+6.283185307*(t/period);let ro={x:Math.cos(a)*m.orbit,y:Math.sin(a)*m.orbit,vx:-Math.sin(a)*6.283185307*m.orbit/period,vy:Math.cos(a)*6.283185307*m.orbit/period};
- if(m.release){let k=Math.min(1,Math.max(0,(t-m.release.t0)/2)),e=k*k*(3-2*k); // release: blend back to roaming orbit over 2s, no teleport pop
+ if(m.release){let k=Math.min(1,Math.max(0,(t-m.release.t0)/(m.release.dur||2))),e=k*k*(3-2*k); // release: blend back to roaming orbit over 2s, no teleport pop
   let rx=m.release.x+m.release.vx*(t-m.release.t0),ry=m.release.y+m.release.vy*(t-m.release.t0);
   if(k>=1)m.release=null;else return{x:rx+(ro.x-rx)*e,y:ry+(ro.y-ry)*e,vx:ro.vx,vy:ro.vy}}
  return ro}
@@ -151,6 +151,19 @@ function damageMoon(m,dmg,src,hx,hy){if(!m||m.dead||!(dmg>0))return 0;m.hp=Math.
  return dmg}
 function moonHpTick(dt){for(let m of MOONS){if(m.dead){if(simTime>=m.respawnAt){m.dead=false;m.hp=750;m.owner=null;m.cap=0;m.capState=null;msg('A moon has respawned in its orbit')}continue}
  if(m.owner&&simTime-(m.lastDmg??-99)>10)m.hp=Math.min(750,(m.hp??750)+dt*1)}} // owned moon regen 1/s after 10s without damage; capture never resets HP
+const MOON_BREAK={planet:55,planetWarn:40,massive:45,massiveWarn:32,solar:35,solarWarn:25,grace:20,recapCd:15};
+function moonBreakCheck(m,imp,kind,ivx,ivy){if(!m||!m.owner||m.dead)return false;let th=MOON_BREAK[kind],warn=MOON_BREAK[kind+'Warn'];if(!(imp>=warn))return false;
+ if(simTime-(m.capturedAt??-999)<MOON_BREAK.grace){if(m.owner===me&&imp>=th&&(m.warnT||0)<simTime){m.warnT=simTime+4;msg('Heavy impact — gravity capture holding (grace '+Math.ceil(MOON_BREAK.grace-(simTime-m.capturedAt))+'s)')}return false}
+ if(imp<th){if(m.owner===me&&(m.warnT||0)<simTime){m.warnT=simTime+4;msg('Warning: heavy moon impact '+Math.round(imp)+' — capture breaks at '+th+' closing speed')}return false}
+ let mp=moonPos(m,simTime),owner=m.owner;
+ for(let i of(owner.moonSlots||[]))if(owner.slots)owner.slots[i]=0;
+ owner.moonSlots=[];if(owner===me)myMoon=null;
+ m.owner=null;m.cap=0;m.capState=null;m.recapAt=simTime+MOON_BREAK.recapCd;
+ m.release={x:mp.x,y:mp.y,vx:mp.vx+(ivx||0)*.35,vy:mp.vy+(ivy||0)*.35,t0:simTime,dur:6};
+ addBurst(mp.x,mp.y,mp.vx,mp.vy,50,['#ffd83d','#ff8c42','#c8ccd4','#ffffff'],110,.9,4);
+ if(owner===me)msg('Moon knocked out of gravity capture! Impact '+Math.round(imp)+' — moon slots and buildings lost, recapture in '+MOON_BREAK.recapCd+'s');
+ else if(owner.bot)msg(owner.name+"'s moon was knocked out of gravity capture");
+ return true}
 chatBubbles=[],chatSeen=new Set(),pendingChats=[];
 function bodyPos(b,t){let period=240*Math.pow(b.orbit/850,1.5);let a=b.phase+6.283185307*(t/period);return{x:Math.cos(a)*b.orbit,y:Math.sin(a)*b.orbit,vx:-Math.sin(a)*6.283185307*b.orbit/period,vy:Math.cos(a)*6.283185307*b.orbit/period}}
 function teamOf(p){return p&&Number.isInteger(p.team)?p.team:-1}
@@ -1330,7 +1343,7 @@ function sandboxSetup(){let names=['Vega','Kepler','Aurora','Quasar','Pulsar','C
  while(bots.length<20){let i=bots.length;let sp=pickSpawn([me,...bots],i+1,Math.random()*6.283);let nb=newPlanet(names[i%names.length]+' '+(Math.floor(i/names.length)+2),sp.angle,sp.radius,true);nb.team=i%3;bots.push(nb)}
  for(let p of[me,...bots]){p.mass=271854;p.min=99999;p.gas=99999;p.hp=1250;p.tech=new Set(TECH.map(t=>t[0]));syncSlots(p);p.maxhp=1250}
  bots.forEach((b,i)=>sandboxBotMax(b,i)); // sandbox bots field rockets + fighter/mining drones from the start, staggered so Defense Turret interception is testable, not an instant volley
- me.slots=[9,9,21,21,14,6,18,17,19,20,10,22,28,29,30];me.moonSlots=[12,13,14];myMoon=MOONS[0];myMoon.owner=me;myMoon.cap=0;myMoon.capState=null;me.moonPhase=myMoon.phase;
+ me.slots=[9,9,21,21,14,6,18,17,19,20,10,22,28,29,30];me.moonSlots=[12,13,14];myMoon=MOONS[0];myMoon.owner=me;myMoon.capturedAt=simTime-999;myMoon.cap=0;myMoon.capState=null;me.moonPhase=myMoon.phase;
  me.upgraded=new Set();me.upgChoice={};cam.x=me.x;cam.y=me.y;cam.z=cam.tz=.55;camFocus=true;fuelEndAt=performance.now()+60*60*1000;
  discovered=new Set(['Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune'])}
 
@@ -2004,6 +2017,7 @@ if(!dead)for(let m of MOONS){if(m.dead)continue;let mp=moonPos(m,simTime);let d=
  if(d<fieldR&&m.owner!==me){if(!me.tech.has(17)){m.cap=0;m.capState=null;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Moon capture requires Gravity Manipulation research')};continue}
   if(!counts(me,22)){m.cap=0;m.capState=null;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Build a Gravity Tractor to capture moons')};continue}
   if(myMoon&&myMoon!==m){m.cap=0;m.capState=null;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Moon limit: 1 per player — you already have a moon')}continue}
+  if(simTime<(m.recapAt||0)){m.cap=0;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Moon recapture cooldown — gravity field cannot hold it yet ('+Math.ceil(m.recapAt-simTime)+'s)')}continue}
   if(!m.capState){m.release=null;m.capState={ang:Math.atan2(mp.y-me.y,mp.x-me.x),rad0:d,rad:d,x:mp.x,y:mp.y,vx:mp.vx||0,vy:mp.vy||0,t:0,wobAmp:Math.min(95,Math.max(45,d*.3)),wob:0}} // enter tangent spin-orbit, heavy moon swings before settling
   m.cap+=dt*Math.max(.5,2-dSurf/260);
   {let cs=m.capState;cs.t+=dt;let _pr=Math.min(1,m.cap/10),_decay=(1-_pr)*(1-_pr); // damped oscillation: large swing early, stable at capture
@@ -2015,17 +2029,17 @@ if(!dead)for(let m of MOONS){if(m.dead)continue;let mp=moonPos(m,simTime);let d=
    cs.vx=me.vx+Math.cos(cs.ang)*_dwob-Math.sin(cs.ang)*cs.rad*MOON_OMEGA;cs.vy=me.vy+Math.sin(cs.ang)*_dwob+Math.cos(cs.ang)*cs.rad*MOON_OMEGA} // tangent + radial swing velocity, no teleport
   if(m.cap>=10){if(m.owner&&m.owner!==me)m.owner.moonSlots=[];
    m.phase=m.capState.ang-simTime*MOON_OMEGA;m.capState=null; // seamless: same angle, radius already owned orbit radius
-   m.owner=me;myMoon=m;m.cap=0;me.moonPhase=m.phase;let _base=me.slots.length,_add=Math.max(0,Math.min(3,MAX_SLOTS-_base));for(let k=0;k<_add;k++)me.slots.push(0);me.moonSlots=Array.from({length:_add},(_,k)=>_base+k);discScore+=1500;msg('Moon captured by your gravity field +1500 — extra '+_add+' moon slots · moon HP '+Math.ceil(m.hp??750)+'/750')}
+   m.owner=me;myMoon=m;m.cap=0;m.capturedAt=simTime;me.moonPhase=m.phase;let _base=me.slots.length,_add=Math.max(0,Math.min(3,MAX_SLOTS-_base));for(let k=0;k<_add;k++)me.slots.push(0);me.moonSlots=Array.from({length:_add},(_,k)=>_base+k);discScore+=1500;msg('Moon captured by your gravity field +1500 — extra '+_add+' moon slots · moon HP '+Math.ceil(m.hp??750)+'/750')}
   else if(Math.floor(m.cap)>Math.floor(m.cap-dt))msg('Gravity field capturing moon '+Math.floor(m.cap)+'/10 — hold it in the field')}
  else if(m.owner!==me){if(m.cap>=2)msg('Gravity field lost the moon — stay in range');m.cap=Math.max(0,m.cap-dt*2);
   if(m.capState&&(m.cap<=0||d>=fieldR)){m.release={x:m.capState.x,y:m.capState.y,vx:m.capState.vx,vy:m.capState.vy,t0:simTime};m.capState=null;m.cap=0}}} // released: blend back to roaming
 function moonCollisions(dt){moonHpTick(dt); // universal physics: moon is a solid body, HP750, buildings lost only when moon destroyed
  for(let m of MOONS){if(m.dead)continue;let mp=moonPos(m,simTime);
   for(let a of asteroids){if(a.dead)continue;let dx=a.x-mp.x,dy=a.y-mp.y,d=Math.hypot(dx,dy),R=m.r+a.r;if(d<R&&d>0){let nx=dx/d,ny=dy/d;a.x=mp.x+nx*R;a.y=mp.y+ny*R;let vn=(a.vx-mp.vx)*nx+(a.vy-mp.vy)*ny;
-   if(vn<0){a.vx-=1.6*vn*nx;a.vy-=1.6*vn*ny;let imp=-vn;if(imp>8&&!(a.moonHitCd>simTime)){a.moonHitCd=simTime+1;damageAsteroid(a,6+imp*1.2,'collision');damageMoon(m,Math.min(60,(imp-8)*1.5+a.r*.15),'asteroid');addBurst(mp.x+nx*m.r,mp.y+ny*m.r,mp.vx,mp.vy,14,['#ffd83d','#c9a26a','#ffffff'],70,.5,3)}}}} // asteroid bounces/shatters, moon takes scaled damage
+   if(vn<0){a.vx-=1.6*vn*nx;a.vy-=1.6*vn*ny;let imp=-vn;if(imp>8&&!(a.moonHitCd>simTime)){a.moonHitCd=simTime+1;damageAsteroid(a,6+imp*1.2,'collision');damageMoon(m,Math.min(60,(imp-8)*1.5+a.r*.15),'asteroid');if(a.massive)moonBreakCheck(m,imp,'massive',a.vx-mp.vx,a.vy-mp.vy);addBurst(mp.x+nx*m.r,mp.y+ny*m.r,mp.vx,mp.vy,14,['#ffd83d','#c9a26a','#ffffff'],70,.5,3)}}}} // asteroid bounces/shatters, moon takes scaled damage
   for(let pl of[me,...bots]){if(!pl||pl.hp<=0||pl===m.owner)continue;let dx=pl.x-mp.x,dy=pl.y-mp.y,d=Math.hypot(dx,dy),R=m.r+planetRadius(pl);if(d<R&&d>0){let nx=dx/d,ny=dy/d;pl.x=mp.x+nx*R;pl.y=mp.y+ny*R;let vn=(pl.vx-mp.vx)*nx+(pl.vy-mp.vy)*ny;
-   if(vn<0){pl.vx-=1.4*vn*nx;pl.vy-=1.4*vn*ny;let imp=-vn;if(imp>12){crashFx(mp.x+nx*m.r,mp.y+ny*m.r,nx,ny,imp,pl,{x:mp.x,y:mp.y,vx:mp.vx,vy:mp.vy});if(imp>18){damagePlanet(pl,Math.min(120,(imp-18)*2.2),'moon collision',mp.x+nx*m.r,mp.y+ny*m.r);damageMoon(m,Math.min(90,(imp-18)*1.6),'planet collision')}}}}} // enemy planet push-out/bounce, both take closing-speed damage; owner exempt (orbit clears surface)
-  for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime),d=Math.hypot(mp.x-bp.x,mp.y-bp.y);if(d<bd.r+m.r){damageMoon(m,dt*(30+(bd.r+m.r-d)*.2),'solar body'); // scripted moon cannot be pushed out of a solar body: heavy grinding damage instead
+   if(vn<0){pl.vx-=1.4*vn*nx;pl.vy-=1.4*vn*ny;let imp=-vn;if(imp>12){crashFx(mp.x+nx*m.r,mp.y+ny*m.r,nx,ny,imp,pl,{x:mp.x,y:mp.y,vx:mp.vx,vy:mp.vy});if(imp>18){damagePlanet(pl,Math.min(120,(imp-18)*2.2),'moon collision',mp.x+nx*m.r,mp.y+ny*m.r);damageMoon(m,Math.min(90,(imp-18)*1.6),'planet collision');moonBreakCheck(m,imp,'planet',pl.vx-mp.vx,pl.vy-mp.vy)}}}}} // enemy planet push-out/bounce, both take closing-speed damage; owner exempt (orbit clears surface)
+  for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime),d=Math.hypot(mp.x-bp.x,mp.y-bp.y);if(d<bd.r+m.r){damageMoon(m,dt*(30+(bd.r+m.r-d)*.2),'solar body');let _nx=d>0?(mp.x-bp.x)/d:1,_ny=d>0?(mp.y-bp.y)/d:0,_vn=((mp.vx-bp.vx)*_nx+(mp.vy-bp.vy)*_ny),_imp=Math.max(0,-_vn);if(bd.r+m.r-d>60)_imp=Math.max(_imp,MOON_BREAK.solar);moonBreakCheck(m,_imp,'solar',bp.vx-mp.vx,bp.vy-mp.vy); // scripted moon cannot be pushed out of a solar body: heavy grinding damage instead
    if(m.owner===me&&(m.warnT||0)<simTime){m.warnT=simTime+4;msg('Warning: your moon is grinding against '+bd.name+' — moon HP '+Math.ceil(m.hp)+'/750')}}}
   if(Math.hypot(mp.x,mp.y)<SUN_R+m.r){damageMoon(m,dt*60,'sun');if(m.owner===me&&(m.warnT||0)<simTime){m.warnT=simTime+4;msg('Warning: your moon is in the sun — moon HP '+Math.ceil(m.hp)+'/750')}}
   for(let q of[...drones,...satellites]){let R=m.r+(q.kind?14:16),dx=q.x-mp.x,dy=q.y-mp.y,d=Math.hypot(dx,dy);if(d<R&&d>0){let nx=dx/d,ny=dy/d;q.x=mp.x+nx*R;q.y=mp.y+ny*R;let qvx=q.dvx??q.vx,qvy=q.dvy??q.vy,vn=(qvx-mp.vx)*nx+(qvy-mp.vy)*ny;
