@@ -9,6 +9,16 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon4
+
+- Sandbox upgrades list bug: completed instant upgrades stayed as options
+  because the sandbox list was hardcoded to all six upgrade bases. Now
+  completed non-fork upgrades leave the list immediately (selection
+  cleared, panel re-renders); Wind chain keeps Super->Ultra available
+  after Wind->Super and completing Super->Ultra also completes Wind.
+  Kinetic fork stays listed and switchable, current Twin/Defense choice
+  marked "current" with a white outline.
+
 ## 2026-12-27-beta1-moon3
 
 - Sandbox owned moon was invisible from spawn: a comment-swallow on the
