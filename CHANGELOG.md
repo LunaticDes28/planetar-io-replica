@@ -9,6 +9,30 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon3
+
+- Sandbox owned moon was invisible from spawn: a comment-swallow on the
+  preset line ate moonSlots/myMoon/camera setup, so no owned moon existed
+  and capturing a moon at 15 slots added 0 moon slots, leaving the captured
+  moon drawn nowhere (owned moons are skipped in the roaming loop and the
+  disc was gated on moonSlots). Fixed the swallow; owned moon disc now
+  renders whenever a moon is owned, moonSlots or not; capture limit toast
+  is deterministic and no capture progress starts while a moon is owned.
+- Drones deploy immediately at full size on the factory side, just outside
+  the surface, first steering target outward to the orbit ring (was: spawn
+  at factory, orbit angle unrelated to factory, straight steering chord
+  through the planet disc = immediate own-surface crash). Propulsion thrust
+  capped at 160 u/s^2 against full sun+planet gravity (sun g ~1.0 at Earth
+  band, planet surface g <=4.7); own-surface avoidance propulsion inside
+  radius+84; own planet impact no longer damages the drone. No growth
+  phase, no tangent-orbit script, no anti-gravity.
+- Gravity Tractor field: removed the 3 straight blue pull lines; field is
+  dashed boundary + rings pulsing inward + curved arc streams sweeping
+  tangent-ward.
+- Verified: node --check client+worker, comment-swallow grep, headless
+  drone release sim (8 angles x mining/fighter, min distance 257/293 vs
+  collision radius 214 over 10s). In-play feel unverified.
+
 ## 2026-12-27-beta1-moon2
 
 - Owned moon orbit radius is now planetRadius+180 (380 at max size; was fixed
