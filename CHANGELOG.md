@@ -22,8 +22,21 @@ clients older than `minProto` are told to reload.
   factory spawn and defense range. Planet slot angles now use planet-slot
   count only (no gap). Remote moons sync via moonAng/moonPhase (Worker
   passthrough + slotGeomOf parity for muzzle/arc validation).
+- Building 34 renamed Ultra Battery; static green/yellow cores painted into
+  b14/b34 sprites so upgrade/build cards show the core (in-world dynamic
+  charge fill unchanged).
+- Sandbox: no upgrades pre-done (preset Kinetic, fork is user's choice),
+  upgrade jobs instant and free, every upgrade base selectable regardless of
+  placed tier, fork switchable; converts placed buildings of any chain tier.
+  Research techs remain unlocked in sandbox.
+- Drones: mining shot no longer flashes the whole drone (small nose muzzle
+  burst); fighter drones seek nearest enemy planet within 900 of owner and
+  hold a ring at enemy radius+90 (were orbit-only, shooting only if an enemy
+  came within 430 of the drone); drone-planet impact at closing speed >18
+  damages both drone and enemy planet (was >35, drone only).
+
 - Verified: node --check client+worker, comment-swallow grep, headless
-  geometry test. Not yet user-verified in play.
+  geometry + moon-slot click test. Not yet user-verified in play.
 
 ## 2026-12-27-beta1-moon1
 
