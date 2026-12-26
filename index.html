@@ -115,7 +115,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-beta1-conn8';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-beta1-team1';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=900,PLANET_R=50,BELT_R=8960,BELT_W=600,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
@@ -1143,7 +1143,7 @@ ctx.restore()}
 {let fAge=p.flash?performance.now()-p.flash:1e9;if(fAge<240){let fk=(1-fAge/240)*(p.flashAmp||.7),pR2=planetRadius(p);
   ctx.beginPath();ctx.arc(0,0,pR2,0,6.29);ctx.fillStyle=`rgba(255,255,255,${(.82*fk).toFixed(3)})`;ctx.fill(); // earth flashes white on collision/damage
   ctx.beginPath();ctx.arc(0,0,pR2+3/cam.z,0,6.29);ctx.strokeStyle=`rgba(255,255,255,${(.9*fk).toFixed(3)})`;ctx.lineWidth=3.5/cam.z;ctx.stroke()}}
-ctx.restore();if(!isMe){let ns=14,bw2=Math.max(110,planetRadius(p)*1.7),ny=(p.ry??p.y)-rr-38;ctx.font='700 '+ns+'px Ubuntu';let dn=p.name+(p.bot?' (bot)':'');while(ns>10&&ctx.measureText(dn).width>118){ns--;ctx.font='700 '+ns+'px Ubuntu'}text(dn,p.rx??p.x,ny,ns);ctx.fillStyle='#333';ctx.fillRect((p.rx??p.x)-bw2/2,ny+8,bw2,9);ctx.fillStyle='#35c759';ctx.fillRect((p.rx??p.x)-bw2/2,ny+8,bw2*Math.max(0,p.hp/p.maxhp),9)}}
+ctx.restore();if(!isMe){let ns=14,bw2=Math.max(110,planetRadius(p)*1.7),ny=(p.ry??p.y)-rr-38;ctx.font='700 '+ns+'px Ubuntu';let dn=p.name+(p.bot?' (bot)':'');while(ns>10&&ctx.measureText(dn).width>118){ns--;ctx.font='700 '+ns+'px Ubuntu'}text(dn,p.rx??p.x,ny,ns,p.team>=0?TEAM_COLS[p.team]:'#fff');ctx.fillStyle='#333';ctx.fillRect((p.rx??p.x)-bw2/2,ny+8,bw2,9);ctx.fillStyle='#35c759';ctx.fillRect((p.rx??p.x)-bw2/2,ny+8,bw2*Math.max(0,p.hp/p.maxhp),9)}}
 const allPlanets=[];let last=performance.now(),lastRenderT=0,wakePending=false,shootCd=0,manualCd=0,autoCd=0,manualUntil=-1,aimOwner='cursor',netCd=0,room='',mode='menu',laserBeam=null,laserBeams=[],laserCd=0,acc=0,frameDt=1/60,simErr=0;const H_STEP=1/60;
 function cleanRoom(v){return (v||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,12)}
 function cleanUrlNoRoom(){let u=new URL(location.href);u.searchParams.delete('room');u.searchParams.delete('v');return u.toString()}
@@ -2262,7 +2262,7 @@ if(mode==='menu'||(room&&!hasNetSnap)){
 }else{
 let seenRow=new Set(),real=[me,...remotes].filter(p=>(p===me?!dead:(p.hp??1)>0)).filter(p=>{let k=p===me?CLIENT_ID:p.id;return!k||(!seenRow.has(k)&&seenRow.add(k))}),rows=[...real.map(p=>({...p,tag:p===me?' (you)':' (player)'})),...bots.filter(p=>(p.hp??1)>0).map(p=>({...p,tag:' (bot)'}))].sort((a,b)=>(b.score||0)-(a.score||0));
 let esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let shown=rows.slice(0,10);let myIdx=rows.findIndex(p=>p.tag===' (you)');if(myIdx>=10)shown.push(rows[myIdx]);let html=shown.map(p=>`<div style="${p.team>=0?'border-left-color:'+TEAM_COLS[p.team]+';':''}${p.tag===' (you)'?'background:rgba(255,216,61,.28);outline:2px solid #ffd83d;font-weight:900':''}"><span class=pname title="${esc(p.name+(p.tag===' (bot)'?' (bot)':''))}">${esc(p.name+(p.tag===' (bot)'?' (bot)':''))}</span><b class=score>${Math.floor(p.score||0)}</b></div>`).join('');
+let shown=rows.slice(0,10);let myIdx=rows.findIndex(p=>p.tag===' (you)');if(myIdx>=10)shown.push(rows[myIdx]);let html=shown.map(p=>`<div style="${p.team>=0?'border-left-color:'+TEAM_COLS[p.team]+';':''}${p.tag===' (you)'?'background:rgba(255,216,61,.28);outline:2px solid #ffd83d;font-weight:900':''}"><span class=pname style="${p.team>=0?'color:'+TEAM_COLS[p.team]+';font-weight:800':''}" title="${esc(p.name+(p.tag===' (bot)'?' (bot)':''))}">${esc(p.name+(p.tag===' (bot)'?' (bot)':''))}</span><b class=score>${Math.floor(p.score||0)}</b></div>`).join('');
 if(html!==lastBoardHtml){lastBoardHtml=html;hudEls.boardRows.innerHTML=html}
 hudEls.roomTitle.textContent=rows.length+' Planet'+(rows.length===1?'':'s')}}
 hudCd-=frameDt;if(hudCd>0)return;hudCd=.25;try{
