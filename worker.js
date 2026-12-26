@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-short';
+const BUILD='2026-12-26-proto8-flash';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -138,7 +138,7 @@ function turretMuzzleOf(p,i,aim,advance){let n=Math.max(1,(p.slots||[]).length),
  let rad=ring-groundSinkOf(id,p)-28*sc;
  let bx=p.x+Math.cos(a)*rad,by=p.y+Math.sin(a)*rad,tip=(id===12?84:id===11?46:52)*sc,lat=0;
  if(id===11){p._barrelSide=Array.isArray(p._barrelSide)?p._barrelSide:[];lat=(p._barrelSide[i]?14:-14)*sc;if(advance)p._barrelSide[i]=p._barrelSide[i]?0:1}
- return{x:bx+Math.cos(aim)*tip-Math.sin(aim)*lat,y:by+Math.sin(aim)*tip+Math.cos(aim)*lat}}
+ return{x:bx+Math.cos(aim)*tip-Math.sin(aim)*lat,y:by+Math.sin(aim)*tip+Math.cos(aim)*lat,lat}}
 function turretAimAngleOf(p,i,tx,ty){let n=Math.max(1,(p.slots||[]).length),ring=radiusOf(p)*1.28,ss=Math.max(18,Math.min(30,6.283*ring/n-5)),sc=(ss/38)*(76/128);
  let a=slotAngleOf(p,i),rad=ring-groundSinkOf(p.slots[i],p)-28*sc,bx=p.x+Math.cos(a)*rad,by=p.y+Math.sin(a)*rad,aim=Math.atan2(ty-by,tx-bx);
  for(let k=0;k<4;k++){let m=turretMuzzleOf(p,i,aim,false);aim=Math.atan2(ty-m.y,tx-m.x)}return aim} // barrel mouth -> target point, parity client
@@ -491,7 +491,7 @@ export class Room{
    targetId:target&&target.id||null,targetName:target&&target.name||null});
   // EVERY shot queued for snapshot: latest b.shotAt-only overwrote shots
   // fired between 250ms snapshots -> enemy bullets invisible client-side.
-  this.recordShot({shotId,src,slot,ang,head:ang,x:mx,y:my,vx,vy,dmg,life,
+  this.recordShot({shotId,src,slot,ang,head:ang,x:mx,y:my,lat:mz?mz.lat||0:0,vx,vy,dmg,life,
    ownerName:owner.name,ownerId:null,ownerVx:owner.vx||0,ownerVy:owner.vy||0,
    targetName:target&&target.name||null,t:now||Date.now()});
   return shotId}
