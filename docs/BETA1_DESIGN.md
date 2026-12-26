@@ -222,6 +222,25 @@ endless living system; Conquest is the match.
 
 ## 4. Solar Conquest: two systems, two teams
 
+### 4.0 Joining: domination-style, no limits
+
+Owner direction 2026-12-26: Conquest is like **diep.io Domination**, not a
+locked team match. **You can join a Conquest game midway, free. Do not
+limit it.**
+
+- No lobby wait, no match-start gate, no player limit. Join anytime,
+  leave anytime; the war is already running when you arrive.
+- New joiners are assigned to the smaller team (bots backfill to 5v5
+  default, humans unlimited beyond that) and spawn in their team's
+  Earth band, or at an owned forward planet if the team holds one.
+- Capture state persists while players come and go. When a star is
+  captured, that system is conquered: victory announcement, scoreboard,
+  then the two systems reset for the next conquest cycle with players
+  staying in the room. No one is kicked to a menu.
+- This is the difference from Arena: Arena 3 teams endless with no end
+  goal; Conquest 2 teams domination with a conquer-the-star end goal,
+  but both are drop-in/drop-out with no player limit.
+
 ### 4.1 Layout
 
 ```text
