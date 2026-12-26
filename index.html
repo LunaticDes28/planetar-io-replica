@@ -106,7 +106,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=roomBar class=box><span class="roomCode out" id=roomCode>Menu</span><button id=roomCopy>Copy link</button><button id=menuBtn>Menu</button></div>
 <div id=sys class=out><small>Star system</small>Gamma Serpens</div>
 <button id=termBtn class=box style="position:absolute;right:12px;top:372px;z-index:8;padding:6px 10px;font-size:12px;pointer-events:auto;background:#7a2020;color:#fff">Terminate</button><button id=focusBtn class=box style="position:absolute;right:12px;top:340px;z-index:8;padding:6px 10px;font-size:12px;pointer-events:auto">Focus</button><div id=board class=box><h3 id=roomTitle class=out>9 Planets</h3><div id=boardRows></div></div>
-<div id=lobby><div class="sheet out"><svg width="210" height="150" viewBox="0 0 210 150" aria-hidden="true"><ellipse cx="105" cy="78" rx="98" ry="52" fill="none" stroke="#4a5260" stroke-width="4" stroke-dasharray="22 11"/><polygon points="18,28 34,20 42,34 30,44 16,40" fill="#a85f28" stroke="#7a441c" stroke-width="3"/><polygon points="176,112 192,104 200,118 188,128 174,124" fill="#a85f28" stroke="#7a441c" stroke-width="3"/><circle cx="105" cy="75" r="46" fill="#3cb54a"/><clipPath id="pc"><circle cx="105" cy="75" r="46"/></clipPath><g clip-path="url(#pc)" fill="#6fc3e7"><ellipse cx="82" cy="52" rx="24" ry="17"/><ellipse cx="128" cy="66" rx="20" ry="15"/><ellipse cx="94" cy="102" rx="22" ry="14"/><ellipse cx="132" cy="104" rx="13" ry="10"/></g><circle cx="105" cy="75" r="45" fill="none" stroke="#1e7a3a" stroke-width="5"/><path d="M68 48 A45 45 0 0 1 126 36" fill="none" stroke="#2f7fb8" stroke-width="5"/></svg><h1>planetar.io</h1><div id=haltOverlay></div><input id=name value="Commander 1" maxlength="24" placeholder="Name"><button id=playBtn>Play</button><div class=modeRow><button id=soloBtn>Singleplayer</button><button id=roomToggle>Room</button></div><div id=roomRow><input id=room placeholder="CODE" maxlength="12"><button id=createBtn>Create</button><button id=joinBtn>Join</button></div><div id=net>Play = public arena, everyone together</div></div></div>
+<div id=lobby><div class="sheet out"><svg width="210" height="150" viewBox="0 0 210 150" aria-hidden="true"><ellipse cx="105" cy="78" rx="98" ry="52" fill="none" stroke="#4a5260" stroke-width="4" stroke-dasharray="22 11"/><polygon points="18,28 34,20 42,34 30,44 16,40" fill="#a85f28" stroke="#7a441c" stroke-width="3"/><polygon points="176,112 192,104 200,118 188,128 174,124" fill="#a85f28" stroke="#7a441c" stroke-width="3"/><circle cx="105" cy="75" r="46" fill="#3cb54a"/><clipPath id="pc"><circle cx="105" cy="75" r="46"/></clipPath><g clip-path="url(#pc)" fill="#6fc3e7"><ellipse cx="82" cy="52" rx="24" ry="17"/><ellipse cx="128" cy="66" rx="20" ry="15"/><ellipse cx="94" cy="102" rx="22" ry="14"/><ellipse cx="132" cy="104" rx="13" ry="10"/></g><circle cx="105" cy="75" r="45" fill="none" stroke="#1e7a3a" stroke-width="5"/><path d="M68 48 A45 45 0 0 1 126 36" fill="none" stroke="#2f7fb8" stroke-width="5"/></svg><h1>planetar.io</h1><div id=haltOverlay></div><input id=name value="Commander 1" maxlength="24" placeholder="Name"><button id=playBtn>Play</button><div class=modeRow><button id=soloBtn>Singleplayer</button><button id=roomToggle>Room</button></div><div class=modeRow><button id=sandboxBtn>Sandbox</button><button id=helpBtn>How to play</button><button id=recordsBtn>Records</button></div><div id=roomRow><input id=room placeholder="CODE" maxlength="12"><button id=createBtn>Create</button><button id=joinBtn>Join</button></div><div id=net>Play = public arena, everyone together</div><div id=helpBox style="display:none;text-align:left;max-height:55vh;overflow:auto;font-size:14px;line-height:1.45"></div></div></div>
 <div id=panel class=box></div><div id=destroyBox class=out>Destroy</div><div id=slotTip class=out></div>
 <div id=emergency><div>EMERGENCY — sun fall</div></div>
 <div id=thr class="box out"><div>Adjust thrusters direction and power</div><div id=thrPad><div id=thrArrow></div></div><div id=thrInfo>Drag here · burns gas</div></div>
@@ -115,7 +115,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=termPop style="pointer-events:auto;display:none;position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);align-items:center;justify-content:center"><div class=sheet style="background:#1c222b;border-radius:14px;padding:22px 26px;text-align:center;color:#fff;max-width:340px"><h2 style="margin:0 0 8px">Terminate session?</h2><p style="opacity:.85">This planet is deleted fully. Refresh or rejoin starts a new session.</p><button id=termYes style="background:#a32727;color:#fff;padding:10px 18px;border-radius:9px;margin-right:8px">Terminate</button><button id=termNo style="padding:10px 18px;border-radius:9px">Cancel</button></div></div><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-beta1-connfix1';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-beta1-sandbox1';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=900,PLANET_R=50,BELT_R=8960,BELT_W=1200,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
@@ -1183,6 +1183,44 @@ function setRoom(code){
  .catch(()=>{if(gen===roomClaimGen)claimingIdentity=false})}
 function ensureBots(){if(!bots.length){bots=[];pickBotNames().forEach((nm,i)=>{let sp=pickSpawn([me,...bots],i+1,Math.random()*6.283);bots.push(newPlanet(nm,sp.angle,sp.radius,true))})}}
 function applyName(){let n=document.getElementById('name').value.trim()||'Commander 1';REQUESTED_NAME=n;me.name=n;try{sessionStorage.setItem('planetarTabName',n)}catch(e){}}
+
+const ACH=[["first_discovery","First Contact","Discover a planet"],["max_slots","Full Planet","Reach 15 slots"],["score10k","Rising Star","Reach 10,000 score"],["moon","Moon Keeper","Capture a moon"],["satellite","Eye in the Sky","Have a satellite captured by a planet"],["survive30","Endurance","Survive 30 minutes in one life"],["all_tech","Omniscient","Unlock all 19 researches"],["rich","Tycoon","Hold 5,000 minerals"]];
+function loadRecords(){try{return JSON.parse(localStorage.getItem('planetarRecords')||'{}')}catch(e){return{}}}
+function saveRecords(r){try{localStorage.setItem('planetarRecords',JSON.stringify(r))}catch(e){}}
+let records=Object.assign({games:0,deaths:0,bestScore:0,longestSec:0,ach:{}},loadRecords());
+function unlockAch(id){if(records.ach[id])return;records.ach[id]=Date.now();saveRecords(records);let a=ACH.find(x=>x[0]===id);if(a)msg('Achievement: '+a[1]+' — '+a[2])}
+function checkAchievements(){if(!me||mode==='menu')return;
+ if(discovered&&discovered.size>=1)unlockAch('first_discovery');
+ if(me.slots&&me.slots.length>=15)unlockAch('max_slots');
+ if((me.score||0)>=10000)unlockAch('score10k');
+ if(myMoon)unlockAch('moon');
+ if(satellites.some(q=>q.owner===me&&q.captured))unlockAch('satellite');
+ if((performance.now()-lifeStartAt)/1000>=1800)unlockAch('survive30');
+ if(me.tech&&me.tech.size>=19)unlockAch('all_tech');
+ if((me.min||0)>=5000)unlockAch('rich');
+ let sc=me.score||0;if(sc>records.bestScore){records.bestScore=Math.round(sc);saveRecords(records)}}
+setInterval(checkAchievements,2000);
+const HELP_TEXT=`<h3>How to play</h3>
+<p><b>Goal:</b> grow your planet, explore the star system, outscore everyone. Fuel drains in real time — refuel with a Collector near the sun or you die.</p>
+<p><b>Start:</b> Wind Turbine (+75 energy) + Extractor (minerals) + Research Lab. Research Mass Conversion, build Mass Converter to grow slots (5 to 15). Gas Condenser makes gas; gas powers thrusters and late research.</p>
+<p><b>Energy:</b> every building uses or makes energy per second. If use exceeds production, everything slows. Battery stores surplus. Solar Panel is weak far from sun, strong near it. Geothermal Plant: first +180, each next less (144/100/64...).</p>
+<p><b>Movement:</b> research Thrusters, build Thruster, hold Thrusters button and drag. Gravity bends your path — dashed line is your predicted orbit. Land slowly on discovered planets to extract special resources.</p>
+<p><b>Combat:</b> Kinetic/Machine/Laser turrets aim where you point. Rocket Launcher fires homing rockets. Defense Turret auto-intercepts rockets, fighter drones, satellites. Shield Generator blocks 25% damage while you have minerals.</p>
+<p><b>Satellites:</b> Launcher fires satellites that drift forever, give vision, and get captured by planets for permanent tracking. Click your satellite to self-destruct it.</p>
+<p><b>Drones:</b> Mining Drone Factory makes drones that mine asteroids and collect shards. Fighter Drone Factory makes combat drones. Magnet pulls resource shards to you. Electrolyser converts minerals into gas anywhere; Gas Condenser is faster inside the gas belt (gas number turns yellow there).</p>
+<p><b>Moon:</b> research Gravity Manipulation, build Gravity Tractor, stay near a Moon to capture it: +3 slots.</p>
+<p><b>Collector:</b> only works near the sun — fly sunward until fuel rises. Observatory extends vision. Each research unlocks a building; the effect exists only while the building is placed.</p>`;
+function showHelp(){let b=document.getElementById('helpBox');b.innerHTML=HELP_TEXT;b.style.display=b.style.display==='none'?'block':'none'}
+function showRecords(){let b=document.getElementById('helpBox');
+ let ach=ACH.map(a=>'<div>'+(records.ach[a[0]]?'★':'☆')+' <b>'+a[1]+'</b> — '+a[2]+'</div>').join('');
+ b.innerHTML='<h3>Play records</h3><p>Games: '+records.games+'<br>Deaths: '+records.deaths+'<br>Best score: '+records.bestScore+'<br>Longest survival: '+Math.floor(records.longestSec/60)+'m '+(records.longestSec%60)+'s</p><h3>Achievements '+Object.keys(records.ach).length+'/'+ACH.length+'</h3>'+ach;
+ b.style.display=b.style.display==='none'?'block':'none'}
+function sandboxSetup(){let names=['Vega','Kepler','Aurora','Quasar','Pulsar','Corona','Eclipse','Halley','Meteor','Drifter','Solstice','Aphelion'];
+ while(bots.length<20){let i=bots.length;let sp=pickSpawn([me,...bots],i+1,Math.random()*6.283);let nb=newPlanet(names[i%names.length]+' '+(Math.floor(i/names.length)+2),sp.angle,sp.radius,true);nb.team=i%3;bots.push(nb)}
+ for(let p of[me,...bots]){p.mass=271854;p.min=99999;p.gas=99999;p.hp=1250;p.tech=new Set(TECH.map(t=>t[0]));syncSlots(p);p.maxhp=1250}
+ me.slots=[9,21,3,4,6,18,17,19,20,31,28,22,29,30,15];fuelEndAt=performance.now()+60*60*1000;
+ discovered=new Set(['Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune'])}
+
 function startMode(m,code){
  let ho=document.getElementById('haltOverlay');if(ho)ho.style.display='none';
  let typedName=document.getElementById('name').value.trim()||'Commander 1';
@@ -1190,14 +1228,18 @@ function startMode(m,code){
  REQUESTED_NAME=typedName;
  if(room)terminateConnection(true); // switching mode ends the old connection now
  claimingIdentity=false;netHalted=false;
- mode=m;dead=null;lifeStartAt=performance.now();document.getElementById('lobby').style.display='none';let _ds=document.getElementById('death');if(_ds)_ds.style.display='none';
- if(m==='solo'){
+ mode=m;records.games++;saveRecords(records);dead=null;lifeStartAt=performance.now();document.getElementById('lobby').style.display='none';let _ds=document.getElementById('death');if(_ds)_ds.style.display='none';
+ if(m==='sandbox'){roomClaimGen++;room='';resetWorldForMode(typedName,'local');sandboxSetup();needJoin=false;showRoom();msg('Sandbox — full level, 20 bots, everything unlocked')}
+ else if(m==='solo'){
   roomClaimGen++;room='';
   resetWorldForMode(typedName,'local');if(respawnProg.pendingMass||respawnProg.pendingTech.length){me.mass=respawnRetainedMass(respawnProg.pendingPreMass||0,respawnProg.pendingDeathSlots||5);syncSlots(me);me.tech=new Set(respawnFixedTech(respawnProg.pendingDeathSlots||5));respawnProg.pendingMass=0;respawnProg.pendingTech=[];respawnProg.pendingPreMass=0;respawnProg.pendingDeathSlots=5;saveRespawnProg()}needJoin=false;showRoom();msg('Singleplayer')}
  else if(m==='arena')setRoom('ARENA');
  else setRoom(code||'')}
 document.getElementById('playBtn').onclick=()=>startMode('arena');
 document.getElementById('soloBtn').onclick=()=>startMode('solo');
+document.getElementById('helpBtn').onclick=showHelp;
+document.getElementById('recordsBtn').onclick=showRecords;
+document.getElementById('sandboxBtn').onclick=()=>{let pw=prompt('Sandbox password');if(pw==='moonbase')startMode('sandbox');else document.getElementById('net').textContent='Wrong sandbox password'};
 document.getElementById('roomToggle').onclick=()=>{let r=document.getElementById('roomRow');r.style.display=r.style.display==='flex'?'none':'flex'};
 document.getElementById('createBtn').onclick=()=>startMode('room','');
 document.getElementById('joinBtn').onclick=()=>{let c=cleanRoom(document.getElementById('room').value);if(c)startMode('room',c);else document.getElementById('net').textContent='Enter a room code, or Create'};
@@ -1774,7 +1816,7 @@ else if(!dead&&d>FAR_R){let fd=farDps(d);me.hp=Math.max(0,me.hp-dt*fd);if(fd>0&&
 maybeDie(now); // hp<=0 from sun/far/fuel this step
 } // end alive-me phys
 if(dead&&!dead.shown&&now>=dead.showAt){dead.shown=true;
- document.getElementById('deathTitle').textContent=dead.sun?'Consumed by the sun':'Planet destroyed';
+ records.deaths++;records.longestSec=Math.max(records.longestSec,Math.round((performance.now()-lifeStartAt)/1000));saveRecords(records);document.getElementById('deathTitle').textContent=dead.sun?'Consumed by the sun':'Planet destroyed';
  document.getElementById('deathCause').textContent='';
  let mm=Math.floor(dead.survived/60),ss2=Math.floor(dead.survived%60);
  document.getElementById('deathStats').textContent='Score '+dead.score+' · survived '+mm+':'+String(ss2).padStart(2,'0');renderDeathTech();

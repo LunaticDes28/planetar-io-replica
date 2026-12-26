@@ -361,3 +361,10 @@ working log; the milestone sections above are the readable history.
 | `5f1b7cb` | 2026-12-26 14:30 HKT | proto8 production costs drones laser gas shield parity |
 | `25bf849` | 2026-12-26 14:36 HKT | proto8 rocket gas lower spike shield hysteresis |
 | `061b783` | 2026-12-26 14:39 HKT | proto8 fuel capacity 30 to 60 minutes by slots |
+
+## 2026-12-26 beta1-sandbox1
+- Sandbox mode (password-gated, local): 20 bots, player+bots max mass/15 slots, all 19 researches unlocked, 99,999 minerals/gas, all planets discovered.
+- Achievements (8) + play records (games/deaths/best score/longest survival) in localStorage; Records button in lobby.
+- How to play help panel in lobby explaining buildings/research/mechanics.
+- Satellite launch: emerges from launcher gate, close spin-orbit, leaves on tangent at non-overlapping angle; satellites persist server-side across refresh.
+- Fix: star-hash inline comment swallowed trajCache/boardCd/effects/addBurst (Connecting bug); syntax check now mandatory per deploy.

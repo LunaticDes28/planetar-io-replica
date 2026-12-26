@@ -123,3 +123,8 @@ firing power were found, vanilla weapon damage was not isolated.
 
 See [`CHANGELOG.md`](CHANGELOG.md) for version history and
 [`docs/BETA1_DESIGN.md`](docs/BETA1_DESIGN.md) for the Beta 1 plan.
+
+## Modes
+- Play: public arena. Singleplayer: local bots. Room: private code.
+- Sandbox: password-gated local mode, 20 bots, full level, everything unlocked.
+- How to play / Records buttons in lobby: building explanations, achievements, play records.
