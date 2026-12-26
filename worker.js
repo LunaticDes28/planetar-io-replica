@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-geo20';
+const BUILD='2026-12-26-proto8-shield20';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -73,7 +73,7 @@ function extrapolated(v,now){
   -((countId(v.slots,5)||countId(v.slots,6))?ea*.05*eff:0));
  out.hp=hp;
  if(!dead&&(countId(v.slots,5)||countId(v.slots,6))&&out.gas>0){
-  out.hp=Math.min(1000+25*Math.max(0,Math.min(15,(out.slots||[]).length)-5),out.hp+ea*((out.slots||[]).includes(6)?18:12)*eff); // converter heal, never resurrects dead
+  out.hp=Math.min(1000+25*Math.max(0,Math.min(15,(out.slots||[]).length)-5),out.hp+ea*((out.slots||[]).includes(6)?22:15)*eff); // converter heal, never resurrects dead
   out.mass=Math.min(140625,(v.mass||15626)+ea*eff*(countId(v.slots,5)*320+countId(v.slots,6)*416));
   let target=slotLevel(out.mass).slots;
   out.slots=[...(v.slots||[])];
@@ -519,7 +519,7 @@ export class Room{
      let mom=hitMomentumDv(c,q.vx-q.ownerVx,q.vy-q.ownerVy,dmg,q.cap);
      if(c.id){let ev={id:'bot'+now+'-'+q.shotId+'-'+c.id,shotId:q.shotId,type:'damage',target:c.id,dmg,src:q.src,hx:best.hx,hy:best.hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+q.ownerName,t:now};
       this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-     else{let sd=(c.tech||[]).includes(12)?dmg*.5:dmg;c.hp=Math.max(0,c.hp-sd);queueKick(c,mom.dvx,mom.dvy)}}
+     else{let sd=(c.tech||[]).includes(12)?dmg*.8:dmg;c.hp=Math.max(0,c.hp-sd);queueKick(c,mom.dvx,mom.dvy)}}
     return false}
    return q.life>0&&Math.hypot(q.x,q.y)>SUN_R})}
  advanceBots(now){
@@ -547,7 +547,7 @@ export class Room{
    let belt=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;
    b.gas+=countId(b.slots,4)*(belt?2.1:1.05)*eff*h;
    if((countId(b.slots,5)||countId(b.slots,6))&&b.gas>0){
-    b.gas=Math.max(0,b.gas-h*.05*eff);if(b.hp>0)b.hp=Math.min(1000+25*Math.max(0,Math.min(15,(b.slots||[]).length)-5),b.hp+h*(countId(b.slots,6)?18:12)*eff); // heal never resurrects hp<=0
+    b.gas=Math.max(0,b.gas-h*.05*eff);if(b.hp>0)b.hp=Math.min(1000+25*Math.max(0,Math.min(15,(b.slots||[]).length)-5),b.hp+h*(countId(b.slots,6)?22:15)*eff); // heal never resurrects hp<=0
     b.mass=Math.min(140625,(b.mass||15626)+h*eff*(countId(b.slots,5)*320+countId(b.slots,6)*416));
     let target=slotLevel(b.mass).slots;
     while(b.slots.length<target)b.slots.push(0)}
@@ -600,7 +600,7 @@ export class Room{
       targetName:cand.name,hx,hy,t:now});
      let mom=hitMomentumDv(cand,dx,dy,dmg,1.3);
      if(cand.id){let ev={id:'bot'+now+'-'+b.shotId,shotId:b.shotId,type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-     else{let sd=(cand.tech||[]).includes(12)?dmg*.5:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
+     else{let sd=(cand.tech||[]).includes(12)?dmg*.8:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
     if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){let _n=countId(b.slots,12),_hit=false;for(let _k=0;_k<_n;_k++)_hit=botHit(5,'laser',.95,[12],.5)||_hit;if(_hit)b.laserCd=.1/Math.max(eff,.05);else{b.laserCd=.3}} // laser slot arc only, kinetic arc does not authorize
     if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(!rocketSpikeReady(b))b.rocketCd=.4;else if(botHit(100,'rocket',.7,[20],2.2)){b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=4}else{b.rocketCd=.4}} // spike consumed only on actual launch, not arc-blocked
     if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.8;botHit(10,'satellite',.8,null,0)}
@@ -720,7 +720,7 @@ export class Room{
    let dvx=clamp(ev.dvx,-2.6,2.6,0),dvy=clamp(ev.dvy,-2.6,2.6,0);
    let dvl=Math.hypot(dvx,dvy);if(dvl>2.6){dvx*=2.6/dvl;dvy*=2.6/dvl} // momentum cap, no catapult via forged event
    this.eventKeys.add(key);this.stats.evOk++;
-   if(targetBot){let sd=(targetBot.tech||[]).includes(12)?dmg*.5:dmg;
+   if(targetBot){let sd=(targetBot.tech||[]).includes(12)?dmg*.8:dmg;
     targetBot.hp=Math.max(0,targetBot.hp-sd);queueKick(targetBot,dvx,dvy);targetBot.flashAt=now;
    }else{let out={id:evId,type:'damage',target:targetId,dmg,src,hx,hy,dvx,dvy,from:attacker.id,t:now,shotId:ev.shotId?String(ev.shotId).slice(0,80):null};
     this.events.push(out);accepted.push(out)}
