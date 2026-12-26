@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-thinlaser';
+const BUILD='2026-12-26-proto8-costs';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -67,7 +67,7 @@ function extrapolated(v,now){
   {let fd=farDps(Math.hypot(x,y));if(fd>0){hp=Math.max(0,hp-fd*h);if(hp<=0){dead=true;break}}}}
  let out={...pub,x,y,vx,vy,age};
  let eff=energyEffOf(v.slots,v.x,v.y,v.hp),ea=dead?aliveAge:age; // economy only while alive
- out.min=(v.min||0)+(1+(countId(v.slots,2)*2.8+countId(v.slots,3)*7.5)*eff)*ea;
+ out.min=Math.max(0,(v.min||0)+(1+(countId(v.slots,2)*2.8+countId(v.slots,3)*7.5)*eff)*ea-((v.tech||[]).includes(12)?4*ea:0)); // shield upkeep 4 minerals/s parity
  let belt=Math.abs(Math.hypot(x,y)-BELT_R)<BELT_W/2;
  out.gas=Math.max(0,(v.gas||0)+countId(v.slots,4)*(belt?2.1:1.05)*eff*ea
   -((countId(v.slots,5)||countId(v.slots,6))?ea*.05*eff:0));
@@ -288,7 +288,7 @@ function freshBots(){let names=pickBotDefs().map(d=>d[0]),placed=[];
 const EVENT_RULES={
  bullet:{cap:15,slots:[10,11],range:820},mg:{cap:15,slots:[11],range:820},
  laser:{cap:20,slots:[12],range:870},rocket:{cap:120,slots:[20],range:1800},
- sat:{cap:40,slots:[19],range:1600},collision:{cap:120,slots:null,range:320}}; // collision range = sum of planet radii + margin, computed per pair
+ sat:{cap:40,slots:[19],range:1600},drone:{cap:8,slots:null,range:1600},collision:{cap:120,slots:null,range:320}}; // collision range = sum of planet radii + margin, computed per pair
 function normalizeSrc(src){
  src=String(src||'').toLowerCase();
  if(src.includes('collision'))return'collision';
@@ -507,7 +507,7 @@ export class Room{
    let best=null,bestP=null;
    for(let cand of[...humans,...this.bots]){if(!cand||cand.hp<=0)continue;
     if(cand.name===q.ownerName&&q.age<.18)continue;
-    let R=radiusOf(cand)+(((cand.tech||[]).includes(12))?6:0);
+    let R=radiusOf(cand)+(((cand.tech||[]).includes(12)&&cand.min>0)?6:0);
     let cx0=Number.isFinite(cand.px)?cand.px:cand.x,cy0=Number.isFinite(cand.py)?cand.py:cand.y;
     let t=segCircleT(q.px-cx0,q.py-cy0,q.x-cand.x,q.y-cand.y,R+4);
     if(t!==null&&(!best||t<best.t)){let cx=cx0+(cand.x-cx0)*t,cy=cy0+(cand.y-cy0)*t;
@@ -519,7 +519,7 @@ export class Room{
      let mom=hitMomentumDv(c,q.vx-q.ownerVx,q.vy-q.ownerVy,dmg,q.cap);
      if(c.id){let ev={id:'bot'+now+'-'+q.shotId+'-'+c.id,shotId:q.shotId,type:'damage',target:c.id,dmg,src:q.src,hx:best.hx,hy:best.hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+q.ownerName,t:now};
       this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-     else{let sd=(c.tech||[]).includes(12)?dmg*.75:dmg;c.hp=Math.max(0,c.hp-sd);queueKick(c,mom.dvx,mom.dvy)}}
+     else{let sd=(c.tech||[]).includes(12)&&c.min>0?dmg*.75:dmg;c.hp=Math.max(0,c.hp-sd);queueKick(c,mom.dvx,mom.dvy)}}
     return false}
    return q.life>0&&Math.hypot(q.x,q.y)>SUN_R})}
  advanceBots(now){
@@ -542,7 +542,12 @@ export class Room{
    else if(b.batteryCharge>0){let covered=Math.min(useE-capE,b.batteryCharge/Math.max(h,.001));b.batteryCharge-=covered*h;eff=(capE+covered)/useE}
    else eff=useE>0?capE/useE:1; // battery charge parity client: surplus stores, deficit drains, rocket spike draws
    b.rot=(b.rot||0)+h*.122;
-   b.min+=(1+(countId(b.slots,2)*2.8+countId(b.slots,3)*7.5)*eff)*h;
+   b.min+=(1+(countId(b.slots,2)*2.8+countId(b.slots,3)*7.5)*eff)*h;if(b.tech.includes(12))b.min=Math.max(0,b.min-4*h); // shield upkeep parity player
+   // Abstract production parity: satellite 40m+10g/90s cap3/launcher; mining drone 30m/90s cap3 +0.8m/s; fighter drone 45m/90s cap3.
+   b.satLife=(b.satLife||[]).map(x=>x-h).filter(x=>x>0);b.mineDrones=(b.mineDrones||[]).map(x=>x-h).filter(x=>x>0);b.fightDrones=(b.fightDrones||[]).map(x=>x-h).filter(x=>x>0);
+   b.satProdT=Math.min(2,(b.satProdT||0)+h*eff);if(countId(b.slots,19)&&b.tech.includes(9)&&b.satProdT>=2&&b.satLife.length<countId(b.slots,19)*3&&b.min>=40&&b.gas>=10){b.satProdT=0;b.min-=40;b.gas-=10;b.satLife.push(90)}
+   b.mineDroneT=Math.min(2,(b.mineDroneT||0)+h*eff);if(b.tech.includes(13)&&b.mineDroneT>=2&&b.mineDrones.length<3&&b.min>=30){b.mineDroneT=0;b.min-=30;b.mineDrones.push(90)}b.min+=b.mineDrones.length*.8*h;
+   b.fightDroneT=Math.min(2,(b.fightDroneT||0)+h*eff);if(b.tech.includes(14)&&b.fightDroneT>=2&&b.fightDrones.length<3&&b.min>=45){b.fightDroneT=0;b.min-=45;b.fightDrones.push(90)}
    botEconomyTick(b,h,eff);
    let belt=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;
    b.gas+=countId(b.slots,4)*(belt?2.1:1.05)*eff*h;
@@ -592,7 +597,7 @@ export class Room{
      let tr=radiusOf(cand),hx=cand.x-Math.cos(ang)*tr,hy=cand.y-Math.sin(ang)*tr;
      b.shotAt=now;b.shotTx=hx;b.shotTy=hy;b.shotAng=ang;b.shotSlot=slot;b.shotKind=src;b.shotTarget=cand.name;b.shotDmg=dmg;
      if(src==='rocket'){b.shotId=this.spawnProjectile(b,slot,ang,60,dmg,'rocket',12,2.6,cand,now);return true}
-     if(src==='satellite'){b.shotId=this.spawnProjectile(b,slot,ang,320,dmg,'satellite',1.6,1.3,cand,now);return true}
+     if(src==='satellite'||src==='drone'){b.shotId=this.spawnProjectile(b,slot,ang,320,dmg,src,1.6,1.3,cand,now);return true}
      b.shotId='s'+(++this.shotSeq);
      this.recordShot({shotId:b.shotId,src,slot,ang,head:ang,
       x:turretMuzzleOf(b,slot,ang).x,y:turretMuzzleOf(b,slot,ang).y, // laser origin = actual turret lens, not centre line
@@ -600,10 +605,11 @@ export class Room{
       targetName:cand.name,hx,hy,t:now});
      let mom=hitMomentumDv(cand,dx,dy,dmg,1.3);
      if(cand.id){let ev={id:'bot'+now+'-'+b.shotId,shotId:b.shotId,type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-     else{let sd=(cand.tech||[]).includes(12)?dmg*.75:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
-    if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){let _n=countId(b.slots,12),_hit=false;for(let _k=0;_k<_n;_k++)_hit=botHit(5,'laser',.95,[12],.5)||_hit;if(_hit)b.laserCd=.1/Math.max(eff,.05);else{b.laserCd=.3}} // laser slot arc only, kinetic arc does not authorize
-    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(!rocketSpikeReady(b))b.rocketCd=.4;else if(botHit(100,'rocket',.7,[20],2.2)){b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=4}else{b.rocketCd=.4}} // spike consumed only on actual launch, not arc-blocked
-    if(countId(b.slots,19)&&b.tech.includes(9)&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.8;botHit(10,'satellite',.8,null,0)}
+     else{let sd=(cand.tech||[]).includes(12)&&cand.min>0?dmg*.75:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
+    if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){let _n=countId(b.slots,12),_hit=false;for(let _k=0;_k<_n;_k++){if(b.gas<.1)break;if(botHit(5,'laser',.95,[12],.5)){b.gas-=.1;_hit=true}}if(_hit)b.laserCd=.1/Math.max(eff,.05);else{b.laserCd=.3}} // laser gas 1/s per laser // laser slot arc only, kinetic arc does not authorize
+    if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(b.min<30||!rocketSpikeReady(b))b.rocketCd=.4;else if(botHit(100,'rocket',.7,[20],2.2)){b.min-=30;b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=4}else{b.rocketCd=.4}} // rocket 30 minerals + spike // spike consumed only on actual launch, not arc-blocked
+    if(countId(b.slots,19)&&b.tech.includes(9)&&(b.satLife||[]).length&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.8;botHit(10,'satellite',.8,null,0)}
+    b.droneCd=(b.droneCd||0)-h;if(b.tech.includes(14)&&(b.fightDrones||[]).length&&b.droneCd<=0&&dd<700&&eff>.3){b.droneCd=.8;botHit(8,'drone',.8,null,0)}
     let battleWant=null;
     let botR=Math.hypot(b.x,b.y),tgtR=Math.hypot(cand.x,cand.y);
     if(b.stance==='flee')battleWant=[-ux,-uy];
@@ -667,11 +673,11 @@ export class Room{
   // damage event arrived, enemy human bullets were never rendered.
   let list=Array.isArray(p.shots)?p.shots.slice(0,40):[];
   const W={bullet:{slots:[10,11],dmg:15,life:2.2},laser:{slots:[12],dmg:5,life:0},
-   rocket:{slots:[20],dmg:100,life:12},satellite:{slots:[19],dmg:10,life:1.6}};
+   rocket:{slots:[20],dmg:100,life:12},satellite:{slots:[19],dmg:10,life:1.6},drone:{slots:[],tech:14,dmg:8,life:1.6}};
   for(let sh of list){
    if(!sh||!W[sh.src]||!sh.uid)continue;
    let rule=W[sh.src];
-   if(!rule.slots.some(id=>attacker.slots.includes(id)))continue;
+   if(rule.tech?!attacker.tech.includes(rule.tech):!rule.slots.some(id=>attacker.slots.includes(id)))continue;
    let shotId=attacker.id+':'+String(sh.uid).slice(0,48);
    if((this.shotEvents||[]).some(q=>q.shotId===shotId))continue;
    if(!this.bucket('shots:'+attacker.id,now,40,1))continue;
@@ -703,6 +709,7 @@ export class Room{
    let targetBot=targetId.startsWith('bot:')?this.bots.find(b=>b.name===targetId.slice(4)):null;
    let target=targetBot||this.players.get(targetId);
    if(!target||(!targetBot&&!activeSet.has(target))){drop('target_inactive');continue}
+   if(src==='drone'&&!attacker.tech.includes(14)){drop('no_weapon');continue}
    if(rule.slots&&!rule.slots.some(id=>attacker.slots.includes(id))){drop('no_weapon');continue}
    let dmg=clamp(ev.dmg,0,rule.cap,0);
    if(dmg<=0){drop('dmg');continue}
@@ -720,7 +727,7 @@ export class Room{
    let dvx=clamp(ev.dvx,-2.6,2.6,0),dvy=clamp(ev.dvy,-2.6,2.6,0);
    let dvl=Math.hypot(dvx,dvy);if(dvl>2.6){dvx*=2.6/dvl;dvy*=2.6/dvl} // momentum cap, no catapult via forged event
    this.eventKeys.add(key);this.stats.evOk++;
-   if(targetBot){let sd=(targetBot.tech||[]).includes(12)?dmg*.75:dmg;
+   if(targetBot){let sd=(targetBot.tech||[]).includes(12)&&targetBot.min>0?dmg*.75:dmg;
     targetBot.hp=Math.max(0,targetBot.hp-sd);queueKick(targetBot,dvx,dvy);targetBot.flashAt=now;
    }else{let out={id:evId,type:'damage',target:targetId,dmg,src,hx,hy,dvx,dvy,from:attacker.id,t:now,shotId:ev.shotId?String(ev.shotId).slice(0,80):null};
     this.events.push(out);accepted.push(out)}
