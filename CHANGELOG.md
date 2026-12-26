@@ -35,6 +35,12 @@ clients older than `minProto` are told to reload.
   shimmer, pale shiny bright yellow palette (#fff8c9/#fff3a6/#ffe45e/
   #f5c518, no cyan in generator/dome/ripple), impact ripple rings expand
   from hit point. Buildings protrude above dome.
+- Moon gravity: roaming + owned moons join planetGrav, same
+  mu=density*r^3*0.0125 formula, density 1.1 (rocky, Venus-like), mu 1518,
+  surface g 0.66, escape 7.9, influence 336. Owned moon at max size orbits
+  380 away, outside its own influence on the owner; at spawn size pull on
+  owner ~0.02, negligible. Worker parity for roaming moons; owned-moon
+  gravity client-side only.
 - Verified: node --check client+worker, comment-swallow grep, headless
   drone release sim (8 angles x mining/fighter, min distance 257/293 vs
   collision radius 214 over 10s). In-play feel unverified.

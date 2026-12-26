@@ -7,8 +7,12 @@ const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x acc
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-575)/170)}
 const SOLAR_BODIES=[{name:'Mercury',orbit:2800,r:260,density:1.4,phase:.7},{name:'Venus',orbit:4000,r:340,density:1.1,phase:2.4},{name:'Mars',orbit:9000,r:300,density:.9,phase:4.1},{name:'Jupiter',orbit:15000,r:900,density:.35,phase:1.2},{name:'Saturn',orbit:22000,r:800,density:.3,phase:5.3},{name:'Uranus',orbit:30000,r:620,density:.45,phase:3.0},{name:'Neptune',orbit:40000,r:600,density:.5,phase:.2}];
 function bodyPosOf(b,t){let period=240*Math.pow(b.orbit/850,1.5);let a=b.phase+6.283185307*(t/period);return{x:Math.cos(a)*b.orbit,y:Math.sin(a)*b.orbit}}
+const MOONS_OF=Array.from({length:6},(_,i)=>({orbit:6000+i*4800,r:48,density:1.1,phase:i*1.07,period:240*Math.pow((6000+i*4800)/850,1.5)}));
 function planetGravOf(x,y,t){let gx=0,gy=0;for(let b of SOLAR_BODIES){let bp=bodyPosOf(b,t),dx=bp.x-x,dy=bp.y-y,dd=Math.hypot(dx,dy)||1,influence=b.r*7; // parity client planetGrav: mu=density*r^3*0.0125 tapered, influence r*7
- if(dd<influence){let mu=b.density*Math.pow(b.r,3)*.0125;let g=mu/(Math.max(dd,b.r)*Math.max(dd,b.r))*(1-dd/influence*.35);gx+=dx/dd*g;gy+=dy/dd*g}}return[gx,gy]}
+ if(dd<influence){let mu=b.density*Math.pow(b.r,3)*.0125;let g=mu/(Math.max(dd,b.r)*Math.max(dd,b.r))*(1-dd/influence*.35);gx+=dx/dd*g;gy+=dy/dd*g}}
+ for(let m of MOONS_OF){let a=m.phase+6.283185307*(t/m.period),dx=Math.cos(a)*m.orbit-x,dy=Math.sin(a)*m.orbit-y,dd=Math.hypot(dx,dy)||1,influence=m.r*7; // roaming moon gravity parity; owned moons client-side only
+  if(dd<influence){let mu=m.density*Math.pow(m.r,3)*.0125;let g=mu/(Math.max(dd,m.r)*Math.max(dd,m.r))*(1-dd/influence*.35);gx+=dx/dd*g;gy+=dy/dd*g}}
+ return[gx,gy]}
 function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}
 function thrustAccel(x,y,count,mass){let r=Math.max(SUN_R+50,Math.hypot(x,y));
  let R=radiusOf({mass:mass||0}),inertia=Math.pow(Math.max(.6,R*R/2500),-.25);

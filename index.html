@@ -130,14 +130,14 @@ const SOLAR_BODIES=[
 {name:'Uranus',disc:6500,orbit:30000,r:620,density:.45,col:'#8fd8d8',res:'Exotic Ice',phase:3.0},
 {name:'Neptune',disc:10000,orbit:40000,r:600,density:.5,col:'#4d7dff',res:'Deep Exotic',phase:.2}];
 let simTime=0;let discovered=new Set(),specialRes={},discScore=0,battleScore=0,scanProg=0,landedOn=null,landedT=0,myMoon=null,takeoffBody=null,takeoffT=0;
-const MOONS=Array.from({length:6},(_,i)=>({id:i,name:'Moon '+(i+1),orbit:6000+i*4800,r:48,phase:i*1.07,owner:null,cap:0}));
+const MOONS=Array.from({length:6},(_,i)=>({id:i,name:'Moon '+(i+1),orbit:6000+i*4800,r:48,density:1.1,phase:i*1.07,owner:null,cap:0,period:240*Math.pow((6000+i*4800)/850,1.5)})); // rocky density 1.1 like Venus: mu=1518, surface g .66, escape 7.9, influence 336
 const MOON_OMEGA=.5,MOON_R=48,MOON_SLOT_RING=62; // owned moon orbits clear of the ground: radius+180 (380 at max size, was fixed 190 inside a 200-radius planet)
 function moonOrbitR(p){return planetRadius(p)+180}
 function moonAngOf(p){if(p===me&&myMoon)return simTime*MOON_OMEGA+myMoon.phase;if(Number.isFinite(p&&p.moonAng))return p.moonAng+(performance.now()-(p._moonAngAt||performance.now()))/1000*MOON_OMEGA;return simTime*MOON_OMEGA+((p&&p.moonPhase)||0)} // remotes: synced moonAng extrapolated, simTime is per-client
 function ownedMoonPos(p,render){let a=moonAngOf(p),or=moonOrbitR(p),cx=render?(p.rx??p.x):p.x,cy=render?(p.ry??p.y):p.y;return{x:cx+Math.cos(a)*or,y:cy+Math.sin(a)*or,vx:(p.vx||0)-Math.sin(a)*or*MOON_OMEGA,vy:(p.vy||0)+Math.cos(a)*or*MOON_OMEGA,angle:a,orbitR:or}}
 function moonPos(m,t){if(m.owner){let a=t*MOON_OMEGA+m.phase,or=moonOrbitR(m.owner);return{x:m.owner.x+Math.cos(a)*or,y:m.owner.y+Math.sin(a)*or,vx:m.owner.vx-Math.sin(a)*or*MOON_OMEGA,vy:m.owner.vy+Math.cos(a)*or*MOON_OMEGA,angle:a,orbitR:or}}
  if(m.capState)return{x:m.capState.x,y:m.capState.y,vx:m.capState.vx,vy:m.capState.vy,angle:m.capState.ang,orbitR:m.capState.rad}; // tangent capture spin-orbit state, rendering/collision/field share it
- let period=240*Math.pow(m.orbit/850,1.5);let a=m.phase+6.283185307*(t/period);let ro={x:Math.cos(a)*m.orbit,y:Math.sin(a)*m.orbit,vx:-Math.sin(a)*6.283185307*m.orbit/period,vy:Math.cos(a)*6.283185307*m.orbit/period};
+ let period=m.period||240*Math.pow(m.orbit/850,1.5);let a=m.phase+6.283185307*(t/period);let ro={x:Math.cos(a)*m.orbit,y:Math.sin(a)*m.orbit,vx:-Math.sin(a)*6.283185307*m.orbit/period,vy:Math.cos(a)*6.283185307*m.orbit/period};
  if(m.release){let k=Math.min(1,Math.max(0,(t-m.release.t0)/2)),e=k*k*(3-2*k); // release: blend back to roaming orbit over 2s, no teleport pop
   let rx=m.release.x+m.release.vx*(t-m.release.t0),ry=m.release.y+m.release.vy*(t-m.release.t0);
   if(k>=1)m.release=null;else return{x:rx+(ro.x-rx)*e,y:ry+(ro.y-ry)*e,vx:ro.vx,vy:ro.vy}}
@@ -769,8 +769,13 @@ function vision(p){return 1000+Math.max(countsAt(p,15,false)?600:0,countsAt(p,15
 function seenByMe(x,y,pad=0){if(Math.hypot(x-me.x,y-me.y)<=vision(me)+pad)return true;return satellites.some(q=>q.owner===me&&Math.hypot(x-q.x,y-q.y)<=1100+pad)} // decompile: Optics research unlocks Observatory only, no direct FOV; Observatory vision non-stacking, total 1190 preserved
 let _msgTimer=0;const msgEl=document.getElementById('msg');
 function msg(t){if(msgEl.textContent===t)return;msgEl.textContent=t;clearTimeout(_msgTimer);_msgTimer=setTimeout(()=>msgEl.textContent='',2500)}
+let _moonGravCache={t:null,pos:[]};
 function planetGrav(x,y,t=simTime){let gx=0,gy=0;for(let b of SOLAR_BODIES){let bp=bodyPos(b,t),dx=bp.x-x,dy=bp.y-y,dd=Math.hypot(dx,dy)||1,influence=b.r*7; // unified planet gravity: mu=density*r^3*0.0125, inverse-square, taper (1-0.35*d/influence), influence r*7
-  if(dd<influence){let mu=b.density*Math.pow(b.r,3)*.0125;let g=mu/(Math.max(dd,b.r)*Math.max(dd,b.r))*(1-dd/influence*.35);gx+=dx/dd*g;gy+=dy/dd*g}}return[gx,gy]}
+  if(dd<influence){let mu=b.density*Math.pow(b.r,3)*.0125;let g=mu/(Math.max(dd,b.r)*Math.max(dd,b.r))*(1-dd/influence*.35);gx+=dx/dd*g;gy+=dy/dd*g}}
+ if(_moonGravCache.t!==t)_moonGravCache={t,pos:MOONS.map(m=>moonPos(m,t))}; // universal physics: moons gravitate too, same formula, positions cached per step
+ for(let i=0;i<MOONS.length;i++){let m=MOONS[i],mp=_moonGravCache.pos[i],dx=mp.x-x,dy=mp.y-y,dd=Math.hypot(dx,dy)||1,influence=m.r*7;
+  if(dd<influence){let mu=m.density*Math.pow(m.r,3)*.0125;let g=mu/(Math.max(dd,m.r)*Math.max(dd,m.r))*(1-dd/influence*.35);gx+=dx/dd*g;gy+=dy/dd*g}}
+ return[gx,gy]}
 function accel(x,y,ax=0,ay=0,inertia=1,t=simTime){let d=Math.hypot(x,y)||1,k=-gravG(d)/(d*inertia);let[pgx,pgy]=planetGrav(x,y,t);
  return[k*x+ax+pgx/inertia,k*y+ay+pgy/inertia]} // sun+planet gravity/inertia, thruster (ax,ay) full: favors escape; every verlet entity shares this
 function verlet(o,h,ax=0,ay=0,inertia=1){o.px=o.x;o.py=o.y;
