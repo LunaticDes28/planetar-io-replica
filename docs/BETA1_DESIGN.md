@@ -10,12 +10,15 @@ play types** (owner direction 2026-12-26):
 
 |  | Singleplayer | Multiplayer (public) | Room code (private) |
 |---|---|---|---|
-| **Arena** | Solo + 8 local bots, 8-planet system | Public Arena room, server bots fill | Private Arena room by code |
+| **Arena** | Solo 3-team with bots, 8-planet system | Public Arena, 3 teams, server bots fill 3v3v3 default, no player limit | **Room Arena is FFA only** (owner direction 2026-12-26) |
 | **Solar Conquest** | Solo + team bots both sides, 8-planet systems | Public Conquest queue/room, bots fill teams | Private Conquest room by code, teams by join order/host |
 
-Mode (Arena/Conquest) and play type (single/multi/room) are independent
-choices on the menu. Room codes carry the mode; joining a code joins that
-mode. Singleplayer Conquest must be fully playable with bots on both teams.
+Mode (Arena/Conquest) and play type (single/multi/room) are menu choices,
+with one exception: **room-code Arena can only be FFA** — private Arena
+rooms are free-for-all, no teams. Public Arena is 3 teams; singleplayer
+Arena is 3 teams with bots. Conquest rooms are team conquest as normal.
+Room codes carry the mode; joining a code joins that mode. Singleplayer
+Conquest must be fully playable with bots on both teams.
 
 1. **Arena (default mode, 3 teams, no time limit):** full 8-planet solar
    system, three teams in one system, endless score/discovery/expedition
@@ -206,7 +209,7 @@ endless living system; Conquest is the match.
   pressure the leader, and every fight has a third-party risk. FFA remains
   possible as a room-code option for purists, but team Arena is default
   because discovery, fuel logistics and Neptune expeditions are better
-  with teammates.
+  with teammates. FFA lives in room-code Arena only.
 - Score: existing score plus expedition bonuses — first discovery bounty,
   reaching/orbiting each planet (once per life per planet), outer-system
   survival time. Leaderboard shows discovered-planet count.
