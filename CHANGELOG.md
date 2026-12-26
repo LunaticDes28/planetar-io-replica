@@ -45,7 +45,7 @@ clients older than `minProto` are told to reload.
   oscillation (radius wobble up to 95, angle-rate wobble, both decaying
   with progress squared to stable orbit at capture, no teleport); tractor
   field rings distort/strain with the swing and relax as it settles.
-  Satellite capture assist has a smaller, faster-decaying swing.
+  Satellite capture: no swing (too light); swing + screen sway moon-only.
 - Capture camera sway: subtle low-frequency screen swing during moon
   capture, max 7 screen px at full instability, damping to zero at
   capture, Focus camera only (Free pan untouched).
