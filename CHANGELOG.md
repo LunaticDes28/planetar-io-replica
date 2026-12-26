@@ -35,6 +35,15 @@ clients older than `minProto` are told to reload.
   came within 430 of the drone); drone-planet impact at closing speed >18
   damages both drone and enemy planet (was >35, drone only).
 
+- Bots field rockets/drones: BOT_WISH moves Battery→Rocket Launcher up and
+  Fighter Drone Factory before Mining; BOT_TECH_SEQ researches Rockets right
+  after Lasers and Mining/Fighter before Shields/Geo/Gravity (client+Worker
+  parity); upgrade-saving no longer blocks rocket/fighter builds. Sandbox
+  bots start with a full loadout incl. Rocket Launcher + Fighter/Mining
+  Drone Factories, charged battery, staggered rocket cooldowns, so Defense
+  Turret interception is testable. Fixed comment-swallow that skipped bot
+  rocket battery-spike deduction.
+
 - Verified: node --check client+worker, comment-swallow grep, headless
   geometry + moon-slot click test. Not yet user-verified in play.
 

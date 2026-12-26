@@ -215,8 +215,8 @@ function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+cou
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
 
 // ===== Bot minimum competence parity client: gun+thruster+collect+upgrade+tech
-const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[13,1],[16,1],[12,1],[19,1],[14,1],[20,1],[22,1],[28,1],[29,1],[30,1],[32,1],[15,1],[21,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]];
-const BOT_TECH_SEQ=[1,2,3,10,16,19,5,4,6,8,7,9,11,17,12,15,13,14];
+const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[14,1],[20,1],[13,1],[16,1],[12,1],[19,1],[30,1],[29,1],[22,1],[28,1],[32,1],[15,1],[21,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]]; // battery->rocket launcher early, fighter factory before mining: bots must field interceptable rockets/drones
+const BOT_TECH_SEQ=[1,2,3,10,16,19,5,4,6,7,11,8,9,13,14,12,15,17]; // rockets right after lasers, mining/fighter before shields/geo/gravity
 function botCountTier(b,id){let n=countId(b.slots,id),t=id;while(UPGRADE[t]){t=UPGRADE[t];n+=countId(b.slots,t)}return n}
 function botUpgradeWant(b){b.upg=b.upg||[];if(b.upgFrom)return 0;
  for(let from of[7,10,2,8,5,14]){if(countId(b.slots,from)&&!b.upg.includes(from))return from}return 0}
@@ -249,7 +249,7 @@ function botEconomyTick(b,h,eff){
     let tt=7;while((b.upg||[]).includes(tt)&&UPGRADE[tt])tt=UPGRADE[tt];
     let bc=BLD_COST[tt];if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tt}
     return}
-   if(saving&&![4,5,7,10,14,17,18].includes(id))return;
+   if(saving&&![4,5,7,10,14,17,18,20,30].includes(id))return;
    let bc=BLD_COST[tier];
    if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tier}
    return}}}

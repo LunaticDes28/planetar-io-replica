@@ -1278,6 +1278,7 @@ function showRecords(){showHelp('Records')}
 function sandboxSetup(){let names=['Vega','Kepler','Aurora','Quasar','Pulsar','Corona','Eclipse','Halley','Meteor','Drifter','Solstice','Aphelion'];
  while(bots.length<20){let i=bots.length;let sp=pickSpawn([me,...bots],i+1,Math.random()*6.283);let nb=newPlanet(names[i%names.length]+' '+(Math.floor(i/names.length)+2),sp.angle,sp.radius,true);nb.team=i%3;bots.push(nb)}
  for(let p of[me,...bots]){p.mass=271854;p.min=99999;p.gas=99999;p.hp=1250;p.tech=new Set(TECH.map(t=>t[0]));syncSlots(p);p.maxhp=1250}
+ bots.forEach((b,i)=>{b.slots=[9,9,21,14,10,17,18,12,19,20,30,29,28,22,15];b.batteryCharge=5000;b.rocketCd=2+i*1.7;b.fightDroneT=0;b.mineDroneT=0;b.satT=0}); // sandbox bots field rockets + fighter/mining drones from the start, staggered so Defense Turret interception is testable, not an instant volley
  me.slots=[9,9,21,21,14,6,18,17,19,20,10,22,28,29,30]; // Kinetic preset: Twin/Defense fork is the user's choice, not pre-doneme.moonSlots=[12,13,14];myMoon=MOONS[0];myMoon.owner=me;myMoon.cap=0;me.moonPhase=myMoon.phase; // sandbox owned moon: slots 13-15 are moon slots, Gravity Tractor stays planet slot; energy 574 vs use 450, +124 surplus
  me.upgraded=new Set();me.upgChoice={}; // sandbox: no upgrades pre-done, all choices instant/free in Upgrades tabcam.x=me.x;cam.y=me.y;cam.z=cam.tz=.55;camFocus=true;fuelEndAt=performance.now()+60*60*1000;
  discovered=new Set(['Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune'])}
@@ -1688,8 +1689,8 @@ function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math
 // converter growth, turret, thruster, collector, then higher tech buildings
 // (magnet/battery/observatory/solar/laser/satellite/rocket). Tech-locked
 // wants are skipped (slot never stalls), first buildable want is saved for.
-const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[13,1],[16,1],[12,1],[19,1],[14,1],[20,1],[22,1],[28,1],[29,1],[30,1],[32,1],[15,1],[21,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]];
-const BOT_TECH_SEQ=[1,2,3,10,16,19,5,4,6,8,7,9,11,17,12,15,13,14]; // mass,gas,turrets,thrusters,fuel,storage,magnet,optics,photo,lasers,sats,rockets,gravity-capturer,shields,geo,mining-drone,fighter-drone
+const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[14,1],[20,1],[13,1],[16,1],[12,1],[19,1],[30,1],[29,1],[22,1],[28,1],[32,1],[15,1],[21,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]]; // battery->rocket launcher early, fighter factory before mining: bots must field interceptable rockets/drones
+const BOT_TECH_SEQ=[1,2,3,10,16,19,5,4,6,7,11,8,9,13,14,12,15,17]; // rockets right after lasers, mining/fighter before shields/geo/gravity
 function botCountTier(b,id){let n=counts(b,id),t=id;while(UPGRADE[t]){t=upgradeTarget(b,t);n+=counts(b,t)}return n}
 function botUpgradeWant(b){b.upgraded=b.upgraded||new Set();if(b.upgFrom)return 0;
  for(let from of[7,10,2,8,5]){if(counts(b,from)&&!b.upgraded.has(from))return from}return 0}
@@ -1722,7 +1723,7 @@ function botEconomyTick(b,dt,eff){
     let tt=7;while(b.upgraded&&b.upgraded.has(tt)&&UPGRADE[tt])tt=upgradeTarget(b,tt);
     let bc=buildCost(tt);if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tt}
     return}
-   if(saving&&![4,5,7,10,14,17,18].includes(id))return; // saving, gas/growth exempt
+   if(saving&&![4,5,7,10,14,17,18,20,30].includes(id))return; // saving, gas/growth/rocket/fighter exempt
    let bc=buildCost(tier);
    if(b.min>=bc[0]+reserve&&b.gas>=bc[1]){b.min-=bc[0];b.gas-=bc[1];b.slots[empty]=tier}
    return}}} // first buildable want: build it or save for it
@@ -1809,7 +1810,7 @@ function botBattleTick(b,dt,eff,targets){let tur=counts(b,10)+counts(b,11)*2+cou
   // Rocket launcher: homing rocket at fight target
   if(fight&&counts(b,20)&&b.tech.has(11)&&b.rocketCd<=0&&bd<900){
    let ri=pickTurret(b,Math.atan2(cand.y-b.y,cand.x-b.x),[20]);
-   let rc=isMoonSlot(b,ri)?[18,9]:[30,15];if(ri<0||b.min<rc[0]||b.gas<rc[1]||!rocketSpikeReady(b)||!sunPeaceFire(b,turretAimAngle(b,ri,cand.x,cand.y),2.2)){b.rocketCd=.4}else{let a=turretAimAngle(b,ri,cand.x,cand.y);b.min-=rc[0];b.gas-=rc[1]; // moon rocket launcher -40% costb.batteryCharge-=ROCKET_SPIKE;b.rocketCd=4;let rm=turretMuzzle(b,ri,a);
+   let rc=isMoonSlot(b,ri)?[18,9]:[30,15];if(ri<0||b.min<rc[0]||b.gas<rc[1]||!rocketSpikeReady(b)||!sunPeaceFire(b,turretAimAngle(b,ri,cand.x,cand.y),2.2)){b.rocketCd=.4}else{let a=turretAimAngle(b,ri,cand.x,cand.y);b.min-=rc[0];b.gas-=rc[1];b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=4;let rm=turretMuzzle(b,ri,a);
    recoil(b,a,2.2);
    rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:b.vx+Math.cos(a)*60,vy:b.vy+Math.sin(a)*60,head:a,tgt:cand,owner:b,life:12})}}
   let botR=Math.hypot(b.x,b.y),tgtR=Math.hypot(cand.x,cand.y);
