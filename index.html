@@ -2390,14 +2390,14 @@ ctx.beginPath();ctx.arc(me.rx,me.ry,vision(me),0,6.29);ctx.strokeStyle='rgba(255
 let trajStale=(trajFrame++%3===0)||thrust.x||thrust.y||Math.hypot(me.vx-trajObj.vx,me.vy-trajObj.vy)>.04||trajN===0;
 if(trajStale&&!dead&&!landedOn){trajObj.x=me.rx;trajObj.y=me.ry;trajObj.vx=me.vx;trajObj.vy=me.vy;
 let x=me.rx,y=me.ry,vx=me.vx,vy=me.vy,x0=x,y0=y;
-trajN=0;trajDanger=false;trajClosed=false;trajImpact=null;let _bounces=0,_cool=0;
+trajN=0;trajDanger=false;trajClosed=false;trajImpact=null;let _bounces=0,_cool=0,_nearD=1e9;
 trajPts[trajN++]=x;trajPts[trajN++]=y;
 let sunHit=SUN_R+planetRadius(me),tAcc=0,swept=0,prevAng=Math.atan2(y,x),pathLen=0;
 let r0=Math.hypot(x,y)||1,period=2*Math.PI*Math.sqrt(MOMENTUM_INERTIA*r0/gravG(r0));
 let bound=Math.hypot(vx,vy)<Math.sqrt(2*gravG(r0)*r0*1.45/MOMENTUM_INERTIA); // shallow+exponential potential: escape approx, integrator below exact gravG
 let tMax=bound?Math.min(period*1.12,460):200; // integrate past nominal period so closure is reached by swept angle, not chord
 for(let i=0;i<6000;i++){let r=Math.hypot(x,y)||1,v=Math.hypot(vx,vy)||1;
- let h=Math.min(2,Math.max(.012,Math.min(42/v,.05*Math.sqrt(r/gravG(r)))));
+ let h=Math.min(2,Math.max(.012,Math.min(42/v,.05*Math.sqrt(r/gravG(r)))));if(_nearD<900)h=Math.min(h,Math.max(.01,(_nearD+40)/(v*3))); // adaptive substeps near mass bodies: segment stays short vs body radius
  let[a1x,a1y]=accel(x,y,0,0,MOMENTUM_INERTIA,simTime+tAcc);
  let ox2=x,oy2=y;
  x+=vx*h+.5*a1x*h*h;y+=vy*h+.5*a1y*h*h;let[a2x,a2y]=accel(x,y,0,0,MOMENTUM_INERTIA,simTime+tAcc+h);
@@ -2405,20 +2405,22 @@ for(let i=0;i<6000;i++){let r=Math.hypot(x,y)||1,v=Math.hypot(vx,vy)||1;
  let ang=Math.atan2(y,x),da=ang-prevAng;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;swept+=da;prevAng=ang;
  {let _segT=(cx,cy,R)=>{let ex=x-ox2,ey=y-oy2,fx=ox2-cx,fy=oy2-cy,A=ex*ex+ey*ey;if(A<1e-9)return null;let B=2*(fx*ex+fy*ey),C=fx*fx+fy*fy-R*R;if(C<=0)return null;let disc=B*B-4*A*C;if(disc<0)return null;let t=(-B-Math.sqrt(disc))/(2*A);return t>=0&&t<=1?t:null};
   let _hit=null;let _st=_segT(0,0,sunHit);if(_st!==null)_hit={t:_st,cx:0,cy:0,R:sunHit,bvx:0,bvy:0,fatal:true}; // sun: stop at surface, fatal, never through body
-  if(_cool<=0){for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime+tAcc),R=bd.r+planetRadius(me),t=_segT(bp.x,bp.y,R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx:bp.x,cy:bp.y,R,bvx:bp.vx,bvy:bp.vy}}
+  if(_cool<=0){for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime+tAcc),R=bd.r+planetRadius(me),t=_segT(bp.x,bp.y,R);_nearD=Math.min(_nearD,Math.hypot(x-bp.x,y-bp.y)-R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx:bp.x,cy:bp.y,R,bvx:bp.vx,bvy:bp.vy,land:bd.name}}
    for(let m of MOONS){if(m.dead)continue;let mp=moonPos(m,simTime+tAcc),R=m.r+planetRadius(me),t=_segT(mp.x,mp.y,R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx:mp.x,cy:mp.y,R,bvx:mp.vx,bvy:mp.vy}}
-   for(let pl of[...bots,...remotes]){if(pl.hp<=0)continue;let cx=pl.x+pl.vx*tAcc,cy=pl.y+pl.vy*tAcc,R=planetRadius(pl)+planetRadius(me),t=_segT(cx,cy,R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx,cy,R,bvx:pl.vx,bvy:pl.vy}}}
+   for(let pl of[...bots,...remotes]){if(pl.hp<=0)continue;let cx=pl.x+pl.vx*tAcc,cy=pl.y+pl.vy*tAcc,R=planetRadius(pl)+planetRadius(me),t=_segT(cx,cy,R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx,cy,R,bvx:pl.vx,bvy:pl.vy}}
+   for(let a of asteroids){if(a.dead)continue;let cx=a.x+a.vx*tAcc,cy=a.y+a.vy*tAcc,R=a.r+planetRadius(me);if(Math.abs(cx-x)>R+80||Math.abs(cy-y)>R+80)continue;let t=_segT(cx,cy,R);if(t!==null&&(!_hit||t<_hit.t))_hit={t,cx,cy,R,bvx:a.vx,bvy:a.vy}}} // asteroid bounce predicted too, quick-reject keeps perf
   _cool--;
   if(_hit){x=ox2+(x-ox2)*_hit.t;y=oy2+(y-oy2)*_hit.t;trajDanger=true;trajImpact={x,y};
    if(trajN<16382){trajPts[trajN++]=x;trajPts[trajN++]=y}
    if(_hit.fatal||_bounces>=3)break;
    let _nx=(x-_hit.cx)/_hit.R,_ny=(y-_hit.cy)/_hit.R,_rvx=vx-_hit.bvx,_rvy=vy-_hit.bvy,_vn=_rvx*_nx+_rvy*_ny;
    if(_vn>=0)break;
+   if(_hit.land&&discovered.has(_hit.land)&&-_vn<20&&Math.abs(_rvx*(-_ny)+_rvy*_nx)<28){trajDanger=false;break} // predicted safe landing: stop at surface, no bounce (real landing capture state)
    let _tx=_rvx-_vn*_nx,_ty=_rvy-_vn*_ny; // post-crash velocity calculated: restitution .7 normal, tangential scrub to .45, then line continues from impact
    vx=_hit.bvx+_tx*.45-_vn*.7*_nx;vy=_hit.bvy+_ty*.45-_vn*.7*_ny;_bounces++;_cool=30;
    x+=_nx*2;y+=_ny*2;continue}
   if(trajN<16382){trajPts[trajN++]=x;trajPts[trajN++]=y}}
- if(d>50000)break;
+ if(d>FAR_R){trajDanger=true;break} // far boundary: health drain zone, mark danger and stop
  if(bound&&Math.abs(swept)>=Math.PI*2*.999){trajClosed=true;break} // full 360deg: end point lands on start naturally, no straight chord kink
  if(tAcc>=tMax)break;
  if(bound&&tAcc>period*.8&&Math.hypot(x-x0,y-y0)<14){trajClosed=true;break} // near-return only when truly back at start
@@ -2436,7 +2438,8 @@ if(!dead&&!landedOn){let ox=me.rx-trajObj.x,oy=me.ry-trajObj.y,pts=trajN/2,vrT=v
   for(let i=i0+1;i<i1;i++)ctx.lineTo(trajPts[i*2]+ox,trajPts[i*2+1]+oy);
   ctx.lineWidth=8.5*tz2/cam.z;ctx.strokeStyle=`rgba(24,18,12,${alpha*.62})`;ctx.stroke();ctx.lineWidth=4.5*tz2/cam.z;ctx.strokeStyle=trajDanger?`rgba(255,82,82,${alpha})`:`rgba(140,158,180,${alpha})`;ctx.stroke()} // dark underlay + brighter core: readable over orange sun (grey/red alone camouflaged close-in)
  ctx.setLineDash([]);ctx.lineDashOffset=0;
- if(trajImpact){let ix=trajImpact.x+ox,iy=trajImpact.y+oy,ir=14/cam.z;ctx.beginPath();ctx.arc(ix,iy,ir,0,6.29);ctx.strokeStyle='rgba(255,82,82,.95)';ctx.lineWidth=3/cam.z;ctx.stroke();ctx.beginPath();ctx.moveTo(ix-ir*.6,iy-ir*.6);ctx.lineTo(ix+ir*.6,iy+ir*.6);ctx.moveTo(ix+ir*.6,iy-ir*.6);ctx.lineTo(ix-ir*.6,iy+ir*.6);ctx.stroke()}}
+ if(thrust.x||thrust.y)text('ballistic trajectory · no thrust',me.rx,me.ry-planetRadius(me)-26/cam.z,11/cam.z,'rgba(255,255,255,.65)'); // prediction assumes no thrust input
+ if(trajImpact){let ix=trajImpact.x+ox,iy=trajImpact.y+oy,ir=14/cam.z;ctx.beginPath();ctx.arc(ix,iy,ir,0,6.29);ctx.strokeStyle=trajDanger?'rgba(255,82,82,.95)':'rgba(53,199,89,.95)';ctx.lineWidth=3/cam.z;ctx.stroke();ctx.beginPath();ctx.moveTo(ix-ir*.6,iy-ir*.6);ctx.lineTo(ix+ir*.6,iy+ir*.6);ctx.moveTo(ix+ir*.6,iy-ir*.6);ctx.lineTo(ix-ir*.6,iy+ir*.6);ctx.stroke()}}
 __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
 {for(let bd of SOLAR_BODIES)if(discovered.has(bd.name)){ctx.beginPath();ctx.arc(0,0,bd.orbit,0,6.29);ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=2/cam.z;ctx.setLineDash([18/cam.z,14/cam.z]);ctx.stroke();ctx.setLineDash([])}} // discovered planet: FULL orbit ring, uniform everywhere; undiscovered: no ring at all; FOV (earth/satellite) never partially reveals an orbit
 {ctx.save();ctx.beginPath();ctx.arc(me.rx,me.ry,vision(me),0,6.29);for(let q of satellites)if(q.owner===me){ctx.moveTo(q.rx+1100,q.ry);ctx.arc(q.rx,q.ry,1100,0,6.29)}ctx.clip();for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime);let known=discovered.has(bd.name);

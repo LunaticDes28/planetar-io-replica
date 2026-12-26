@@ -26,6 +26,13 @@ clients older than `minProto` are told to reload.
   damage moon on hard impact; bullets hit moon hitbox (friendly fire
   exempt), rocket splash damages moon. Moon body indestructible in
   position, HP/buildings vulnerable.
+- Trajectory physics audit: prediction shares accel() with real
+  physics (sun gravity, solar+moon gravity, momentum-inertia division,
+  body positions advancing with prediction time, own moon moving).
+  Fixed gaps: asteroid bounce predicted, safe-landing stop at surface
+  (green marker), far-boundary danger stop, adaptive substeps near
+  bodies, ballistic/no-thrust label while thrusting. Satellite/moon
+  capture assist does not apply to player trajectory (flagged).
 - Trajectory vs mass bodies: line stops at sun surface (fatal, red
   impact marker), never through sun. Solar bodies, moons and enemy
   planets: predicted crash bounce (restitution .7 normal, tangential
