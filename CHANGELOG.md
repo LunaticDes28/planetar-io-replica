@@ -9,6 +9,14 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon11
+
+- Empty message placeholder hidden: #msg pill no longer renders its
+  padded alpha background when it has no text; empty/whitespace chat
+  bubbles are filtered before drawing. Audited other placeholders
+  (netBanner, haltOverlay, destroyBox, slotTip already display:none
+  until active).
+
 ## 2026-12-27-beta1-moon10
 
 - Kinetic fork lock-in permanent: after choosing Twin or Defense the
