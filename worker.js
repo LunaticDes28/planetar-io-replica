@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-aim';
+const BUILD='2026-12-26-proto8-peace';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -187,10 +187,10 @@ function collidePair(a,b,h,fixedA,positionalOnly){
    let jtMax=Math.max(Math.abs(jt)*invA,Math.abs(jt)*invB);if(jtMax>6)jt*=6/jtMax;
    if(!fixedA){a.vx-=jt*invA*txv;a.vy-=jt*invA*tyv}b.vx+=jt*invB*txv;b.vy+=jt*invB*tyv}} // instant friction parity client
  return impact}
-const COLLECTOR_RANGE=1750; // parity: zero fuel + no beam at r>=1750
+const COLLECTOR_RANGE=2050; // parity global buff, zero at r>=2050
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
- let taper=d<=1550?1:1-Math.pow((d-1550)/200,2)*(3-2*(d-1550)/200); // smoothstep to exactly 0 at 1600
- return 9.18*Math.exp(-Math.max(0,d-(SUN_R+125))/340)*taper} // slight +8% buff: gain 700=7.92 900=4.40 1100=2.44 1200=1.82 1300=1.36 zero>=1600; R150 drain2.16: 1coll balances ~1141, 2coll gain to ~1377, 3coll to ~1452
+ let taper=d<=1800?1:1-Math.pow((d-1800)/250,2)*(3-2*(d-1800)/250); // smoothstep to exactly 0 at 2050
+ return 10*Math.exp(-Math.max(0,d-(SUN_R+125))/420)*taper} // global buff: 900=5.52 1100=3.42 1300=2.13 1500=1.32 1750=.73 1900=.36; 1 collector balances drain1 ~1680 (was ~1400)
 function fuelDrainOf(p){let R=radiusOf(p);return Math.pow(Math.max(1,R*R/2500),.35)}function fuelCapOf(p){return 1800*fuelDrainOf(p)}
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
@@ -239,6 +239,8 @@ function bumpKick(p,dvx,dvy){let r=Math.hypot(p.x,p.y)||1;if(r<1350){let ux=p.x/
 function queueKick(p,dvx,dvy){if(!p||!Number.isFinite(dvx)||!Number.isFinite(dvy))return;p._kickX=(p._kickX||0)+dvx;p._kickY=(p._kickY||0)+dvy} // smooth impulse tau .18s, total dv preserved, no jump
 function applyKick(p,dt){if(!p||(!p._kickX&&!p._kickY))return;let f=1-Math.exp(-dt/.18),ax=p._kickX*f,ay=p._kickY*f;p.vx+=ax;p.vy+=ay;p._kickX-=ax;p._kickY-=ay;if(Math.hypot(p._kickX,p._kickY)<.001){p._kickX=0;p._kickY=0}}
 function botRecoil(b,ang,dv){let r=Math.hypot(b.x,b.y)||1,f=1;if((-Math.cos(ang)*b.x-Math.sin(ang)*b.y)/r<0&&r<1350)f=Math.max(.12,Math.min(1,(r-680)/670));let k=dv*.65/Math.pow(Math.max(.6,planetMassOf(b)),.8)*f;queueKick(b,-Math.cos(ang)*k,-Math.sin(ang)*k)} // only on actual spawned shot, smooth
+function sunPeaceFire(b,aim,recoilDv){if(!recoilDv)return true;let r=Math.hypot(b.x,b.y);if(r>=1450)return true;if(r<1000)return false;
+ let aimRadial=(Math.cos(aim)*b.x+Math.sin(aim)*b.y)/r,lim=recoilDv>=2?(r-1000)/450*.6:(r-1000)/300*.8;return aimRadial<=lim} // peaceful near sun parity client
 function botNavWant(b,eff,battleWant,stance){
  if(!countId(b.slots,17)||b.gas<=0)return null;
  let r=Math.hypot(b.x,b.y)||1,ux=b.x/r,uy=b.y/r;
@@ -568,12 +570,13 @@ export class Room{
     let inArc=botWeaponInArc(b,b.aimAng);
     let fight=(tur>0||(countId(b.slots,20)&&rocketSpikeReady(b))||countId(b.slots,19))&&eff>.3&&bd<620&&(inArc||(countId(b.slots,19)&&b.tech.includes(9)))&&(mine*aggr>=theirs*.82||bd<300)&&(b.hp>360||mine>theirs*1.25);
     if(b.hp<300&&mine<theirs*1.1)fight=false;
+    if(Math.hypot(b.x,b.y)<1100&&!(countId(b.slots,19)&&b.tech.includes(9)))fight=false; // peaceful close to sun
     b.stance=fight?'fight':(bd<520?'flee':'truce');b.targetName=cand.name;
     let dx=cand.x-b.x,dy=cand.y-b.y,dd=Math.hypot(dx,dy)||1,ux=dx/dd,uy=dy/dd;
     if(fight&&b.fireCd<=0&&(countId(b.slots,10)||countId(b.slots,11))){let burst=b.burst||0;b.fireCd=(burst>=3?1.4:.62)/(tur*Math.max(.35,eff));b.burst=burst>=3?0:burst+1;
      let tof=dd/340,tx=cand.x+(cand.vx||0)*tof,ty=cand.y+(cand.vy||0)*tof; // aim lead
      let bSlot=turretSlotInArc(b,Math.atan2(ty-b.y,tx-b.x),[10,11]),bAng=bSlot>=0?turretAimAngleOf(b,bSlot,tx,ty):0; // mouth -> lead point
-     if(bSlot<0){b.fireCd=.3}else{ // lead out of kinetic arc: no shot/recoil; exact arc gate otherwise
+     if(bSlot<0||!sunPeaceFire(b,bAng,.35)){b.fireCd=.4}else{ // lead out of arc / sun-peace recoil gate: no shot
      let dmg=countId(b.slots,11)?18:22;
      b.shotAt=now;b.shotTx=tx;b.shotTy=ty;b.shotAng=bAng;b.shotSlot=bSlot;b.shotKind='bullet';b.shotTarget=cand.name;b.shotDmg=dmg;
      b.shotId=this.spawnProjectile(b,bSlot,bAng,340,dmg,'bullet',2.2,1.3,cand,now);botRecoil(b,bAng,.35)}}
@@ -581,6 +584,7 @@ export class Room{
     let botHit=(dmg,src,hitP,arcIds,recoilDv)=>{let ang=Math.atan2(dy,dx),slot=arcIds?turretSlotInArc(b,ang,arcIds):-2;
      if(slot===-1)return false;
      if(slot>=0)ang=turretAimAngleOf(b,slot,cand.x,cand.y); // barrel mouth -> target centre
+     if(!sunPeaceFire(b,ang,recoilDv))return false; // no recoilable fire sunward near sun; satellite recoil0 exempt
      if(recoilDv)botRecoil(b,ang,recoilDv);
      let tr=radiusOf(cand),hx=cand.x-Math.cos(ang)*tr,hy=cand.y-Math.sin(ang)*tr;
      b.shotAt=now;b.shotTx=hx;b.shotTy=hy;b.shotAng=ang;b.shotSlot=slot;b.shotKind=src;b.shotTarget=cand.name;b.shotDmg=dmg;

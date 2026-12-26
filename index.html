@@ -115,7 +115,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-proto8-aim';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-proto8-peace';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // leaving system: smoothstep 0@6000 -> 50@6750 -> 100@7500+, derivative 0 at boundary/cap, no instant 0->100 step
@@ -522,10 +522,10 @@ function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.
  let inertia=Math.pow(Math.max(.6,planetMass(p)),-.25); // heavier planet accelerates slower
  return 7.9*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))*inertia}
  // thrustAccel applied FULL in verlet (only gravity divided by MOMENTUM_INERTIA): escape-favored, thrust/(g/I) R126 r700 .30 r900 .67 r1000 .92 r1100 1.20 r1250 1.57 (old .22/.50/.69/.90/1.18)
-const COLLECTOR_RANGE=1750; // loosened: works from safer escape distance, zero fuel + no beam at r>=1750
+const COLLECTOR_RANGE=2050; // global buff: contested sun dive must not be mandatory, zero at r>=2050
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
- let taper=d<=1550?1:1-Math.pow((d-1550)/200,2)*(3-2*(d-1550)/200); // smoothstep to exactly 0 at 1600
- return 9.18*Math.exp(-Math.max(0,d-(SUN_R+125))/340)*taper} // slight +8% buff: gain 700=7.92 900=4.40 1100=2.44 1200=1.82 1300=1.36 zero>=1600; R150 drain2.16: 1coll balances ~1141, 2coll gain to ~1377, 3coll to ~1452
+ let taper=d<=1800?1:1-Math.pow((d-1800)/250,2)*(3-2*(d-1800)/250); // smoothstep to exactly 0 at 2050
+ return 10*Math.exp(-Math.max(0,d-(SUN_R+125))/420)*taper} // global buff: 900=5.52 1100=3.42 1300=2.13 1500=1.32 1750=.73 1900=.36; 1 collector balances drain1 ~1680 (was ~1400)
 function fuelDrain(p){return Math.pow(Math.max(1,planetMass(p)),.35)}function fuelCap(p){return 1800*fuelDrain(p)}
 function spoolTick(p,dt,on){p.spool=Math.max(0,Math.min(1,(p.spool||0)+(on?.55:-.9)*dt));return p.spool}
 function safeSpawnState(x,y,vx,vy){let r=Math.hypot(x,y);if(!(r>=1150&&r<=2400))return false;let vr=(x*vx+y*vy)/r,vt=(x*vy-y*vx)/r;return Math.abs(vr)<2&&Math.abs(Math.abs(vt)-circVel(r))<circVel(r)*.08} // periapsis ~= r >=1150 >> SUN_R+planetR+margin
@@ -1535,6 +1535,11 @@ function botNavSlew(b,want,dt){ // thrust direction slew <=1.5rad/s: nav target/
  b._navPow=Math.min(1,(b._navPow||0)+dt*2);
  let pow=(want[2]||1)*b._navPow*Math.max(.35,Math.cos(d/2));
  return[Math.cos(b._navAng),Math.sin(b._navAng),pow]}
+function sunPeaceFire(b,aim,recoilDv){ // peaceful near sun: recoil must not push bot sunward into death
+ if(!recoilDv)return true;let r=Math.hypot(b.x,b.y);if(r>=1450)return true;if(r<1000)return false;
+ let aimRadial=(Math.cos(aim)*b.x+Math.sin(aim)*b.y)/r; // >0 shooting outward = recoil sunward
+ let lim=recoilDv>=2?(r-1000)/450*.6:(r-1000)/300*.8; // rocket stricter/wider zone
+ return aimRadial<=lim}
 function botBattleTick(b,dt,eff,targets){let tur=counts(b,10)+counts(b,11)*2+counts(b,12)*2;b.fireCd=(b.fireCd||0)-dt;b.laserCd=(b.laserCd||0)-dt;b.rocketCd=(b.rocketCd||0)-dt;b.stanceT=(b.stanceT||0)-dt;
  let cand=null,bd=1e18;
  for(let p of targets){if(!p||p.hp<=0||p===b)continue;let d=Math.hypot(p.x-b.x,p.y-b.y);if(d>=700||sunOccludes(b.x,b.y,p.x,p.y))continue;
@@ -1551,15 +1556,16 @@ function botBattleTick(b,dt,eff,targets){let tur=counts(b,10)+counts(b,11)*2+cou
   let inArc=((counts(b,10)||counts(b,11))&&pickTurret(b,b.aimAng,[10,11])>=0)||(counts(b,12)&&pickTurret(b,b.aimAng,[12])>=0)||(counts(b,20)&&rocketSpikeReady(b)&&pickTurret(b,b.aimAng,[20])>=0); // exact owned weapon arc
   let fight=(tur>0||(counts(b,20)&&rocketSpikeReady(b))||counts(b,19))&&eff>.3&&bd<620&&(inArc||(counts(b,19)&&b.tech.has(9)))&&(mine*aggr>=theirs*.82||bd<300)&&(b.hp>360||mine>theirs*1.25);
   if(b.hp<300&&mine<theirs*1.1)fight=false;
+  if(Math.hypot(b.x,b.y)<1100&&!(counts(b,19)&&b.tech.has(9)))fight=false; // peaceful close to sun: no battle stance with recoilable weapons
   b.stance=fight?'fight':(bd<520?'flee':'truce');b.targetName=cand.name;
   let dx=cand.x-b.x,dy=cand.y-b.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
   if(fight&&b.fireCd<=0&&(counts(b,10)||counts(b,11))){let burst=b.burst||0;b.fireCd=(burst>=3?1.4:.62)/(tur*Math.max(.35,eff));b.burst=burst>=3?0:burst+1;
    let bs=340,tof=d/bs,ax=cand.x+cand.vx*tof,ay=cand.y+cand.vy*tof;for(let k=0;k<2;k++){tof=Math.hypot(ax-b.x,ay-b.y)/bs;ax=cand.x+cand.vx*tof;ay=cand.y+cand.vy*tof}
-   let bs2=pickTurret(b,Math.atan2(ay-b.y,ax-b.x),[10,11]);if(bs2>=0){let a=turretAimAngle(b,bs2,ax,ay);if(fireBullet(b,a,{dmg:counts(b,11)?18:22,slot:bs2}))recoil(b,a,.35)}}
+   let bs2=pickTurret(b,Math.atan2(ay-b.y,ax-b.x),[10,11]);if(bs2>=0){let a=turretAimAngle(b,bs2,ax,ay);if(sunPeaceFire(b,a,.35)&&fireBullet(b,a,{dmg:counts(b,11)?18:22,slot:bs2}))recoil(b,a,.35);else if(!sunPeaceFire(b,a,.35))b.fireCd=.4}}
   // Laser turret: instant beam, arc-gated, own cooldown
   if(fight&&counts(b,12)&&b.tech.has(7)&&b.laserCd<=0){
    let li=pickTurret(b,Math.atan2(cand.y-b.y,cand.x-b.x),[12]);
-   if(li>=0){let la=turretAimAngle(b,li,cand.x,cand.y);b.laserCd=2.2/Math.max(eff,.1);let lm=turretMuzzle(b,li,la);
+   if(li>=0&&sunPeaceFire(b,turretAimAngle(b,li,cand.x,cand.y),.5)){let la=turretAimAngle(b,li,cand.x,cand.y);b.laserCd=2.2/Math.max(eff,.1);let lm=turretMuzzle(b,li,la);
     let tr=planetRadius(cand)+(cand.tech&&cand.tech.has&&cand.tech.has(12)?6:0);
     let hx=cand.x-Math.cos(la)*tr,hy=cand.y-Math.sin(la)*tr;
     laserBeam={x:hx,y:hy,mx:lm.x,my:lm.y};recoil(b,la,.5);
@@ -1569,7 +1575,7 @@ function botBattleTick(b,dt,eff,targets){let tur=counts(b,10)+counts(b,11)*2+cou
   // Rocket launcher: homing rocket at fight target
   if(fight&&counts(b,20)&&b.tech.has(11)&&b.rocketCd<=0&&bd<900){
    let ri=pickTurret(b,Math.atan2(cand.y-b.y,cand.x-b.x),[20]);
-   if(ri<0||!rocketSpikeReady(b)){b.rocketCd=.4}else{let a=turretAimAngle(b,ri,cand.x,cand.y);b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=6;let rm=turretMuzzle(b,ri,a);
+   if(ri<0||!rocketSpikeReady(b)||!sunPeaceFire(b,turretAimAngle(b,ri,cand.x,cand.y),2.2)){b.rocketCd=.4}else{let a=turretAimAngle(b,ri,cand.x,cand.y);b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=6;let rm=turretMuzzle(b,ri,a);
    recoil(b,a,2.2);
    rockets.push({x:rm.x,y:rm.y,px:rm.x,py:rm.y,vx:b.vx+Math.cos(a)*60,vy:b.vy+Math.sin(a)*60,head:a,tgt:cand,owner:b,life:12})}}
   let botR=Math.hypot(b.x,b.y),tgtR=Math.hypot(cand.x,cand.y);
