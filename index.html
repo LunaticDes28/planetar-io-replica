@@ -115,7 +115,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-beta1-board1';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-beta1-land1';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=900,PLANET_R=50,BELT_R=5600,BELT_W=380,MAX_SLOTS=15,FAR_R=23000,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
@@ -127,7 +127,7 @@ const SOLAR_BODIES=[
 {name:'Saturn',disc:4000,orbit:10500,r:450,density:.3,col:'#e6d3a3',res:'Ring Ice',phase:5.3,rings:true},
 {name:'Uranus',disc:6500,orbit:14500,r:320,density:.45,col:'#8fd8d8',res:'Exotic Ice',phase:3.0},
 {name:'Neptune',disc:10000,orbit:19000,r:310,density:.5,col:'#4d7dff',res:'Deep Exotic',phase:.2}];
-let discovered=new Set(),specialRes={},discScore=0,battleScore=0,scanProg=0,landedOn=null,myMoon=null;
+let discovered=new Set(),specialRes={},discScore=0,battleScore=0,scanProg=0,landedOn=null,landedT=0,myMoon=null;
 const MOONS=Array.from({length:6},(_,i)=>({id:i,name:'Moon '+(i+1),orbit:3000+i*2200,r:34,phase:i*1.07,owner:null,cap:0}));
 function moonPos(m,t){if(m.owner){let a=t*.5+m.phase;return{x:m.owner.x+Math.cos(a)*190,y:m.owner.y+Math.sin(a)*190,vx:m.owner.vx,vy:m.owner.vy}}
  let period=240*Math.pow(m.orbit/850,1.5);let a=m.phase+6.283185307*(t/period);return{x:Math.cos(a)*m.orbit,y:Math.sin(a)*m.orbit,vx:-Math.sin(a)*6.283185307*m.orbit/period,vy:Math.cos(a)*6.283185307*m.orbit/period}}chatBubbles=[],chatSeen=new Set(),pendingChats=[];
@@ -1778,6 +1778,11 @@ if(!dead){let wasLanded=landedOn;landedOn=null;
    if(wasLanded!==bd)msg('Landed on '+bd.name+' — extracting '+bd.res+' + minerals. Thrust to take off');
    break}}}
 else landedOn=null;
+landedT=landedOn?Math.min(1,landedT+dt*1.6):0;
+// Solar bodies clear asteroids on their path
+for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime);
+ for(let i=asteroids.length-1;i>=0;i--){let a=asteroids[i];
+  if(Math.hypot(a.x-bp.x,a.y-bp.y)<bd.r+a.r*.6){burst(a.x,a.y,10,'#c98a5a',120);asteroids.splice(i,1)}}}
 // Roaming moons: capture by staying close 10s. Limit 1 per player. +3 slots.
 if(!dead)for(let m of MOONS){let mp=moonPos(m,simTime);let d=Math.hypot(me.x-mp.x,me.y-mp.y);
  if(d<260&&m.owner!==me){if(myMoon&&myMoon!==m){if(Math.random()<dt*.2)msg('Moon limit: 1 per player — release yours first by dying or capture is blocked');continue}
@@ -2076,6 +2081,17 @@ __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
   if(bd.rings){ctx.save();ctx.translate(bp.x,bp.y);ctx.rotate(-.35);ctx.beginPath();ctx.ellipse(0,0,bd.r*1.65,bd.r*.42,0,0,6.29);ctx.strokeStyle='rgba(230,211,163,.75)';ctx.lineWidth=16;ctx.stroke();ctx.restore()}
   if(bd.name==='Jupiter'){ctx.save();ctx.beginPath();ctx.arc(bp.x,bp.y,bd.r,0,6.29);ctx.clip();ctx.fillStyle='rgba(190,120,70,.55)';ctx.fillRect(bp.x-bd.r,bp.y-bd.r*.35,bd.r*2,bd.r*.28);ctx.fillRect(bp.x-bd.r,bp.y+bd.r*.18,bd.r*2,bd.r*.24);ctx.beginPath();ctx.ellipse(bp.x+bd.r*.35,bp.y+bd.r*.42,bd.r*.28,bd.r*.16,0,0,6.29);ctx.fillStyle='#c94f38';ctx.fill();ctx.restore()}
   if(known)text(bd.name,bp.x,bp.y-bd.r-16/cam.z,15/cam.z)}}
+{if(landedOn&&landedT>0){let bp=bodyPos(landedOn,simTime);
+  let ang=Math.atan2(me.ry-bp.y,me.rx-bp.x),pr=planetRadius(me);
+  let ease=1-Math.pow(1-landedT,3);
+  ctx.save();ctx.translate(bp.x,bp.y);ctx.rotate(ang);
+  ctx.globalAlpha=ease;
+  let bw=pr*1.9*ease,bh=16*ease;
+  ctx.fillStyle='#8a93a3';ctx.beginPath();ctx.roundRect(landedOn.r-6,-bw/2,bh,bw,7);ctx.fill();
+  ctx.strokeStyle='#5b6472';ctx.lineWidth=5;ctx.lineCap='round';
+  for(let sgn of[-1,1]){ctx.beginPath();ctx.moveTo(landedOn.r+8,sgn*bw*.42);ctx.lineTo(landedOn.r+pr*.55,sgn*pr*.42);ctx.stroke();
+   ctx.beginPath();ctx.arc(landedOn.r+8,sgn*bw*.42,6,0,6.29);ctx.fillStyle='#ffd83d';ctx.fill()}
+  ctx.restore()}}
 {for(let m of MOONS){let mp=moonPos(m,simTime);if(Math.hypot(mp.x-me.rx,mp.y-me.ry)>vision(me)+60)continue;
   ctx.beginPath();ctx.arc(mp.x,mp.y,m.r,0,6.29);ctx.fillStyle='#c8ccd4';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=m.owner===me?'#35c759':'rgba(0,0,0,.3)';ctx.stroke();
   ctx.fillStyle='rgba(90,95,105,.5)';ctx.beginPath();ctx.arc(mp.x-10,mp.y-6,7,0,6.29);ctx.fill();ctx.beginPath();ctx.arc(mp.x+12,mp.y+10,5,0,6.29);ctx.fill();
