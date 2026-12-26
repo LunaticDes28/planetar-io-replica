@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-traj1';
+const BUILD='2026-12-26-beta1-board1';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=23000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -467,7 +467,7 @@ export class Room{
  }
  socketIds(){let ids=new Set();for(let ws of this.wsSockets()){try{let a=ws.deserializeAttachment();if(a&&a.id)ids.add(a.id)}catch(e){}}return ids}
  active(now){let sockIds=this.socketIds();return[...this.players.values()].filter(v=>!v.leftAt&&
-  (now-v.t<=ACTIVE_MS||((v.idle||sockIds.has(v.id))&&now-v.t<=IDLE_MS)))} // idle/open-socket tab stays on leaderboard+arena
+  (now-v.t<=ACTIVE_MS||(sockIds.has(v.id)&&now-v.t<=45000)))} // leaderboard/arena only while actually present: 15s after last update, 45s if socket still open; idle flag no longer keeps ghost entries 30m
  maybeRollup(now){
   if(!this.lastRollup){this.lastRollup=now;return}
   if(now-this.lastRollup<ROLLUP_MS)return;
