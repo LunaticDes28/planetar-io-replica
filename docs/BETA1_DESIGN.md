@@ -160,14 +160,42 @@ satellite + 25 gas burn), bounty sizes. Scan/probe difficulty scales with
 distance: Mercury/Venus are found quickly, Uranus/Neptune are long projects.
 No planet starts discovered.
 
+### 2.5 Special planet resources (separate system)
+
+Owner vision 2026-12-26: each planet may have a **special resource**, kept
+as a **separate system from normal resources** (minerals / gas / energy /
+fuel) so players do not get confused and the economy does not become
+overcomplicated.
+
+Rules for the design:
+
+- Normal economy is unchanged. Special resources never replace minerals,
+  gas, energy or fuel, and normal buildings never cost special resources.
+- One special resource per planet, one icon, one simple use. If a player
+  needs a wiki to understand it, it is too complicated.
+- Collected by orbiting/holding that planet; shown as a small separate
+  stockpile, not mixed into the mineral/gas HUD numbers.
+- Spent only on special things: expedition/conquest advantages, team
+  bonuses, or score. Never on basic survival.
+- Examples only, to be chosen in playtest: Mercury = heat-proof alloy
+  (shield/Collector bonus), Venus = acid gas (laser/rocket bonus),
+  Mars = iron (turret/drone bonus), Jupiter = helium-3 (fuel/thruster
+  bonus), Saturn = ring ice (heal/shield bonus), Uranus = exotic ice,
+  Neptune = deep exotic (best score/expedition bonus).
+- In Conquest, special resources are why outer planets matter before the
+  star assault; in Arena they are the long-term collection goal.
+
 ## 3. Arena Beta 1 rules — 3 teams, no time limit
 
 Owner direction 2026-12-26: Arena default is a **3-team game mode with no
 time limit**; Conquest is the 2-team mode with an end goal. Arena is the
 endless living system; Conquest is the match.
 
-- Three teams (proposal: Red / Blue / Green, 4v4v4 including bots) in one
-  8-planet solar system. Teams spawn in separated Earth-orbit sectors.
+- Three teams (Red / Blue / Green) in one 8-planet solar system. Teams
+  spawn in separated Earth-orbit sectors.
+- **No player limit.** Default bot spawn is **3v3v3**: bots fill each team
+  to at least 3, humans join the smallest team and may exceed that number
+  without limit (server performance is the only practical cap).
 - No win condition, no timer. Score, discovery, planet orbit rewards and
   team territory (which planets your team currently holds orbit rewards on)
   are ongoing. Join/leave anytime; bots backfill teams.
@@ -206,7 +234,8 @@ Team A star ---- A planets ---- Earth band A        Earth band B ---- B planets 
   uses the Arena layout compressed to Neptune ≈ 7000 so the gap is
   crossable with a grown planet + refuel stops at outer planets).
 - Teams: Red/Blue, humans balanced on join, bots fill to equal size
-  (proposal: 6v6 including bots). Team spawn in own Earth band.
+  (default bots **5v5**, no player limit: humans may exceed 5 per team,
+  bots only backfill a team below 5). Team spawn in own Earth band.
 - Friendly fire off for damage; knockback from teammates still applies
   (gravity plays need it, griefing is a room-code problem first).
 
@@ -317,7 +346,7 @@ without pressure. Team bots share discovery.
 | Client authority cheating capture | Capture/discovery server-owned in Worker | Phase 3 validation |
 | Performance: 16 bodies × collision/projectiles | Deterministic positions, broad-phase by distance, gas-giant-only local gravity first | FPS benchmark |
 | Bots crossing interstellar gap | Bots defend/capture locally first; crossing only in groups when ahead | Bot playtest |
-| Team size / match length | 6v6 with bots, 45 min cap | Owner decision after first match |
+| Team size / match length | No player limit either mode; Arena bots default 3v3v3, Conquest bots default 5v5; Conquest 45 min score fallback | Playtest |
 | Colonisation / building on planets | Not Beta 1. Capture + orbit benefits only | Later decision |
 
 ## 7. Non-goals for Beta 1
