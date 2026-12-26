@@ -2209,10 +2209,11 @@ satellites=satellites.filter(q=>{
     if(q.owner===me)msg('Satellite crashed into '+bd.name);return false}
    let mu=bd.density*Math.pow(bd.r,3)*.0125;
    if(d<bd.r*7){let rvx=q.vx-bp.vx,rvy=q.vy-bp.vy,energy=(rvx*rvx+rvy*rvy)/2-mu/d,relSp=Math.hypot(rvx,rvy),vesc=Math.sqrt(2*mu/d);
-    if(d<bd.r+700&&relSp<2*vesc&&energy>=0){let ux=-dx/d,uy=-dy/d,h=ux*rvy-uy*rvx,sgn=h>=0?1:-1,vc=Math.sqrt(mu/d); // capture assist: inside capture radius and under 2x escape, velocity blends toward circular orbit (rate .4/s), dissipating energy until bound; faster flybys still escape
+    if(d<bd.r*7&&relSp<240&&energy>=0){let ux=-dx/d,uy=-dy/d,h=ux*rvy-uy*rvx,sgn=h>=0?1:-1,vc=Math.sqrt(mu/d); // capture assist: whole influence, ceiling 240 (realistic launch rel speed 70-200 vs old ceiling 51 Mercury/65 Venus never triggered), blend .4/s to circular; >240 flybys escape
+     if(q.owner===me&&q._assistName!==bd.name){q._assistName=bd.name;msg('Satellite entering '+bd.name+' gravity — capture assist engaged')}
      let k=1-Math.exp(-.4*dt);q.vx+=(bp.vx-uy*sgn*vc-q.vx)*k;q.vy+=(bp.vy+ux*sgn*vc-q.vy)*k; // satellite too light for swing: plain capture assist, swing+screen sway are moon-only
      rvx=q.vx-bp.vx;rvy=q.vy-bp.vy;energy=(rvx*rvx+rvy*rvy)/2-mu/d}
-    if(energy<0&&d<bd.r+700)bound={bd,bp,dx,dy,d,mu,rvx,rvy}}}
+    if(energy<0&&d<bd.r+1200)bound={bd,bp,dx,dy,d,mu,rvx,rvy}}}
   if(bound&&!q.captured){q.captured=bound.bd;if(q.owner===me)msg('Satellite captured by '+bound.bd.name+' gravity — stabilizing orbit')}
   if(!bound&&q.captured){if(q.owner===me)msg('Satellite escaped '+q.captured.name+' gravity');q.captured=null}
   if(bound){let{bd,bp,dx,dy,d,mu,rvx,rvy}=bound;
@@ -2482,10 +2483,13 @@ if(mode==='solo'||mode==='sandbox'||(room&&hasNetSnap)){let safeDraw=(p,isMe)=>{
   let w=ctx.measureText(c.text).width+18/cam.z,x=p.rx??p.x,y=(p.ry??p.y)-planetRadius(p)-34/cam.z;
   ctx.fillStyle='rgba(20,24,30,.88)';ctx.beginPath();ctx.roundRect(x-w/2,y-13/cam.z,w,22/cam.z,8/cam.z);ctx.fill();
   ctx.fillStyle=c.team>=0?TEAM_COLS[c.team]:'#fff';ctx.fillText(c.text,x,y+3/cam.z)}}
-for(let q of satellites)if(q.owner===me||seenByMe(q.rx,q.ry)){let sc=46*Math.min(1,.35+(q.age||0)*1.3);drawSpr((q.age||0)<.8?'satFold':'sat',q.rx,q.ry,sc,q.ang+Math.PI/2);
- if(Math.sin(performance.now()/280+q.ang*3)>0){ctx.beginPath();ctx.arc(q.rx,q.ry,3/cam.z,0,6.29);ctx.fillStyle='#ff5a5a';ctx.fill()} // blinking beacon
- if(q.captured){ctx.beginPath();ctx.arc(q.rx,q.ry,30/cam.z,0,6.29);ctx.strokeStyle='rgba(89,215,242,.9)';ctx.lineWidth=2.5/cam.z;ctx.setLineDash([6/cam.z,5/cam.z]);ctx.stroke();ctx.setLineDash([]);text('◉ '+q.captured.name,q.rx,q.ry-38/cam.z,11/cam.z,'#59d7f2')} // captured: dashed ring + planet label
- if(q.flash>0){ctx.beginPath();ctx.arc(q.rx,q.ry,14/cam.z,0,6.29);ctx.fillStyle='rgba(89,215,242,.55)';ctx.fill()}} // muzzle flash
+{let drawSat=(q,own)=>{let sc=46*Math.min(1,.35+(q.age||0)*1.3);drawSpr((q.age||0)<.8?'satFold':'sat',q.rx,q.ry,sc,q.ang+Math.PI/2);
+ if(own&&Math.sin(performance.now()/280+q.ang*3)>0){ctx.beginPath();ctx.arc(q.rx,q.ry,3/cam.z,0,6.29);ctx.fillStyle='#ff5a5a';ctx.fill()} // own blinking beacon only, enemy red signal never shown
+ if(q.captured){ctx.beginPath();ctx.arc(q.rx,q.ry,30/cam.z,0,6.29);ctx.strokeStyle='rgba(89,215,242,.9)';ctx.lineWidth=2.5/cam.z;ctx.setLineDash([6/cam.z,5/cam.z]);ctx.stroke();ctx.setLineDash([]);if(own)text('◉ '+q.captured.name,q.rx,q.ry-38/cam.z,11/cam.z,'#59d7f2')} // captured ring, label own only
+ if(q.flash>0){ctx.beginPath();ctx.arc(q.rx,q.ry,14/cam.z,0,6.29);ctx.fillStyle='rgba(89,215,242,.55)';ctx.fill()}};
+ ctx.save();ctx.beginPath();ctx.arc(me.rx,me.ry,vision(me),0,6.29);for(let q of satellites)if(q.owner===me){ctx.moveTo(q.rx+1100,q.ry);ctx.arc(q.rx,q.ry,1100,0,6.29)}ctx.clip();
+ for(let q of satellites)if(q.owner!==me&&seenByMe(q.rx,q.ry,40))drawSat(q,false);ctx.restore(); // enemy satellites clipped to vision union, fixed fog logic
+ for(let q of satellites)if(q.owner===me)drawSat(q,true)}
 for(let q of drones)if(Math.hypot(q.rx-me.x,q.ry-me.y)<=vision(me)){let sc=34;drawSpr(q.kind==='mine'?'droneMine':'droneFight',q.rx,q.ry,sc,q.ang+Math.PI/2);if(q.flash>0){ctx.beginPath();ctx.arc(q.rx,q.ry,11/cam.z,0,6.29);ctx.fillStyle='rgba(255,140,66,.5)';ctx.fill()}}
 for(let e of effects){if(e.t<0)continue;let _ex=e.muzzle&&e.owner?e.owner.rx??e.owner.x:e.x,_ey=e.muzzle&&e.owner?e.owner.ry??e.owner.y:e.y;if(Math.hypot(_ex-me.rx,_ey-me.ry)>vision(me)+120)continue; // fog cull effects
  let f=e.t/e.life,ex=e.anchor?(e.anchor.rx??e.anchor.x)+e.ox+(e.ring?0:e.x-(e.anchor.x+e.ox)):e.x,ey=e.anchor?(e.anchor.ry??e.anchor.y)+e.oy+(e.ring?0:e.y-(e.anchor.y+e.oy)):e.y;

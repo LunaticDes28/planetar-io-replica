@@ -49,6 +49,14 @@ clients older than `minProto` are told to reload.
 - Capture camera sway: subtle low-frequency screen swing during moon
   capture, max 7 screen px at full instability, damping to zero at
   capture, Focus camera only (Free pan untouched).
+- Satellite capture strengthened: assist over whole influence (r*7),
+  ceiling rel speed 240 (realistic launches 70-200; old ceiling was 51
+  Mercury / 65 Venus, never triggered in play), capture radius r+1200,
+  toast on entering influence. Headless intercepts: Mercury rel 70/150/200
+  captured in 10/6/7s, Venus 34/27/20s; >240 flybys escape. Clean capture,
+  no swing (light object).
+- Fog: enemy satellites clipped to vision union like bodies, no red
+  beacon/label for other players' satellites; own always visible.
 - Verified: node --check client+worker, comment-swallow grep, headless
   drone release sim (8 angles x mining/fighter, min distance 257/293 vs
   collision radius 214 over 10s). In-play feel unverified.
