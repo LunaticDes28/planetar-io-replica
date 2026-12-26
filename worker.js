@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-arena3';
+const BUILD='2026-12-26-beta1-arena4';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -986,7 +986,7 @@ export class Room{
    restore={...extrapolated(existing,now),index:idx,name:existing.name};
    this.log('restore',{id,seq,sessTag:sessTag(session),activeN:this.active(now).length});
   }else{
-   let st=stateFromPayload(p);
+   let st=stateFromPayload(p);if(isNew)Object.assign(st,{hp:1000,slots:[0,0,0,0,0],min:130,gas:25,tech:[],upg:[],mass:15626,fuel:1800,discScore:0,discovered:[],specialRes:{},battleScore:0,research:0,researchLeft:0,upgFrom:0,upgLeft:0});
    if(isNew||p.respawn){
     let rc=(this.respawns.get(id)||0)+(p.respawn?1:0);this.respawns.set(id,rc);
     spawn=spawnFor(idx,[...others.map(v=>extrapolated(v,now)),...this.bots],rc*1.7+idx); // separation vs real planets AND bots, at current extrapolated positions
@@ -1030,7 +1030,7 @@ export class Room{
   let url=new URL(req.url);
   let parts=url.pathname.split('/').filter(Boolean);
   if(parts[parts.length-1]==='ws')parts.pop();
-  this.room=parts[0]==='arena'?'ARENA-20261226-2036':decodeURIComponent(parts[parts.length-1]||'?').toUpperCase();
+  this.room=parts[0]==='arena'?'ARENA-20261226-2037':decodeURIComponent(parts[parts.length-1]||'?').toUpperCase();
   this.persistRoom();
   let now=Date.now();this.cleanup(now);this.advanceBots(now);this.maybeRollup(now);
   if((req.headers.get('Upgrade')||'').toLowerCase()==='websocket'){
