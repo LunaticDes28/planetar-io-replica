@@ -9,6 +9,37 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon7
+
+- Moon HP 750 (roaming and owned), health bar when owned or damaged,
+  capture does not reset HP. Regen 1/s owned after 10s without damage;
+  Mass/Quantum Converter heal shared: planet full rate (15/22 per s),
+  owned moon same rate capped 750 — converter is main repair.
+  Destroyed at 0: explosion, moon slots+buildings lost, owner loses
+  moon, respawns roaming at its orbit after 120s at full HP, toast.
+  HP synced via moonHp (Worker clamped 0-750).
+- Moon collisions universal: asteroids bounce/shatter and damage moon
+  scaled by closing speed; enemy planets push-out/bounce, both take
+  closing-speed damage with crash FX (owner exempt, orbit clears);
+  solar bodies grind heavy damage with warning (scripted moon cannot
+  be pushed out), sun 60/s; drones/satellites push-out/reflect and
+  damage moon on hard impact; bullets hit moon hitbox (friendly fire
+  exempt), rocket splash damages moon. Moon body indestructible in
+  position, HP/buildings vulnerable.
+- Trajectory vs mass bodies: line stops at sun surface (fatal, red
+  impact marker), never through sun. Solar bodies, moons and enemy
+  planets: predicted crash bounce (restitution .7 normal, tangential
+  scrub to .45) applied in prediction, line continues only with
+  calculated post-crash velocity, impact point marked, max 3 bounces.
+- Drone factory on moon transit: deploy at moon factory just outside
+  surface, initial velocity owner + moon orbital tangent + slot spin,
+  velocity-field steering with centripetal feedforward blends to
+  planet orbit ring, moon/planet avoidance, seamless handoff to
+  fighter idle/seek or mining work; return transit re-engages when
+  far from ring with no external target. Headless 8 phases x both
+  kinds: settle 1.0-6.3s, min planet centre 277 (surface 200),
+  min moon centre 64 (collision 62).
+
 ## 2026-12-27-beta1-moon6
 
 - Defense Turret damage 20 (supersedes moon5's 15 before it deployed),
