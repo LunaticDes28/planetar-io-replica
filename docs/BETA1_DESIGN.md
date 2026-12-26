@@ -17,11 +17,14 @@ Mode (Arena/Conquest) and play type (single/multi/room) are independent
 choices on the menu. Room codes carry the mode; joining a code joins that
 mode. Singleplayer Conquest must be fully playable with bots on both teams.
 
-1. **Arena (default mode):** full 8-planet solar system. Mercury → Neptune
+1. **Arena (default mode, 3 teams, no time limit):** full 8-planet solar
+   system, three teams in one system, endless score/discovery/expedition
+   play with no end goal. Mercury → Neptune
    orbit the star. Earth orbit is reserved for player/bot spawns (no NPC
    Earth). Uranus and Neptune are genuinely far: reaching them is a fuel
    navigation expedition, and finding them needs satellites/observatory.
-2. **Solar Conquest (new mode):** two solar systems, two teams. Conquer the
+2. **Solar Conquest (new mode, 2 teams, end goal):** two solar systems, two
+   teams, match ends by star capture (score fallback at time limit). Conquer the
    opponent team's solar system planet by planet, then their star. Defenders
    fight by forcing attackers into their own star while the attackers try to
    capture it.
@@ -145,7 +148,7 @@ Mechanic:
   sensor radius — exact position, name, orbit. Probe is consumed. This is
   the active, skill-based finder and the reason to build satellites before
   an expedition.
-- **Discovery is shared in Conquest** with your team, personal in Arena.
+- **Discovery is shared with your team** in both Arena (3 teams) and Conquest.
   First discovery of Uranus/Neptune in Arena announces to the room and pays
   a mineral/gas bounty; in Conquest it is team intelligence.
 - Minimap/system map: discovered planets, orbit rings, stars, teammates
@@ -157,9 +160,25 @@ satellite + 25 gas burn), bounty sizes. Scan/probe difficulty scales with
 distance: Mercury/Venus are found quickly, Uranus/Neptune are long projects.
 No planet starts discovered.
 
-## 3. Arena Beta 1 rules
+## 3. Arena Beta 1 rules — 3 teams, no time limit
 
-- Free-for-all, existing Arena room, 8 bots + humans, Earth-orbit spawns.
+Owner direction 2026-12-26: Arena default is a **3-team game mode with no
+time limit**; Conquest is the 2-team mode with an end goal. Arena is the
+endless living system; Conquest is the match.
+
+- Three teams (proposal: Red / Blue / Green, 4v4v4 including bots) in one
+  8-planet solar system. Teams spawn in separated Earth-orbit sectors.
+- No win condition, no timer. Score, discovery, planet orbit rewards and
+  team territory (which planets your team currently holds orbit rewards on)
+  are ongoing. Join/leave anytime; bots backfill teams.
+- Discovery is shared within a team. Expedition escort, outer-planet
+  contests and inner-system defence are team jobs.
+- Why 3 teams instead of FFA or 2 teams: two teams snowball (winner keeps
+  winning); three teams self-balance because the two weaker teams naturally
+  pressure the leader, and every fight has a third-party risk. FFA remains
+  possible as a room-code option for purists, but team Arena is default
+  because discovery, fuel logistics and Neptune expeditions are better
+  with teammates.
 - Score: existing score plus expedition bonuses — first discovery bounty,
   reaching/orbiting each planet (once per life per planet), outer-system
   survival time. Leaderboard shows discovered-planet count.

@@ -16,7 +16,7 @@ rockets, satellites and drones — and do not fall into the sun.
 
 | Mode | Status | Description |
 |---|---|---|
-| Arena | Live | Public free-for-all room with server bots. Beta 1 expands it to a full 8-planet solar system. |
+| Arena | Live | Public room with server bots. Beta 1: 3 teams, no time limit, full 8-planet solar system. |
 | Singleplayer | Live | Solo against 8 local bots. |
 | Room code | Live | Private room by code; share the link/code with friends. |
 | Solar Conquest (2 teams, 2 solar systems) | Beta 1 design | Conquer the opponent team's solar system. Defenders win fights by forcing attackers into their own star. See Beta 1 design. |
