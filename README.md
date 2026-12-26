@@ -128,3 +128,7 @@ See [`CHANGELOG.md`](CHANGELOG.md) for version history and
 - Play: public arena. Singleplayer: local bots. Room: private code.
 - Sandbox: password-gated local mode, 20 bots, full level, everything unlocked.
 - How to play / Records buttons in lobby: building explanations, achievements, play records.
+
+## Current scale (beta1-scale3, 2026-12-26)
+Sun r1400; Mercury orbit 2800 r260; Venus 4000 r340; Earth spawn 5600-7200; Mars 9000 r300; gas belt 11000 (width 1600); Jupiter 15000 r900; Saturn 22000 r800; Uranus 30000 r620; Neptune 40000 r600; boundary 50000.
+Modes: Play (public arena), Singleplayer, Room, Sandbox (password-gated, 20 bots, full unlock). Lobby help popup documents all buildings/research with icons; achievements + play records stored locally.

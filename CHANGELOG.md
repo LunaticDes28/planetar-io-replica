@@ -368,3 +368,11 @@ working log; the milestone sections above are the readable history.
 - How to play help panel in lobby explaining buildings/research/mechanics.
 - Satellite launch: emerges from launcher gate, close spin-orbit, leaves on tangent at non-overlapping angle; satellites persist server-side across refresh.
 - Fix: star-hash inline comment swallowed trajCache/boardCd/effects/addBurst (Connecting bug); syntax check now mandatory per deploy.
+
+## 2026-12-26 beta1-scale3 (help/drones/scale)
+- Lobby 4 equal-width rows: Play / Singleplayer+Room / Sandbox / How to play+Records.
+- Help/Records popup: sidebar sections Basics/Buildings/Research/Combat/Exploration/Records, tables with building/research icons, Close pinned bottom red.
+- Factory icons show real hexagon drone; fighter drones planets-only, mining drones red bullets (no beam), damped homing movement, slower orbits; satellite spin-orbit 0.45 rad/s.
+- Build cards 4 per row, cost top / energy above name, no icon overlap. Trajectory dash scales at zoom-out, red only on sun crash.
+- Sandbox planet draw fixed (sandbox mode was excluded from planet rendering); belt canvas square clipping fixed.
+- World scale: Sun r1400; Mercury 2800/r260, Venus 4000/r340, Earth spawn 5600-7200, Mars 9000/r300, belt 11000 w1600, Jupiter 15000/r900, Saturn 22000/r800, Uranus 30000/r620, Neptune 40000/r600, boundary 50000.
