@@ -53,7 +53,7 @@ Proposed Arena layout (tune in playtest; distances are the point):
 | Sun | 0 | 525 | — | — | Fuel source, death surface, gravity centre |
 | Mercury | 850 | 55 | 1.4 | 42 | Inner danger zone, rich, Collector-adjacent |
 | Venus | 1050 | 85 | 1.1 | 79 | Inner system, gas-rich |
-| Earth orbit | 1400–2200 band | — | — | — | **Reserved: player/bot spawns, no NPC Earth** |
+| Earth orbit | 1400–2200 band | — | — | — | **Reserved: player/bot spawns. No NPC Earth body: the players ARE the Earth-like planets, so there is no extra computer-controlled planet named Earth orbiting there** |
 | Mars | 2800 | 70 | 0.9 | 44 | Mid system, mineral-rich |
 | Asteroid belt | 3350 | — | — | — | Existing belt gameplay moves here |
 | Jupiter | 4200 | 280 | 0.35 | 274 | Gas giant, local gravity well, slingshot |
@@ -116,9 +116,12 @@ orbit, and a marker for free would delete the expedition.
 
 Mechanic:
 
+- **All planets start unknown.** Mercury, Venus, Mars, Jupiter, Saturn,
+  Uranus and Neptune are all undiscovered at spawn (owner direction
+  2026-12-26). No planet marker, name or orbit ring is given for free.
+  The only known geography is your own star and your Earth-orbit spawn band.
 - **Undiscovered:** planet exists physically (collision/gravity) but has no
-  marker, name or orbit ring on your map. Inner planets (Mercury, Venus,
-  Mars) start discovered — they are the known neighbourhood.
+  marker, name or orbit ring on your map until discovered.
 - **Observatory:** while built, slowly scans: reveals bearing (direction
   wedge) to the nearest undiscovered planet, then exact orbit ring after
   sustained scan. Observatory finally gets a real job.
@@ -135,8 +138,9 @@ Mechanic:
   space stays blank. The map is a toggle, not a permanent HUD tax.
 
 Open tuning: scan times, probe speed/range/cost (proposal: probe = one
-satellite + 25 gas burn), bounty sizes, whether Jupiter/Saturn start
-discovered (proposal: Jupiter yes, Saturn bearing-only, Uranus/Neptune no).
+satellite + 25 gas burn), bounty sizes. Scan/probe difficulty scales with
+distance: Mercury/Venus are found quickly, Uranus/Neptune are long projects.
+No planet starts discovered.
 
 ## 3. Arena Beta 1 rules
 
