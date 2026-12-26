@@ -9,6 +9,12 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon12
+
+- Removed floating 'ballistic trajectory - no thrust' world label
+  (overlapped moon/labels); trajectory assumes no thrust input,
+  stated in help/docs only.
+
 ## 2026-12-27-beta1-moon11
 
 - Empty message placeholder hidden: #msg pill no longer renders its
