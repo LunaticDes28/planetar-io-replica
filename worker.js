@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-board10';
+const BUILD='2026-12-26-beta1-wind75';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -44,7 +44,7 @@ function segCircleT(x1,y1,x2,y2,r){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy,c=x1*x1+
 function sunTouch(p,px,py){let R=SUN_R+radiusOf(p);return Math.hypot(p.x,p.y)<=R||segCircleT(px,py,p.x,p.y,R)!==null} // visual SUN_R + planet radius: touching is death
 function geoTotalOf(n){let t=0;for(let i=1;i<=n;i++)t+=180*Math.pow(.8,Math.pow(i-1,1.4));return t} // geothermal count decay parity client: marginal 180/144/100/64
 function energyCapOf(slots,x,y,hp){let d=Math.hypot(x||0,y||0),solar=60+200*Math.max(0,Math.min(1,(3600-d)/2800));
- return countId(slots,7)*50+countId(slots,8)*100+countId(slots,9)*125+countId(slots,16)*solar+geoTotalOf(countId(slots,21))}
+ return countId(slots,7)*75+countId(slots,8)*100+countId(slots,9)*125+countId(slots,16)*solar+geoTotalOf(countId(slots,21))}
 function energyUseOf(slots){return countId(slots,1)*30+countId(slots,2)*30+countId(slots,3)*90+countId(slots,4)*40
  +countId(slots,5)*50+countId(slots,6)*100+countId(slots,10)*10+countId(slots,11)*20
  +countId(slots,12)*20+countId(slots,13)*20+countId(slots,15)*40+countId(slots,17)*20+countId(slots,18)*100+countId(slots,22)*60+countId(slots,28)*60+countId(slots,29)*40+countId(slots,30)*40+countId(slots,31)*30+countId(slots,32)*50}
