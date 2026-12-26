@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-conn1';
+const BUILD='2026-12-26-beta1-arena2';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -78,7 +78,7 @@ function extrapolated(v,now){
  out.hp=hp;
  if(!dead&&(countId(v.slots,5)||countId(v.slots,6))&&out.gas>0){
   out.hp=Math.min(1000+25*Math.max(0,Math.min(15,(out.slots||[]).length)-5),out.hp+ea*((out.slots||[]).includes(6)?22:15)*eff); // converter heal, never resurrects dead
-  out.mass=Math.min(271854,(v.mass||15626)+ea*eff*(countId(v.slots,5)*320+countId(v.slots,6)*416));
+  out.mass=Math.min(271854,(v.mass||15626)+ea*eff*(countId(v.slots,5)*200+countId(v.slots,6)*260));
   let target=slotLevel(out.mass).slots;
   out.slots=[...(v.slots||[])];
   while(out.slots.length<target)out.slots.push(0)}
@@ -558,7 +558,7 @@ export class Room{
    b.gas+=countId(b.slots,4)*(belt?2.1:1.05)*eff*h;{let en=countId(b.slots,32);if(en&&b.tech.includes(19)){let conv=Math.min(en*eff*h,b.min/2);b.min-=conv*2;b.gas+=conv*1.5}}
    if((countId(b.slots,5)||countId(b.slots,6))&&b.gas>0){
     b.gas=Math.max(0,b.gas-h*.05*eff);if(b.hp>0)b.hp=Math.min(1000+25*Math.max(0,Math.min(15,(b.slots||[]).length)-5),b.hp+h*(countId(b.slots,6)?22:15)*eff); // heal never resurrects hp<=0
-    b.mass=Math.min(271854,(b.mass||15626)+h*eff*(countId(b.slots,5)*320+countId(b.slots,6)*416));
+    b.mass=Math.min(271854,(b.mass||15626)+h*eff*(countId(b.slots,5)*200+countId(b.slots,6)*260));
     let target=slotLevel(b.mass).slots;
     while(b.slots.length<target)b.slots.push(0)}
    // Bot upgrades: same 4.5x/1.5x costs, reserve kept, 40s job converts all placed.
@@ -1030,7 +1030,7 @@ export class Room{
   let url=new URL(req.url);
   let parts=url.pathname.split('/').filter(Boolean);
   if(parts[parts.length-1]==='ws')parts.pop();
-  this.room=parts[0]==='arena'?'ARENA-20261226-1721':decodeURIComponent(parts[parts.length-1]||'?').toUpperCase();
+  this.room=parts[0]==='arena'?'ARENA-20261226-2035':decodeURIComponent(parts[parts.length-1]||'?').toUpperCase();
   this.persistRoom();
   let now=Date.now();this.cleanup(now);this.advanceBots(now);this.maybeRollup(now);
   if((req.headers.get('Upgrade')||'').toLowerCase()==='websocket'){
