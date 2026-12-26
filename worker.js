@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-hp0';
+const BUILD='2026-12-26-proto8-bots8';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -60,6 +60,7 @@ function extrapolated(v,now){
  if(age<.05){pub.age=age;return pub}
  let x=v.x,y=v.y,vx=v.vx,vy=v.vy,steps=Math.min(7200,Math.ceil(age/.25)),h=age/steps;
  let hp=v.hp||0,dead=hp<=0,aliveAge=0,sunHit=SUN_R+radiusOf(v);
+ if(dead){pub.age=0;pub.hp=0;return pub} // DEAD: frozen position/economy/fuel/research/upgrade, leaderboard hp<=0 excluded client
  for(let i=0;i<steps;i++){let px0=x,py0=y,d=Math.hypot(x,y)||1,k=-gravG(d)/(d*MOMENTUM_INERTIA);
   vx+=k*x*h;vy+=k*y*h;x+=vx*h;y+=vy*h;aliveAge=(i+1)*h;
   if(Math.hypot(x,y)<=sunHit||segCircleT(px0,py0,x,y,sunHit)!==null){hp=0;dead=true;break} // surface touching sun (<=SUN_R+radius) dies, swept, no pass-through
@@ -78,9 +79,9 @@ function extrapolated(v,now){
   out.slots=[...(v.slots||[])];
   while(out.slots.length<target)out.slots.push(0)}
  out.score=scoreOf(out);
- if(out.fuel!==undefined)out.fuel=Math.max(0,out.fuel-age);
- if(out.researchLeft!==undefined)out.researchLeft=Math.max(0,out.researchLeft-age);
- if(out.upgLeft!==undefined)out.upgLeft=Math.max(0,out.upgLeft-age);
+ if(out.fuel!==undefined)out.fuel=Math.max(0,out.fuel-ea);
+ if(out.researchLeft!==undefined)out.researchLeft=dead?0:Math.max(0,out.researchLeft-ea);
+ if(out.upgLeft!==undefined)out.upgLeft=dead?0:Math.max(0,out.upgLeft-ea);
  return out;
 }
 function cleanSlots(v){return Array.isArray(v)?v.slice(0,MAX_SLOTS).map(x=>{x=+x|0;return x>=0&&x<=20?x:0}):Array(5).fill(0)}
@@ -111,8 +112,8 @@ async function sha256Hex(s){
 function constEq(a,b){a=String(a||'');b=String(b||'');let d=a.length^b.length;
  for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0}
 
-const BOT_NAMES=["Orbitalis","Kite","Drifter","Vesper","Comet","Nebula","Zenith","Aurora","Pulsar","Quasar","Eclipse","Solstice","Perihelion","Aphelion","Umbra","Corona","Meteor","Aster","Lyra","Vega","Orion","Cygnus","Kepler","Halley"];
-function pickBotDefs(){let p=[...BOT_NAMES];for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,3).map((nm,i)=>[nm,[2.2,3.8,5.4][i],[1750,1400,2000][i]])}
+const BOT_COUNT=8;const BOT_NAMES=["Orbitalis","Kite","Drifter","Vesper","Comet","Nebula","Zenith","Aurora","Pulsar","Quasar","Eclipse","Solstice","Perihelion","Aphelion","Umbra","Corona","Meteor","Aster","Lyra","Vega","Orion","Cygnus","Kepler","Halley"];
+function pickBotDefs(){let p=[...BOT_NAMES];for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,BOT_COUNT).map(nm=>[nm])} // 8 bots; spawnFor golden-angle lanes place them
 const BLD_COST={1:[50,0,0],2:[50,0,0],3:[50,150,0],4:[75,0,2],5:[75,0,1],6:[150,100,0],7:[25,0,0],8:[50,0,0],9:[75,0,0],10:[125,0,3],11:[175,50,0],12:[200,75,7],13:[100,50,4],14:[100,50,5],15:[100,50,6],16:[250,0,8],17:[250,0,10],18:[250,0,16],19:[200,200,9],20:[200,200,11],21:[250,50,15]}; // upgraded tiers at normal base cost; 4.5x/1.5x is upgrade-job only (UPGRADE_COST)
 const UPGRADE={2:3,5:6,7:8,8:9,10:11},UPGRADE_COST={2:[225,225],5:[675,150],7:[225,0],8:[340,0],10:[790,75]}; // 4.5x mineral/1.5x gas, upgrade job ONLY
 const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[150,50,[2]],5:[100,50,[2]],6:[100,100,[4]],7:[200,100,[3,6]],8:[100,50,[5]],9:[100,100,[6,8,10]],10:[125,50,[1]],11:[125,200,[3,10]],12:[400,0,[7]],13:[200,200,[11,9]],14:[200,200,[7,13]],15:[100,50,[5]],16:[50,50,[2]]};
@@ -330,7 +331,7 @@ export class Room{
    }catch(e){}
   }
   for(let row of this.sql.exec("SELECT val FROM room_meta WHERE key='bots'")){
-   try{let b=JSON.parse(row.val);if(Array.isArray(b.bots)&&b.bots.length===3){
+   try{let b=JSON.parse(row.val);if(Array.isArray(b.bots)&&b.bots.length===BOT_COUNT){
     if(b.build===BUILD&&Array.isArray(b.bots)){this.bots=b.bots;this.botsT=b.botsT||0}
      else{this.bots=freshBots();this.botsT=Date.now();
       this.log('bot_reset',{reason:'build_mismatch',from:String(b.build||'').slice(0,40)})}}}catch(e){}
