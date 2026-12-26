@@ -2161,14 +2161,7 @@ if(mode==='menu'||(room&&!hasNetSnap)){
 }else{
 let seenRow=new Set(),real=[me,...remotes].filter(p=>(p===me?!dead:(p.hp??1)>0)).filter(p=>{let k=p===me?CLIENT_ID:p.id;return!k||(!seenRow.has(k)&&seenRow.add(k))}),rows=[...real.map(p=>({...p,tag:p===me?' (you)':' (player)'})),...bots.filter(p=>(p.hp??1)>0).map(p=>({...p,tag:' (bot)'}))].sort((a,b)=>(b.score||0)-(a.score||0));
 let esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let html='';
-let teamsPresent=[...new Set(rows.map(p=>p.team).filter(t=>t>=0))].sort();
-if(teamsPresent.length>1){
- for(let t of teamsPresent){let tr=rows.filter(p=>p.team===t).sort((a,b)=>(b.score||0)-(a.score||0));
-  let total=tr.reduce((sum,p)=>sum+Math.floor(p.score||0),0);
-  html+=`<div style="background:transparent;border:0;padding:6px 8px 2px;color:${TEAM_COLS[t]};font-size:11px;letter-spacing:.08em"><span>${TEAM_NAMES[t].toUpperCase()} TEAM</span><b class=score>${total}</b></div>`;
-  html+=tr.map(p=>`<div style="border-left-color:${TEAM_COLS[t]}"><span class=pname title="${esc(p.name+(p.tag===' (bot)'?' (bot)':''))}">${esc(p.name+(p.tag===' (bot)'?' (bot)':''))}</span><b class=score>${Math.floor(p.score||0)}</b></div>`).join('')}}
-else html=rows.map(p=>`<div><span class=pname title="${esc(p.name+(p.tag===' (bot)'?' (bot)':''))}">${esc(p.name+(p.tag===' (bot)'?' (bot)':''))}</span><b class=score>${Math.floor(p.score||0)}</b></div>`).join('');
+let html=rows.map(p=>`<div style="${p.team>=0?'border-left-color:'+TEAM_COLS[p.team]:''}"><span class=pname title="${esc(p.name+(p.tag===' (bot)'?' (bot)':''))}">${esc(p.name+(p.tag===' (bot)'?' (bot)':''))}</span><b class=score>${Math.floor(p.score||0)}</b></div>`).join('');
 if(html!==lastBoardHtml){lastBoardHtml=html;hudEls.boardRows.innerHTML=html}
 hudEls.roomTitle.textContent=rows.length+' Planet'+(rows.length===1?'':'s')}}
 }
