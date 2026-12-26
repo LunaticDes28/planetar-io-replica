@@ -1,8 +1,8 @@
-const BUILD='2026-12-26-proto8-satbalance';
-const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
-const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
+const BUILD='2026-12-26-beta1-arena1';
+const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
+const MAX_REAL=999,SUN_R=525,MAX_SLOTS=15,FAR_R=11500,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
-const SLOT_MASS=[15625,22500,30625,40000,50625,62500,75625,90000,105625,122500,140625],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=2600,BELT_W=380;
+const SLOT_MASS=[15625,22500,30625,40000,50625,62500,75625,90000,105625,122500,140625],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=3350,BELT_W=380;
 const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
 function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}
@@ -50,7 +50,7 @@ function rocketSpikeReady(b){return countId(b.slots,14)>0&&(b.batteryCharge||0)>
 function energyEffOf(slots,x,y,hp){const cap=energyCapOf(slots,x,y,hp),use=energyUseOf(slots);
  return use<=0?1:Math.min(1,cap/use)}
 function publicPlayer(v){
- return{id:v.id,name:v.name,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
+ return{id:v.id,name:v.name,team:Number.isInteger(v.team)?v.team:-1,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
   hp:v.hp,slots:v.slots,bldHp:(v.slots||[]).map(()=>100),min:v.min,gas:v.gas,shieldOn:!!v.shieldOn,tech:v.tech,upg:v.upg||[],mass:v.mass,
   fuel:v.fuel,aimAng:v.aimAng??null,aimPoint:v.aimPoint||null,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0,pendingPreMass:0,pendingDeathSlots:5,pendingTech:[]},score:scoreOf(v)};
 }
@@ -113,7 +113,7 @@ async function sha256Hex(s){
 function constEq(a,b){a=String(a||'');b=String(b||'');let d=a.length^b.length;
  for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0}
 
-const BOT_COUNT=8;const BOT_NAMES=["Orbitalis","Kite","Drifter","Vesper","Comet","Nebula","Zenith","Aurora","Pulsar","Quasar","Eclipse","Solstice","Perihelion","Aphelion","Umbra","Corona","Meteor","Aster","Lyra","Vega","Orion","Cygnus","Kepler","Halley"];
+const BOT_COUNT=9;const BOT_NAMES=["Orbitalis","Kite","Drifter","Vesper","Comet","Nebula","Zenith","Aurora","Pulsar","Quasar","Eclipse","Solstice","Perihelion","Aphelion","Umbra","Corona","Meteor","Aster","Lyra","Vega","Orion","Cygnus","Kepler","Halley"];
 function pickBotDefs(){let p=[...BOT_NAMES];for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,BOT_COUNT).map(nm=>[nm])} // 8 bots; spawnFor golden-angle lanes place them
 const BLD_COST={1:[50,0,0],2:[50,0,0],3:[50,150,0],4:[75,0,2],5:[75,0,1],6:[150,100,0],7:[25,0,0],8:[50,0,0],9:[75,0,0],10:[125,0,3],11:[175,50,0],12:[200,75,7],13:[100,50,4],14:[100,50,5],15:[100,50,6],16:[250,0,8],17:[250,0,10],18:[250,0,16],19:[200,200,9],20:[200,200,11],21:[250,50,15]}; // upgraded tiers at normal base cost; 4.5x/1.5x is upgrade-job only (UPGRADE_COST)
 const UPGRADE={2:3,5:6,7:8,8:9,10:11},UPGRADE_COST={2:[225,225],5:[675,150],7:[225,0],8:[340,0],10:[790,75]}; // 4.5x mineral/1.5x gas, upgrade job ONLY
@@ -278,14 +278,14 @@ function botNavSlew(b,want,dt){ // parity client: thrust direction slew <=1.5rad
  b._navAng+=Math.max(-maxTurn,Math.min(maxTurn,d));
  b._navPow=Math.min(1,(b._navPow||0)+dt*2);
  return[Math.cos(b._navAng),Math.sin(b._navAng),(want[2]||1)*b._navPow*Math.max(.35,Math.cos(d/2))]}
-function freshBot(name,a,r){
+function freshBot(name,a,r,team=-1){
  let x=Math.cos(a)*r,y=Math.sin(a)*r;
  return{bot:true,name,x,y,vx:-Math.sin(a)*circVel(r),vy:Math.cos(a)*circVel(r),
-  hp:1000,slots:Array(5).fill(0),min:130,gas:25,
+  hp:1000,team,slots:Array(5).fill(0),min:130,gas:25,
   tech:[],upg:[],mass:15626,batteryCharge:0,rot:Math.random()*6,fuel:1800,score:580,stance:'truce',fireCd:0,burst:0};
 }
 function freshBots(){let names=pickBotDefs().map(d=>d[0]),placed=[];
- return names.map((nm,i)=>{let sp=spawnFor(i,placed,i*2.1+1.3);let b=freshBot(nm,sp.angle,sp.radius);placed.push(b);return b})}
+ return names.map((nm,i)=>{let sp=spawnFor(i,placed,i*2.1+1.3);let b=freshBot(nm,sp.angle,sp.radius,i%3);placed.push(b);return b})}
 const EVENT_RULES={
  bullet:{cap:15,slots:[10,11],range:820},mg:{cap:15,slots:[11],range:820},
  laser:{cap:20,slots:[12],range:870},rocket:{cap:120,slots:[20],range:1800},
@@ -567,7 +567,7 @@ export class Room{
    let tur=countId(b.slots,10)+countId(b.slots,11)*2+countId(b.slots,12)*2;
    b.fireCd=(b.fireCd||0)-h;b.laserCd=(b.laserCd||0)-h;b.rocketCd=(b.rocketCd||0)-h;b.satCd=(b.satCd||0)-h;b.hitCd=Math.max(0,(b.hitCd||0)-h);
    let cand=null,bd=1e18;
-   for(let p of[...humans,...this.bots.filter(q=>q!==b)]){if(!p||p.hp<=0)continue;let dd=Math.hypot(p.x-b.x,p.y-b.y);if(dd>=700||sunOccludes(b.x,b.y,p.x,p.y))continue;
+   for(let p of[...humans,...this.bots.filter(q=>q!==b)]){if(!p||p.hp<=0)continue;if(this.room==='ARENA'&&Number.isInteger(b.team)&&b.team===p.team)continue;let dd=Math.hypot(p.x-b.x,p.y-b.y);if(dd>=700||sunOccludes(b.x,b.y,p.x,p.y))continue;
     let tof=dd/340,la=Math.atan2(p.y+(p.vy||0)*tof-b.y,p.x+(p.vx||0)*tof-b.x);
     // Target ONLY if some owned weapon can hit (exact arc, or satellite
     // orbital no-arc). Out of every arc: no lock/aim/reposition at all.
@@ -630,7 +630,7 @@ export class Room{
    {let sp=Math.hypot(b.vx,b.vy);if(sp>360){b.vx*=360/sp;b.vy*=360/sp}} // pathological speed sanity clamp (also repairs persisted pre-fix accumulated velocity)
    b.x+=b.vx*h;b.y+=b.vy*h; // position integration (was swallowed by comment: velocity accumulated unbounded at fixed point)
    if(sunTouch(b,px0,py0))b.hp=0;else b.hp=Math.max(0,b.hp-farDps(Math.hypot(b.x,b.y))*h); // sun surface touch lethal post-move swept; far smoothstep ramp
-   if(b.hp<=0||b.fuel<=0){let sp=spawnFor((Math.random()*12)|0,[...this.players.values(),...this.bots.filter(q=>q!==b)],Math.random()*6.283);Object.assign(b,freshBot(b.name,sp.angle,sp.radius))}
+   if(b.hp<=0||b.fuel<=0){let sp=spawnFor((Math.random()*12)|0,[...this.players.values(),...this.bots.filter(q=>q!==b)],Math.random()*6.283);Object.assign(b,freshBot(b.name,sp.angle,sp.radius,b.team))}
    b.score=scoreOf(b);
   }
   // Contact resolution every sub-step: humans advance in local extrapolated
@@ -711,6 +711,7 @@ export class Room{
    let targetBot=targetId.startsWith('bot:')?this.bots.find(b=>b.name===targetId.slice(4)):null;
    let target=targetBot||this.players.get(targetId);
    if(!target||(!targetBot&&!activeSet.has(target))){drop('target_inactive');continue}
+   if(this.room==='ARENA'&&Number.isInteger(attacker.team)&&attacker.team===target.team){drop('friendly');continue}
    if(src==='drone'&&!attacker.tech.includes(14)){drop('no_weapon');continue}
    if(rule.slots&&!rule.slots.some(id=>attacker.slots.includes(id))){drop('no_weapon');continue}
    let dmg=clamp(ev.dmg,0,rule.cap,0);
@@ -747,11 +748,11 @@ export class Room{
   return accepted;
  }
  snapshot(now,selfId=null,extra={}){
-  let activeList=this.active(now);let players=activeList.map(v=>extrapolated(v,now));
+  let activeList=this.active(now);let players=activeList.map(v=>{let e=extrapolated(v,now);if(this.room!=='ARENA')e.team=-1;return e});
   let self=selfId&&this.players.has(selfId)?extrapolated(this.players.get(selfId),now):null;
   let host=[...activeList].sort((a,b)=>(a.joinedAt||a.t)-(b.joinedAt||b.t)||a.id.localeCompare(b.id))[0];
   return{build:BUILD,cap:MAX_REAL,realCount:players.length,hostId:host?host.id:null,
-   you:self?{...self}:null,bots:this.bots.map(b=>({...b,score:scoreOf(b)})),
+   you:self?{...self}:null,bots:this.bots.map(b=>({...b,team:this.room==='ARENA'?b.team:-1,score:scoreOf(b)})),chats:(this.chats||[]).filter(c=>now-c.t<15000).slice(-20),
    // Shot queue (every enemy shot) + in-flight authoritative projectiles
    // fallback: client spawns each unseen shotId body exactly once.
    shots:(this.shotEvents||[]).filter(q=>now-q.t<(q.src==='rocket'?13000:3000)).slice(-96),
@@ -998,6 +999,17 @@ export class Room{
    if(isNew)this.log('join',{id,seq,sessTag:sessTag(session),activeN:this.active(now).length});
    this.acceptShots(p,existing,now);accepted=this.acceptEvents(p,existing,now);
   }
+  if(this.room==='ARENA'&&!Number.isInteger(existing.team)){let counts=[0,0,0];
+   for(let v of this.active(now))if(v.id!==id&&Number.isInteger(v.team))counts[v.team]++;
+   for(let b of this.bots)if(Number.isInteger(b.team))counts[b.team]++;
+   existing.team=counts.indexOf(Math.min(...counts))}
+  if(this.room!=='ARENA')existing.team=-1;
+  if(Array.isArray(p.chats)){this.chats=this.chats||[];
+   for(let c of p.chats.slice(0,5)){let text=String(c&&c.text||'').replace(/[<>&]/g,'').trim().slice(0,120);
+    if(!text)continue;
+    if(this.chats.filter(q=>q.from===id&&now-q.t<10000).length>=5)break;
+    this.chats.push({id:String(c.id||now+Math.random()).slice(0,64),from:id,name:existing.name,team:existing.team,scope:c.scope==='team'?'team':'all',text,t:now})}
+   this.chats=this.chats.filter(c=>now-c.t<30000).slice(-50)}
   existing.score=scoreOf(existing);
   this.dirty.add(id);
   this.flushSql(!!(isNew||p.join||p.respawn));

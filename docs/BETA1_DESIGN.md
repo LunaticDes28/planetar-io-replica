@@ -88,7 +88,18 @@ Notes:
 - Jupiter/Saturn get local gravity (first version: only gas giants, capped
   influence radius). Rocky planets are solid collision bodies first; local
   gravity for all planets is a later tuning step if performance allows.
-- Planets are indestructible in Beta 1. No colonisation in Arena v1.
+- **Planets are not killable in Beta 1.** They are indestructible bodies:
+  you collide, orbit, capture and harvest them, you cannot destroy them.
+  Killable planets would break discovery, capture, special resources and
+  expedition planning, and invite griefing the map itself. If destruction
+  is ever added, it needs a long respawn and is a later decision.
+- **Planet gravity:** every solar planet pulls you. Surface gravity scales
+  with density, influence radius is 7x body radius, force falls with
+  distance squared and tapers to zero at the edge. Rocky planets pull
+  hard for their size, gas giants pull over a huge area. Use it for
+  slingshots, orbit capture and refuel orbits; fear it when a defender
+  shoves you toward a planet or star.
+- No colonisation in Arena v1.
   Capturing is a Conquest mechanic; Arena planets give refuel/resource/
   discovery rewards for reaching and orbiting them.
 
@@ -154,6 +165,10 @@ Mechanic:
 - **Discovery is shared with your team** in both Arena (3 teams) and Conquest.
   First discovery of Uranus/Neptune in Arena announces to the room and pays
   a mineral/gas bounty; in Conquest it is team intelligence.
+- **In-game chat (arras.io style):** Enter opens chat, Tab switches
+  team/all, messages show as overhead bubbles above your planet plus a
+  small fading log, name in team colour, rate-limited and length-capped.
+  Team chat is for capture calls: "push star", "Neptune found", "help ring".
 - Minimap/system map: discovered planets, orbit rings, stars, teammates
   (Conquest), bearing wedges for partially scanned planets. Undiscovered
   space stays blank. The map is a toggle, not a permanent HUD tax.
@@ -275,11 +290,21 @@ Capture points: every planet, and finally the star.
    discovery of that system region, and a forward respawn option at owned
    outer planets (proposal: respawn at owned Jupiter/Saturn/Uranus/Neptune
    after death, with retained-mass rules unchanged).
-4. **Star capture** is the win: capture ring is the dangerous inner orbit
-   (proposal: r 700–1000 from star centre, inside Collector-profitable,
-   sun-fall-risk space). Hold it uncontested for a long capture
-   (proposal: 90s cumulative, progress decays when no attacker present,
-   resets if all attackers die/leave the inner system).
+4. **Star capture — easy to understand, exciting to do.** One rule:
+   **stay in the glowing ring around the enemy star to capture it.**
+   - Capture ring: inner orbit r 700–1000 from star centre, drawn as a
+     bright team-coloured ring with a progress arc around the star.
+     Everyone can see capture progress from anywhere on the system map.
+   - Progress fills while attackers are in the ring and no defender is:
+     1 attacker = 90s, each extra attacker +50% speed, cap 3x.
+   - Defender enters ring = capture pauses (contested). Defender does not
+     need to kill attackers, only enter and push them out / into the star.
+   - No attacker in ring = progress decays slowly, checkpoints lock at
+     25% / 50% / 75% so a heroic push is never fully wasted.
+   - Announcements at 25/50/75/90%: "Red is capturing Blue's star — 75%!"
+   - 100% = system conquered, victory, reset cycle, players stay.
+   That is the whole mechanism. No buttons, no items, no menus: fly into
+   the ring, survive gravity and defenders, hold it.
 5. Win also by score at time limit (proposal: 45 min): planets owned +
    star-capture progress + kills. Early win only by star capture.
 6. Comeback: losing team respawns faster and its star capture ring is
