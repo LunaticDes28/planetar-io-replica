@@ -115,18 +115,18 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-beta1-scale1';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-beta1-big1';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
-const SUN_R=525,PLANET_R=50,BELT_R=5600,BELT_W=380,MAX_SLOTS=15,FAR_R=23000,FAR_RAMP=1500,FAR_DPS=100;
+const SUN_R=900,PLANET_R=50,BELT_R=5600,BELT_W=380,MAX_SLOTS=15,FAR_R=23000,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
 const SOLAR_BODIES=[
-{name:'Mercury',disc:500,orbit:1400,r:55,density:1.4,col:'#b8a89a',res:'Heat Alloy',phase:.7},
-{name:'Venus',disc:700,orbit:1900,r:85,density:1.1,col:'#e8c47a',res:'Acid Gas',phase:2.4},
-{name:'Mars',disc:1200,orbit:4600,r:70,density:.9,col:'#d96a3d',res:'Iron',phase:4.1},
-{name:'Jupiter',disc:2500,orbit:7600,r:280,density:.35,col:'#d8b48f',res:'Helium-3',phase:1.2},
-{name:'Saturn',disc:4000,orbit:10500,r:240,density:.3,col:'#e6d3a3',res:'Ring Ice',phase:5.3,rings:true},
-{name:'Uranus',disc:6500,orbit:14500,r:170,density:.45,col:'#8fd8d8',res:'Exotic Ice',phase:3.0},
-{name:'Neptune',disc:10000,orbit:19000,r:165,density:.5,col:'#4d7dff',res:'Deep Exotic',phase:.2}];
+{name:'Mercury',disc:500,orbit:1400,r:120,density:1.4,col:'#b8a89a',res:'Heat Alloy',phase:.7},
+{name:'Venus',disc:700,orbit:1900,r:180,density:1.1,col:'#e8c47a',res:'Acid Gas',phase:2.4},
+{name:'Mars',disc:1200,orbit:4600,r:150,density:.9,col:'#d96a3d',res:'Iron',phase:4.1},
+{name:'Jupiter',disc:2500,orbit:7600,r:520,density:.35,col:'#d8b48f',res:'Helium-3',phase:1.2},
+{name:'Saturn',disc:4000,orbit:10500,r:450,density:.3,col:'#e6d3a3',res:'Ring Ice',phase:5.3,rings:true},
+{name:'Uranus',disc:6500,orbit:14500,r:320,density:.45,col:'#8fd8d8',res:'Exotic Ice',phase:3.0},
+{name:'Neptune',disc:10000,orbit:19000,r:310,density:.5,col:'#4d7dff',res:'Deep Exotic',phase:.2}];
 let discovered=new Set(),specialRes={},discScore=0,battleScore=0,scanProg=0,landedOn=null,myMoon=null;
 const MOONS=Array.from({length:6},(_,i)=>({id:i,name:'Moon '+(i+1),orbit:3000+i*2200,r:34,phase:i*1.07,owner:null,cap:0}));
 function moonPos(m,t){if(m.owner){let a=t*.5+m.phase;return{x:m.owner.x+Math.cos(a)*190,y:m.owner.y+Math.sin(a)*190,vx:m.owner.vx,vy:m.owner.vy}}
@@ -543,7 +543,7 @@ function pickSpawn(others,index,seed){others=others||[];let lanes=spawnLanes(oth
   if(k>=lanes.length&&minD>=750)return cand}
  return best}
 const MOMENTUM_INERTIA=4/3; // ESCAPE-FAVORED: g(r) magnitude UNCHANGED but gravity accumulation /I=0.75x, thruster FULL raw (not divided): thrust/(g/I)=1.333x old ratio, radial-escape radius moves inward (R126 1thr 1152->1029, 2thr 1008->917, 3thr 942->861), orbital time x1.155. Asteroids/shards/bullets raw gravity.
-function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}function rawCircVel(r){return Math.sqrt(gravG(r)*r)}function thrustAccel(p,count){let r=Math.max(SUN_R+50,Math.hypot(p.x,p.y));
+function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-575)/170)}function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}function rawCircVel(r){return Math.sqrt(gravG(r)*r)}function thrustAccel(p,count){let r=Math.max(SUN_R+50,Math.hypot(p.x,p.y));
  let inertia=Math.pow(Math.max(.6,planetMass(p)),-.25); // heavier planet accelerates slower
  return 7.9*Math.min(2,Math.sqrt(Math.max(1,count)))*Math.max(.65,Math.min(1.65,Math.sqrt(1200/r)))*inertia}
  // thrustAccel applied FULL in verlet (only gravity divided by MOMENTUM_INERTIA): escape-favored, thrust/(g/I) R126 r700 .30 r900 .67 r1000 .92 r1100 1.20 r1250 1.57 (old .22/.50/.69/.90/1.18)
@@ -2075,12 +2075,12 @@ __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
   ctx.beginPath();ctx.arc(bp.x,bp.y,bd.r,0,6.29);ctx.fillStyle=bd.col;ctx.fill();ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.28)';ctx.stroke();
   if(bd.rings){ctx.save();ctx.translate(bp.x,bp.y);ctx.rotate(-.35);ctx.beginPath();ctx.ellipse(0,0,bd.r*1.65,bd.r*.42,0,0,6.29);ctx.strokeStyle='rgba(230,211,163,.75)';ctx.lineWidth=16;ctx.stroke();ctx.restore()}
   if(bd.name==='Jupiter'){ctx.save();ctx.beginPath();ctx.arc(bp.x,bp.y,bd.r,0,6.29);ctx.clip();ctx.fillStyle='rgba(190,120,70,.55)';ctx.fillRect(bp.x-bd.r,bp.y-bd.r*.35,bd.r*2,bd.r*.28);ctx.fillRect(bp.x-bd.r,bp.y+bd.r*.18,bd.r*2,bd.r*.24);ctx.beginPath();ctx.ellipse(bp.x+bd.r*.35,bp.y+bd.r*.42,bd.r*.28,bd.r*.16,0,0,6.29);ctx.fillStyle='#c94f38';ctx.fill();ctx.restore()}
-  if(known){ctx.fillStyle='#fff';ctx.font='700 '+(15/cam.z)+'px system-ui';ctx.textAlign='center';ctx.fillText(bd.name,bp.x,bp.y-bd.r-14/cam.z)}}}
+  if(known)text(bd.name,bp.x,bp.y-bd.r-16/cam.z,15/cam.z)}}
 {for(let m of MOONS){let mp=moonPos(m,simTime);if(Math.hypot(mp.x-me.rx,mp.y-me.ry)>vision(me)+60)continue;
   ctx.beginPath();ctx.arc(mp.x,mp.y,m.r,0,6.29);ctx.fillStyle='#c8ccd4';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=m.owner===me?'#35c759':'rgba(0,0,0,.3)';ctx.stroke();
   ctx.fillStyle='rgba(90,95,105,.5)';ctx.beginPath();ctx.arc(mp.x-10,mp.y-6,7,0,6.29);ctx.fill();ctx.beginPath();ctx.arc(mp.x+12,mp.y+10,5,0,6.29);ctx.fill();
   if(m.cap>0&&m.owner!==me){ctx.beginPath();ctx.arc(mp.x,mp.y,m.r+12,-1.57,-1.57+6.29*m.cap/10);ctx.strokeStyle='#ffd83d';ctx.lineWidth=5/cam.z;ctx.stroke()}
-  if(m.owner===me||Math.hypot(mp.x-me.rx,mp.y-me.ry)<420){ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='600 '+(10/cam.z)+'px system-ui';ctx.textAlign='center';ctx.fillText(m.owner===me?'your moon':'moon',mp.x,mp.y-m.r-8/cam.z)}}}
+  if(m.owner===me||Math.hypot(mp.x-me.rx,mp.y-me.ry)<420){text(m.owner===me?'your moon':'moon',mp.x,mp.y-m.r-8/cam.z,10/cam.z,'rgba(255,255,255,.8)')}}}
 {let vr2=vision(me);for(let a of asteroids){let dx=a.rx-me.rx,dy=a.ry-me.ry;
  if(dx*dx+dy*dy>vr2*vr2)continue;drawSpr('ast'+(a.variant??0),a.rx,a.ry,a.r*2.5,a.seed);if(a.massive){ctx.save(); // no red ring: size + HP bar + warning toast distinguish massive
  // subtle flat facets + craters (no dark crack stroke): deterministic from seed, clipped to body

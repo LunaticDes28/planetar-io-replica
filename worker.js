@@ -1,10 +1,10 @@
-const BUILD='2026-12-26-beta1-scale1';
+const BUILD='2026-12-26-beta1-big1';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
-const MAX_REAL=999,SUN_R=525,MAX_SLOTS=15,FAR_R=23000,FAR_RAMP=1500,FAR_DPS=100;
+const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=23000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
 const SLOT_MASS=[15625,22500,30625,40000,50625,62500,75625,90000,105625,122500,140625],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=5600,BELT_W=380;
 const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
-function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-(SUN_R+50))/170)}
+function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-575)/170)}
 function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}
 function thrustAccel(x,y,count,mass){let r=Math.max(SUN_R+50,Math.hypot(x,y));
  let R=radiusOf({mass:mass||0}),inertia=Math.pow(Math.max(.6,R*R/2500),-.25);
