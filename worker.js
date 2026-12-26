@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-toptier2';
+const BUILD='2026-12-26-beta1-arch1';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -47,7 +47,7 @@ function energyCapOf(slots,x,y,hp){let d=Math.hypot(x||0,y||0),solar=20+180*Math
  return countId(slots,7)*50+countId(slots,8)*100+countId(slots,9)*125+countId(slots,16)*solar+countId(slots,21)*geoEnergyOf(hp===undefined?1000:hp)}
 function energyUseOf(slots){return countId(slots,1)*30+countId(slots,2)*30+countId(slots,3)*90+countId(slots,4)*40
  +countId(slots,5)*50+countId(slots,6)*100+countId(slots,10)*10+countId(slots,11)*20
- +countId(slots,12)*20+countId(slots,13)*20+countId(slots,15)*40+countId(slots,17)*20+countId(slots,18)*100+countId(slots,22)*60+countId(slots,23)*40+countId(slots,24)*80+countId(slots,26)*20+countId(slots,27)*120}
+ +countId(slots,12)*20+countId(slots,13)*20+countId(slots,15)*40+countId(slots,17)*20+countId(slots,18)*100+countId(slots,22)*60+countId(slots,23)*40+countId(slots,24)*80+countId(slots,26)*20+countId(slots,27)*120+countId(slots,28)*60+countId(slots,29)*40+countId(slots,30)*40}
 const ROCKET_SPIKE=600; // parity client: rocket launch consumes 600mAs battery spike charge, Battery required
 function rocketSpikeReady(b){return countId(b.slots,14)>0&&(b.batteryCharge||0)>=ROCKET_SPIKE}
 function energyEffOf(slots,x,y,hp){const cap=energyCapOf(slots,x,y,hp),use=energyUseOf(slots);
@@ -70,8 +70,8 @@ function extrapolated(v,now){
   {let fd=farDps(Math.hypot(x,y));if(fd>0){hp=Math.max(0,hp-fd*h);if(hp<=0){dead=true;break}}}}
  let out={...pub,x,y,vx,vy,age};
  let eff=energyEffOf(v.slots,v.x,v.y,v.hp),ea=dead?aliveAge:age; // economy only while alive
- out.min=Math.max(0,(v.min||0)+(1+(countId(v.slots,2)*2.8+countId(v.slots,3)*7.5)*eff)*ea-(((v.tech||[]).includes(12)&&v.shieldOn)?4*ea:0));
- out.shieldOn=!!((v.tech||[]).includes(12)&&(v.shieldOn?out.min>0:out.min>=20)); // hysteresis off0/on20, extractor cannot flicker shield
+ out.min=Math.max(0,(v.min||0)+(1+(countId(v.slots,2)*2.8+countId(v.slots,3)*7.5)*eff)*ea-((countId(v.slots,28)&&v.shieldOn)?4*ea:0));
+ out.shieldOn=!!(countId(v.slots,28)&&(v.shieldOn?out.min>0:out.min>=20)); // hysteresis off0/on20, extractor cannot flicker shield
  let belt=Math.abs(Math.hypot(x,y)-BELT_R)<BELT_W/2;
  out.gas=Math.max(0,(v.gas||0)+countId(v.slots,4)*(belt?2.1:1.05)*eff*ea
   -((countId(v.slots,5)||countId(v.slots,6))?ea*.05*eff:0));
@@ -88,7 +88,7 @@ function extrapolated(v,now){
  if(out.upgLeft!==undefined)out.upgLeft=dead?0:Math.max(0,out.upgLeft-ea);
  return out;
 }
-function cleanSlots(v){return Array.isArray(v)?v.slice(0,MAX_SLOTS).map(x=>{x=+x|0;return x>=0&&x<=27?x:0}):Array(5).fill(0)} // 21=Geothermal Plant (was capped 20: sanitized to empty)
+function cleanSlots(v){return Array.isArray(v)?v.slice(0,MAX_SLOTS).map(x=>{x=+x|0;return x>=0&&x<=30?x:0}):Array(5).fill(0)} // 21=Geothermal Plant (was capped 20: sanitized to empty)
 function cleanTech(v){return Array.isArray(v)?[...new Set(v.map(x=>+x|0).filter(x=>x>=1&&x<=22))].slice(0,22):[]}
 function respawnFixedTech(deathSlots){deathSlots=deathSlots|0;return deathSlots>=13?[1,2,10,16]:deathSlots>=10?[1,2]:[]} // death >=10 Mass+Gas, >=13 +Thrusters+Fuel Collection; derived from death slots, client tech list ignored
 function respawnSlotsFor(d){d=Math.max(5,Math.min(MAX_SLOTS,d|0||5));return d>=15?9:5+Math.round((d-5)/3)} // death5-15 -> 5,5,6,6,6,7,7,7,8,8,9
@@ -118,7 +118,7 @@ function constEq(a,b){a=String(a||'');b=String(b||'');let d=a.length^b.length;
 
 const BOT_COUNT=9;const BOT_NAMES=["Orbitalis","Kite","Drifter","Vesper","Comet","Nebula","Zenith","Aurora","Pulsar","Quasar","Eclipse","Solstice","Perihelion","Aphelion","Umbra","Corona","Meteor","Aster","Lyra","Vega","Orion","Cygnus","Kepler","Halley"];
 function pickBotDefs(){let p=[...BOT_NAMES];for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,BOT_COUNT).map(nm=>[nm])} // 8 bots; spawnFor golden-angle lanes place them
-const BLD_COST={1:[50,0,0],2:[50,0,0],3:[50,150,0],4:[75,0,2],5:[75,0,1],6:[150,100,0],7:[25,0,0],8:[50,0,0],9:[75,0,0],10:[125,0,3],11:[175,50,0],12:[200,75,7],13:[100,50,4],14:[100,50,5],15:[100,50,6],16:[250,0,8],17:[250,0,10],18:[250,0,16],19:[200,200,9],20:[200,200,11],21:[250,50,15],22:[250,100,17],23:[200,100,18],24:[250,150,19],25:[200,200,20],26:[300,100,21],27:[500,400,22]}; // upgraded tiers at normal base cost; 4.5x/1.5x is upgrade-job only (UPGRADE_COST)
+const BLD_COST={1:[50,0,0],2:[50,0,0],3:[50,150,0],4:[75,0,2],5:[75,0,1],6:[150,100,0],7:[25,0,0],8:[50,0,0],9:[75,0,0],10:[125,0,3],11:[175,50,0],12:[200,75,7],13:[100,50,4],14:[100,50,5],15:[100,50,6],16:[250,0,8],17:[250,0,10],18:[250,0,16],19:[200,200,9],20:[200,200,11],21:[250,50,15],22:[250,100,17],23:[200,100,18],24:[250,150,19],25:[200,200,20],26:[300,100,21],27:[500,400,22],28:[300,100,12],29:[200,100,13],30:[250,150,14]}; // upgraded tiers at normal base cost; 4.5x/1.5x is upgrade-job only (UPGRADE_COST)
 const UPGRADE={2:3,5:6,7:8,8:9,10:11},UPGRADE_COST={2:[225,225],5:[675,150],7:[225,0],8:[340,0],10:[790,75]}; // 4.5x mineral/1.5x gas, upgrade job ONLY
 const TECH_COST={1:[50,0,[]],2:[75,0,[]],3:[100,25,[1]],4:[200,75,[2]],5:[150,75,[2]],6:[200,150,[4]],7:[400,200,[3,6]],8:[150,75,[5]],9:[300,250,[6,8,10]],10:[125,50,[1]],11:[300,400,[3,10]],12:[900,0,[7]],13:[500,500,[11,9]],14:[600,500,[7,13]],15:[200,100,[5]],16:[50,50,[2]],17:[600,300,[4,10]],18:[400,200,[10,6]],19:[500,300,[6,9]],20:[500,400,[16,10]],21:[600,300,[8,17]],22:[1000,800,[17,12]]};
 
@@ -200,7 +200,7 @@ function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+cou
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
 
 // ===== Bot minimum competence parity client: gun+thruster+collect+upgrade+tech
-const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[13,1],[16,1],[12,1],[19,1],[14,1],[20,1],[22,1],[23,1],[25,1],[24,1],[26,1],[27,1],[15,1],[21,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]];
+const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[13,1],[16,1],[12,1],[19,1],[14,1],[20,1],[22,1],[23,1],[25,1],[24,1],[26,1],[27,1],[28,1],[29,1],[30,1],[15,1],[21,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]];
 const BOT_TECH_SEQ=[1,2,3,10,16,5,4,6,8,7,9,11,17,12,15,13,14,18,20,21,19,22];
 function botCountTier(b,id){let n=countId(b.slots,id),t=id;while(UPGRADE[t]){t=UPGRADE[t];n+=countId(b.slots,t)}return n}
 function botUpgradeWant(b){b.upg=b.upg||[];if(b.upgFrom)return 0;
@@ -511,7 +511,7 @@ export class Room{
    let best=null,bestP=null;
    for(let cand of[...humans,...this.bots]){if(!cand||cand.hp<=0)continue;
     if(cand.name===q.ownerName&&q.age<.18)continue;
-    let R=radiusOf(cand)+(((cand.tech||[]).includes(12)&&cand.min>0&&cand.shieldOn!==false)?6:0);
+    let R=radiusOf(cand)+((countId(cand.slots,28)&&cand.min>0&&cand.shieldOn!==false)?6:0);
     let cx0=Number.isFinite(cand.px)?cand.px:cand.x,cy0=Number.isFinite(cand.py)?cand.py:cand.y;
     let t=segCircleT(q.px-cx0,q.py-cy0,q.x-cand.x,q.y-cand.y,R+4);
     if(t!==null&&(!best||t<best.t)){let cx=cx0+(cand.x-cx0)*t,cy=cy0+(cand.y-cy0)*t;
@@ -523,7 +523,7 @@ export class Room{
      let mom=hitMomentumDv(c,q.vx-q.ownerVx,q.vy-q.ownerVy,dmg,q.cap);
      if(c.id){let ev={id:'bot'+now+'-'+q.shotId+'-'+c.id,shotId:q.shotId,type:'damage',target:c.id,dmg,src:q.src,hx:best.hx,hy:best.hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+q.ownerName,t:now};
       this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-     else{let sd=(c.tech||[]).includes(12)&&c.min>0&&c.shieldOn!==false?(countId(c.slots,27)?dmg*.65:dmg*.75):dmg;c.hp=Math.max(0,c.hp-sd);queueKick(c,mom.dvx,mom.dvy)}}
+     else{let sd=countId(c.slots,28)&&c.min>0&&c.shieldOn!==false?(countId(c.slots,27)?dmg*.65:dmg*.75):dmg;c.hp=Math.max(0,c.hp-sd);queueKick(c,mom.dvx,mom.dvy)}}
     return false}
    return q.life>0&&Math.hypot(q.x,q.y)>SUN_R})}
  advanceBots(now){
@@ -547,12 +547,12 @@ export class Room{
    else eff=useE>0?capE/useE:1; // battery charge parity client: surplus stores, deficit drains, rocket spike draws
    b.rot=(b.rot||0)+h*.122;
    b.min+=(1+(countId(b.slots,2)*2.8+countId(b.slots,3)*7.5)*eff)*h;
-   if(!b.tech.includes(12))b.shieldOn=false;else{if(b.shieldOn===undefined)b.shieldOn=b.min>0;if(!b.shieldOn&&b.min>=20)b.shieldOn=true;if(b.shieldOn){b.min=Math.max(0,b.min-4*h);if(b.min<=0)b.shieldOn=false}} // shield hysteresis off0/on20 parity
+   if(!countId(b.slots,28))b.shieldOn=false;else{if(b.shieldOn===undefined)b.shieldOn=b.min>0;if(!b.shieldOn&&b.min>=20)b.shieldOn=true;if(b.shieldOn){b.min=Math.max(0,b.min-4*h);if(b.min<=0)b.shieldOn=false}} // shield hysteresis off0/on20 parity
    // Abstract production parity: satellite 40m+10g/90s cap3/launcher; mining drone 30m/90s cap3 +0.8m/s; fighter drone 45m/90s cap3.
    b.satLife=(b.satLife||[]).map(x=>x-h).filter(x=>x>0);b.mineDrones=(b.mineDrones||[]).map(x=>x-h).filter(x=>x>0);b.fightDrones=(b.fightDrones||[]).map(x=>x-h).filter(x=>x>0);
    b.satProdT=Math.min(2,(b.satProdT||0)+h*eff);if(countId(b.slots,19)&&b.tech.includes(9)&&b.satProdT>=2&&b.satLife.length<countId(b.slots,19)*3&&b.min>=40&&b.gas>=10){b.satProdT=0;b.min-=40;b.gas-=10;b.satLife.push(90)}
-   b.mineDroneT=Math.min(2,(b.mineDroneT||0)+h*eff);if(b.tech.includes(13)&&b.mineDroneT>=2&&b.mineDrones.length<3&&b.min>=30){b.mineDroneT=0;b.min-=30;b.mineDrones.push(90)}b.min+=b.mineDrones.length*.8*h;
-   b.fightDroneT=Math.min(2,(b.fightDroneT||0)+h*eff);if(b.tech.includes(14)&&b.fightDroneT>=2&&b.fightDrones.length<3&&b.min>=45){b.fightDroneT=0;b.min-=45;b.fightDrones.push(90)}
+   b.mineDroneT=Math.min(2,(b.mineDroneT||0)+h*eff);if(countId(b.slots,29)&&b.mineDroneT>=2&&b.mineDrones.length<3&&b.min>=30){b.mineDroneT=0;b.min-=30;b.mineDrones.push(90)}b.min+=b.mineDrones.length*.8*h;
+   b.fightDroneT=Math.min(2,(b.fightDroneT||0)+h*eff);if(countId(b.slots,30)&&b.fightDroneT>=2&&b.fightDrones.length<3&&b.min>=45){b.fightDroneT=0;b.min-=45;b.fightDrones.push(90)}
    botEconomyTick(b,h,eff);
    let belt=Math.abs(Math.hypot(b.x,b.y)-BELT_R)<BELT_W/2;
    b.gas+=countId(b.slots,4)*(belt?2.1:1.05)*eff*h;
@@ -610,11 +610,11 @@ export class Room{
       targetName:cand.name,hx,hy,t:now});
      let mom=hitMomentumDv(cand,dx,dy,dmg,1.3);
      if(cand.id){let ev={id:'bot'+now+'-'+b.shotId,shotId:b.shotId,type:'damage',target:cand.id,dmg,src,hx,hy,dvx:mom.dvx,dvy:mom.dvy,from:'bot:'+b.name,t:now};this.events.push(ev);this.eventKeys.add(ev.from+'\0'+ev.id)}
-     else{let sd=(cand.tech||[]).includes(12)&&cand.min>0&&cand.shieldOn!==false?(countId(cand.slots,27)?dmg*.65:dmg*.75):dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
+     else{let sd=countId(cand.slots,28)&&cand.min>0&&cand.shieldOn!==false?(countId(cand.slots,27)?dmg*.65:dmg*.75):dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
     if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){let _n=countId(b.slots,12),_hit=false;for(let _k=0;_k<_n;_k++){if(b.gas<.1)break;if(botHit(5,'laser',.95,[12],.5)){b.gas-=.1;_hit=true}}if(_hit)b.laserCd=.1/Math.max(eff,.05);else{b.laserCd=.3}} // laser gas 1/s per laser // laser slot arc only, kinetic arc does not authorize
     if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(b.min<30||b.gas<15||!rocketSpikeReady(b))b.rocketCd=.4;else if(botHit(100,'rocket',.7,[20],2.2)){b.min-=30;b.gas-=15;b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=4}else{b.rocketCd=.4}} // rocket 30 minerals + 15 gas + 600mAs spike // spike consumed only on actual launch, not arc-blocked
     if(countId(b.slots,19)&&b.tech.includes(9)&&(b.satLife||[]).length&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.8;botHit(6,'satellite',.8,null,0)}
-    b.droneCd=(b.droneCd||0)-h;if(b.tech.includes(14)&&(b.fightDrones||[]).length&&b.droneCd<=0&&dd<700&&eff>.3){b.droneCd=.8;botHit(12,'drone',.8,null,0)}
+    b.droneCd=(b.droneCd||0)-h;if(countId(b.slots,30)&&(b.fightDrones||[]).length&&b.droneCd<=0&&dd<700&&eff>.3){b.droneCd=.8;botHit(12,'drone',.8,null,0)}
     let battleWant=null;
     let botR=Math.hypot(b.x,b.y),tgtR=Math.hypot(cand.x,cand.y);
     if(b.stance==='flee')battleWant=[-ux,-uy];
@@ -715,7 +715,7 @@ export class Room{
    let target=targetBot||this.players.get(targetId);
    if(!target||(!targetBot&&!activeSet.has(target))){drop('target_inactive');continue}
    if(this.room.startsWith('ARENA')&&Number.isInteger(attacker.team)&&attacker.team===target.team){drop('friendly');continue}
-   if(src==='drone'&&!attacker.tech.includes(14)){drop('no_weapon');continue}
+   if(src==='drone'&&!countId(attacker.slots,30)){drop('no_weapon');continue}
    if(rule.slots&&!rule.slots.some(id=>attacker.slots.includes(id))){drop('no_weapon');continue}
    let dmg=clamp(ev.dmg,0,rule.cap,0);
    if(dmg<=0){drop('dmg');continue}
@@ -733,7 +733,7 @@ export class Room{
    let dvx=clamp(ev.dvx,-2.6,2.6,0),dvy=clamp(ev.dvy,-2.6,2.6,0);
    let dvl=Math.hypot(dvx,dvy);if(dvl>2.6){dvx*=2.6/dvl;dvy*=2.6/dvl} // momentum cap, no catapult via forged event
    this.eventKeys.add(key);this.stats.evOk++;
-   if(targetBot){let sd=(targetBot.tech||[]).includes(12)&&targetBot.min>0&&targetBot.shieldOn!==false?(countId(targetBot.slots,27)?dmg*.65:dmg*.75):dmg;
+   if(targetBot){let sd=countId(targetBot.slots,28)&&targetBot.min>0&&targetBot.shieldOn!==false?(countId(targetBot.slots,27)?dmg*.65:dmg*.75):dmg;
     targetBot.hp=Math.max(0,targetBot.hp-sd);queueKick(targetBot,dvx,dvy);targetBot.flashAt=now;
    }else{let out={id:evId,type:'damage',target:targetId,dmg,src,hx,hy,dvx,dvy,from:attacker.id,t:now,shotId:ev.shotId?String(ev.shotId).slice(0,80):null};
     this.events.push(out);accepted.push(out)}
