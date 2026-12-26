@@ -115,7 +115,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=termPop style="pointer-events:auto;display:none;position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);align-items:center;justify-content:center"><div class=sheet style="background:#1c222b;border-radius:14px;padding:22px 26px;text-align:center;color:#fff;max-width:340px"><h2 style="margin:0 0 8px">Terminate session?</h2><p style="opacity:.85">This planet is deleted fully. Refresh or rejoin starts a new session.</p><button id=termYes style="background:#a32727;color:#fff;padding:10px 18px;border-radius:9px;margin-right:8px">Terminate</button><button id=termNo style="padding:10px 18px;border-radius:9px">Cancel</button></div></div><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-beta1-lab1';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-beta1-fogclip1';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=1400,PLANET_R=50,BELT_R=11000,BELT_W=1600,MAX_SLOTS=15,FAR_R=50000,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
@@ -2242,7 +2242,7 @@ if(!dead&&!landedOn){let ox=me.rx-trajObj.x,oy=me.ry-trajObj.y,pts=trajN/2,vrT=v
   ctx.lineWidth=8.5*tz2/cam.z;ctx.strokeStyle=`rgba(24,18,12,${alpha*.62})`;ctx.stroke();ctx.lineWidth=4.5*tz2/cam.z;ctx.strokeStyle=trajDanger?`rgba(255,82,82,${alpha})`:`rgba(140,158,180,${alpha})`;ctx.stroke()} // dark underlay + brighter core: readable over orange sun (grey/red alone camouflaged close-in)
  ctx.setLineDash([]);ctx.lineDashOffset=0}
 __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
-{for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime);let known=discovered.has(bd.name);
+{ctx.save();ctx.beginPath();ctx.arc(me.rx,me.ry,vision(me),0,6.29);for(let q of satellites)if(q.owner===me){ctx.moveTo(q.rx+1100,q.ry);ctx.arc(q.rx,q.ry,1100,0,6.29)}ctx.clip();for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime);let known=discovered.has(bd.name);
   {if(known){ctx.beginPath();ctx.arc(0,0,bd.orbit,0,6.29);ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=2/cam.z;ctx.setLineDash([18/cam.z,14/cam.z]);ctx.stroke();ctx.setLineDash([])}}
   if(!seenByMe(bp.x,bp.y,bd.r))continue;
   {let R=bd.r,x=bp.x,y=bp.y;
@@ -2264,7 +2264,7 @@ __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
     ctx.beginPath();ctx.ellipse(0,0,R*1.7,R*.44,0,0,Math.PI);ctx.strokeStyle='rgba(230,211,163,.85)';ctx.lineWidth=R*.11;ctx.stroke();
     ctx.beginPath();ctx.ellipse(0,0,R*1.42,R*.36,0,0,Math.PI);ctx.strokeStyle='rgba(190,165,115,.7)';ctx.lineWidth=R*.06;ctx.stroke();ctx.restore()}
    ctx.beginPath();ctx.arc(x,y,R,0,6.29);ctx.lineWidth=Math.max(4,R*.045);ctx.strokeStyle=shade(bd.col,.72);ctx.stroke()}
-  if(known)text(bd.name,bp.x,bp.y-bd.r-16/cam.z,15/cam.z)}}
+  if(known)text(bd.name,bp.x,bp.y-bd.r-16/cam.z,15/cam.z)}ctx.restore()}
 {if(landedOn&&landedT>0){let bp=bodyPos(landedOn,simTime);
   let ang=Math.atan2(me.ry-bp.y,me.rx-bp.x),pr=planetRadius(me);
   let ease=1-Math.pow(1-landedT,3);
@@ -2287,7 +2287,7 @@ __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
  if(bestBd&&bestD<bestBd.r+planetRadius(me)+420){let nx=(me.rx-bestBp.x)/(bestD||1),ny=(me.ry-bestBp.y)/(bestD||1);let rvx=me.vx-bestBp.vx,rvy=me.vy-bestBp.vy;let rel=Math.hypot(rvx,rvy);let tangV=rvx*(-ny)+rvy*nx,tang=Math.abs(tangV),closing=-(rvx*nx+rvy*ny);let safe=closing<20&&tang<28,rough=!safe&&closing<32&&tang<42;let col=safe?'#35c759':rough?'#ffd83d':'#ff5a5a';let label=bestBd.name+' '+(safe?'SAFE to land':rough?'ROUGH':'CRASH')+' · closing '+Math.round(closing)+' (safe<20) · sideways '+Math.round(tang)+' (safe<28)';
   ctx.save();ctx.font='700 '+(16/cam.z)+'px Ubuntu';let tw=ctx.measureText(label).width;let px=me.rx,py=me.ry-planetRadius(me)-44/cam.z;ctx.fillStyle='rgba(10,14,20,.88)';ctx.beginPath();ctx.roundRect(px-tw/2-12/cam.z,py-13/cam.z,tw+24/cam.z,26/cam.z,13/cam.z);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2/cam.z;ctx.stroke();ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,px,py+1/cam.z);ctx.restore();
   if(rel>8){let ba=Math.atan2(-rvy,-rvx);ctx.save();ctx.strokeStyle='#59d7f2';ctx.lineWidth=3/cam.z;let ax=me.rx+Math.cos(ba)*(planetRadius(me)+26/cam.z),ay=me.ry+Math.sin(ba)*(planetRadius(me)+26/cam.z);ctx.beginPath();ctx.moveTo(me.rx+Math.cos(ba)*planetRadius(me),me.ry+Math.sin(ba)*planetRadius(me));ctx.lineTo(ax,ay);ctx.lineTo(ax-Math.cos(ba-.45)*12/cam.z,ay-Math.sin(ba-.45)*12/cam.z);ctx.moveTo(ax,ay);ctx.lineTo(ax-Math.cos(ba+.45)*12/cam.z,ay-Math.sin(ba+.45)*12/cam.z);ctx.stroke();ctx.restore();text('thrust this way to match '+bestBd.name,ax,ay-16/cam.z,11/cam.z,'#59d7f2')}}}}
-{for(let m of MOONS){let mp=moonPos(m,simTime);let md=Math.hypot(mp.x-me.rx,mp.y-me.ry);if(!seenByMe(mp.x,mp.y,60))continue;
+{ctx.save();ctx.beginPath();ctx.arc(me.rx,me.ry,vision(me),0,6.29);for(let q of satellites)if(q.owner===me){ctx.moveTo(q.rx+1100,q.ry);ctx.arc(q.rx,q.ry,1100,0,6.29)}ctx.clip();for(let m of MOONS){let mp=moonPos(m,simTime);let md=Math.hypot(mp.x-me.rx,mp.y-me.ry);if(!seenByMe(mp.x,mp.y,60))continue;
   if(!dead&&counts(me,22)&&m.owner!==me&&md<460){ // manipulated gravity field: boundary = capture range, rings pulse inward, pull lines to moon
    ctx.save();ctx.strokeStyle='rgba(89,215,242,.55)';ctx.lineWidth=3/cam.z;ctx.setLineDash([14/cam.z,9/cam.z]);ctx.beginPath();ctx.arc(me.rx,me.ry,260,0,6.29);ctx.stroke();ctx.setLineDash([]);
    for(let k=0;k<3;k++){let rr=260-((simTime*55+k*87)%260);ctx.strokeStyle='rgba(89,215,242,'+(.10+.22*rr/260)+')';ctx.lineWidth=4/cam.z;ctx.beginPath();ctx.arc(me.rx,me.ry,rr,0,6.29);ctx.stroke()}
@@ -2296,7 +2296,7 @@ __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
   ctx.beginPath();ctx.arc(mp.x,mp.y,m.r,0,6.29);ctx.fillStyle='#c8ccd4';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=m.owner===me?'#35c759':'rgba(0,0,0,.3)';ctx.stroke();
   ctx.fillStyle='rgba(90,95,105,.5)';ctx.beginPath();ctx.arc(mp.x-10,mp.y-6,7,0,6.29);ctx.fill();ctx.beginPath();ctx.arc(mp.x+12,mp.y+10,5,0,6.29);ctx.fill();
   if(m.cap>0&&m.owner!==me){ctx.beginPath();ctx.arc(mp.x,mp.y,m.r+12,-1.57,-1.57+6.29*m.cap/10);ctx.strokeStyle='#ffd83d';ctx.lineWidth=5/cam.z;ctx.stroke()}
-  if(m.owner===me||Math.hypot(mp.x-me.rx,mp.y-me.ry)<420){text('Moon',mp.x,mp.y-m.r-8/cam.z,10/cam.z,'rgba(255,255,255,.8)')}}}
+  if(m.owner===me||Math.hypot(mp.x-me.rx,mp.y-me.ry)<420){text('Moon',mp.x,mp.y-m.r-8/cam.z,10/cam.z,'rgba(255,255,255,.8)')}}ctx.restore()}
 {let vr2=vision(me);for(let a of asteroids){if(!seenByMe(a.rx,a.ry,a.r))continue;let dx=a.rx-me.rx,dy=a.ry-me.ry;
  if(dx*dx+dy*dy>vr2*vr2)continue;drawSpr('ast'+(a.variant??0),a.rx,a.ry,a.r*2.5,a.seed);if(a.massive){ctx.save(); // no red ring: size + HP bar + warning toast distinguish massive
  // subtle flat facets + craters (no dark crack stroke): deterministic from seed, clipped to body
