@@ -9,6 +9,15 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon13
+
+- Trajectory uncertainty treatment: alpha fades exponentially with
+  prediction progress (near solid, far faint), post-first-bounce
+  segment much fainter (x0.32, later bounces fainter still), impact
+  markers hysteresis-smoothed (jitter <6 ignored), horizon shortens
+  after bounce (75s, grazing/chaotic 28s). Readable uncertainty,
+  not fake stability.
+
 ## 2026-12-27-beta1-moon12
 
 - Removed floating 'ballistic trajectory - no thrust' world label
