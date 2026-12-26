@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-team1';
+const BUILD='2026-12-26-beta1-term1';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -1013,6 +1013,7 @@ export class Room{
     if(this.chats.filter(q=>q.from===id&&now-q.t<10000).length>=5)break;
     this.chats.push({id:String(c.id||now+Math.random()).slice(0,64),from:id,name:existing.name,team:existing.team,scope:c.scope==='team'?'team':'all',text,t:now})}
    this.chats=this.chats.filter(c=>now-c.t<30000).slice(-50)}
+  if(p.terminate){this.players.delete(id);this.dirty.delete(id);this.log('terminate',{id});return{terminated:true,build:BUILD,proto:PROTO}}
   existing.score=scoreOf(existing);
   this.dirty.add(id);
   this.flushSql(!!(isNew||p.join||p.respawn));
