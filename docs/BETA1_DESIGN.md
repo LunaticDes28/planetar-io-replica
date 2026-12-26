@@ -1,0 +1,291 @@
+# Beta 1 Design — 8-Planet Arena + Solar Conquest
+
+**Status:** preparation/design, approved direction 2026-12-26. Not implemented.
+Proto8 finishes first. Beta 1 ships as protocol 9 (`proto9`, `minProto 9`)
+because world layout, discovery state and team/capture state change the wire
+format.
+
+Two deliverables, one shared foundation:
+
+1. **Arena (default mode):** full 8-planet solar system. Mercury → Neptune
+   orbit the star. Earth orbit is reserved for player/bot spawns (no NPC
+   Earth). Uranus and Neptune are genuinely far: reaching them is a fuel
+   navigation expedition, and finding them needs satellites/observatory.
+2. **Solar Conquest (new mode):** two solar systems, two teams. Conquer the
+   opponent team's solar system planet by planet, then their star. Defenders
+   fight by forcing attackers into their own star while the attackers try to
+   capture it.
+
+---
+
+## 1. Design pillars
+
+1. **Distance is gameplay.** The outer system is not decoration. Fuel
+   capacity (30→60 min by slots), Collector refuelling near a star, gas for
+   thrust and weapons, and gravity assists decide who can reach Neptune and
+   who gets home.
+2. **Finding is gameplay.** Far planets are not marked for free. Satellites
+   and Observatory discover planets; discovery is information you earn,
+   share with your team, and can lose the race for.
+3. **Gravity is a weapon.** Especially in Solar Conquest: the defending star
+   is the strongest defender. Recoil, rocket knockback, collision shoves and
+   thruster-gas denial push attackers sunward; attackers must capture from
+   dangerous inner orbits.
+4. **Same rules for everyone.** Player = bot numbers, team = team numbers.
+   No hidden stat advantages. Bots fill empty team slots.
+5. **One codebase, deterministic worlds.** Planet positions are a pure
+   function of server time and world seed, identical on client and Worker.
+   No per-frame planet position sync.
+
+## 2. Shared foundation: solar-system world model
+
+### 2.1 Bodies
+
+Every solar-system body has: name, orbit radius, orbital period/phase,
+body radius, density, entity mass (`radius²/100 × density`, proto8 model),
+colour/art, capture state (Conquest), discovery state (per player/team),
+resource profile (refuel/mineral/gas value), gravity strength.
+
+Proposed Arena layout (tune in playtest; distances are the point):
+
+| Body | Orbit radius | Body radius | Density | Mass | Role |
+|---|---:|---:|---:|---:|---|
+| Sun | 0 | 525 | — | — | Fuel source, death surface, gravity centre |
+| Mercury | 850 | 55 | 1.4 | 42 | Inner danger zone, rich, Collector-adjacent |
+| Venus | 1050 | 85 | 1.1 | 79 | Inner system, gas-rich |
+| Earth orbit | 1400–2200 band | — | — | — | **Reserved: player/bot spawns, no NPC Earth** |
+| Mars | 2800 | 70 | 0.9 | 44 | Mid system, mineral-rich |
+| Asteroid belt | 3350 | — | — | — | Existing belt gameplay moves here |
+| Jupiter | 4200 | 280 | 0.35 | 274 | Gas giant, local gravity well, slingshot |
+| Saturn | 5800 | 240 + rings | 0.3 | 173 | Rings, gas, gravity well |
+| Uranus | 7600 | 170 | 0.45 | 130 | Far expedition, discovery required |
+| Neptune | 9500 | 165 | 0.5 | 136 | Farthest expedition, best rewards |
+| Far boundary | 11500 | — | — | — | Far damage ramp beyond Neptune |
+
+Notes:
+
+- Current far boundary (6000–7500) and belt (2600) move outward. Spawn band,
+  Collector zone and inner combat stay familiar; the new game is outward.
+- Gas giants are low density, large radius: big gravity/collision presence
+  without absurd mass. Rocky planets are denser and smaller. This is why the
+  proto8 density model exists.
+- Jupiter/Saturn get local gravity (first version: only gas giants, capped
+  influence radius). Rocky planets are solid collision bodies first; local
+  gravity for all planets is a later tuning step if performance allows.
+- Planets are indestructible in Beta 1. No colonisation in Arena v1.
+  Capturing is a Conquest mechanic; Arena planets give refuel/resource/
+  discovery rewards for reaching and orbiting them.
+
+### 2.2 Deterministic ephemeris
+
+```text
+angle(body, t) = phase + 2π × (t / period)
+pos(body, t)   = centre + orbitRadius × (cos angle, sin angle)
+period         ∝ orbitRadius^1.5   (Kepler-shaped, tuned for game pace)
+```
+
+- Server time is the only clock. Client and Worker compute identical
+  positions; snapshots carry `serverTime` and `worldSeed`, not planet coords.
+- Orbital periods must be slow enough to plan an expedition and fast enough
+  that Neptune is not always on the far side. Tune: Mercury minutes,
+  Neptune tens of minutes. Exact periods are playtest numbers, recorded in
+  the world definition table in both client and Worker from one source list.
+- Collision/projectile checks use body position at the simulation step.
+  Laser blocking uses entity mass: every solar planet blocks (mass > 25).
+
+### 2.3 Fuel navigation
+
+- Fuel capacity already scales 30 min (5 slots) → 60 min (15 slots).
+  A Neptune round trip must be impossible on a fresh 5-slot planet without
+  refuelling, and possible for a grown planet with planning.
+- Refuel sources, in order of risk: Collector near your star (dangerous,
+  free), orbiting a discovered planet (slow refuel while in its orbit ring,
+  exposed), gas condensers (gas is thrust/weapon fuel, not life fuel —
+  keep the two resources distinct in UI copy).
+- Trajectory preview must show predicted path long enough to plan transfers,
+  with planet positions at arrival time, not current positions. This is the
+  main new client computation; cache and step it like the current trajectory.
+- UI: expedition readout when targeting a discovered planet — distance,
+  estimated fuel to reach, fuel to return to nearest refuel, warning if the
+  return leg does not close. No autopilot in Beta 1; navigation is skill.
+
+### 2.4 Discovery: satellites find planets
+
+Problem: fog/vision is local. Neptune at 9500 cannot be seen from Earth
+orbit, and a marker for free would delete the expedition.
+
+Mechanic:
+
+- **Undiscovered:** planet exists physically (collision/gravity) but has no
+  marker, name or orbit ring on your map. Inner planets (Mercury, Venus,
+  Mars) start discovered — they are the known neighbourhood.
+- **Observatory:** while built, slowly scans: reveals bearing (direction
+  wedge) to the nearest undiscovered planet, then exact orbit ring after
+  sustained scan. Observatory finally gets a real job.
+- **Satellite probe:** a satellite can be sent on a discovery burn: it leaves
+  orbit toward a chosen bearing, travels, and pings back anything within its
+  sensor radius — exact position, name, orbit. Probe is consumed. This is
+  the active, skill-based finder and the reason to build satellites before
+  an expedition.
+- **Discovery is shared in Conquest** with your team, personal in Arena.
+  First discovery of Uranus/Neptune in Arena announces to the room and pays
+  a mineral/gas bounty; in Conquest it is team intelligence.
+- Minimap/system map: discovered planets, orbit rings, stars, teammates
+  (Conquest), bearing wedges for partially scanned planets. Undiscovered
+  space stays blank. The map is a toggle, not a permanent HUD tax.
+
+Open tuning: scan times, probe speed/range/cost (proposal: probe = one
+satellite + 25 gas burn), bounty sizes, whether Jupiter/Saturn start
+discovered (proposal: Jupiter yes, Saturn bearing-only, Uranus/Neptune no).
+
+## 3. Arena Beta 1 rules
+
+- Free-for-all, existing Arena room, 8 bots + humans, Earth-orbit spawns.
+- Score: existing score plus expedition bonuses — first discovery bounty,
+  reaching/orbiting each planet (once per life per planet), outer-system
+  survival time. Leaderboard shows discovered-planet count.
+- Planet orbit rewards: refuel while orbiting a discovered planet; small
+  mineral/gas trickle themed per planet (Mars minerals, Venus/Jupiter gas,
+  Neptune best all-round). Orbiting must be contestable: you are slow,
+  predictable and far from home.
+- Bots: Beta 1 bots stay mostly in the inner system (Earth band, Mars,
+  belt) with occasional Jupiter expeditions. Bots do not need Neptune AI
+  for Beta 1; they must not break when humans go far.
+- Death/respawn unchanged: Earth-orbit respawn, retained mass/tech rules.
+  Dying at Neptune costs the expedition, which is the risk that prices it.
+
+## 4. Solar Conquest: two systems, two teams
+
+### 4.1 Layout
+
+```text
+Team A star ---- A planets ---- Earth band A        Earth band B ---- B planets ---- Team B star
+              (mirror layout, separated by interstellar gap)
+```
+
+- Two mirrored solar systems. Star centres separated far enough that the
+  crossing is a real expedition (proposal: centres 16000 apart, each system
+  uses the Arena layout compressed to Neptune ≈ 7000 so the gap is
+  crossable with a grown planet + refuel stops at outer planets).
+- Teams: Red/Blue, humans balanced on join, bots fill to equal size
+  (proposal: 6v6 including bots). Team spawn in own Earth band.
+- Friendly fire off for damage; knockback from teammates still applies
+  (gravity plays need it, griefing is a room-code problem first).
+
+### 4.2 Conquest rules
+
+Capture points: every planet, and finally the star.
+
+1. A planet is **neutral** (outer planets), **owned** by a team, or
+   **contested**.
+2. To capture: stay inside the planet's capture ring (orbit band around the
+   body) while no enemy is inside it. Capture progress fills over time
+   (proposal: Mercury/Venus 20s, Mars 30s, Jupiter/Saturn 45s,
+   Uranus/Neptune 60s — far planets are slow, valuable anchors).
+3. Owned planets give: refuel for owners, resource trickle to owners,
+   discovery of that system region, and a forward respawn option at owned
+   outer planets (proposal: respawn at owned Jupiter/Saturn/Uranus/Neptune
+   after death, with retained-mass rules unchanged).
+4. **Star capture** is the win: capture ring is the dangerous inner orbit
+   (proposal: r 700–1000 from star centre, inside Collector-profitable,
+   sun-fall-risk space). Hold it uncontested for a long capture
+   (proposal: 90s cumulative, progress decays when no attacker present,
+   resets if all attackers die/leave the inner system).
+5. Win also by score at time limit (proposal: 45 min): planets owned +
+   star-capture progress + kills. Early win only by star capture.
+6. Comeback: losing team respawns faster and its star capture ring is
+   harder to hold (defender respawn in Earth band is close to the ring).
+   No stat buffs; geography is the comeback mechanic.
+
+Why the star ring is inner orbit: attackers must fight inside the defender's
+gravity well, near the Collector zone, where every knockback, recoil and
+rocket shove can send them into the star. Defenders do not need to out-DPS
+attackers; they need to break orbits, drain thruster gas, and let the star
+finish the kill. That is the mode's identity:
+
+> **Conquer their solar system. Make them fall into your star.**
+
+### 4.3 Defender/attacker tools (existing mechanics, new meaning)
+
+- Rocket splash knockback, collision shoves, turret recoil: orbit-breaking.
+- Laser gas cost and thruster gas: defenders drain attacker gas; an attacker
+  with no gas in the inner system is dead by gravity, not by damage.
+- Shield upkeep: attackers far from mineral income cannot keep shields up
+  forever; defenders refuel/repair at owned planets.
+- Emergency overdrive: the attacker's last save, battery-limited. Defenders
+  bait it, then push again.
+- Satellites/drones: discovery, ring defence, mining income for upkeep.
+- Collector: attackers refuel in the defender's inner zone at maximum risk,
+  or retreat to captured outer planets. Logistics is the siege.
+
+### 4.4 Bots in Conquest
+
+Beta 1 bot jobs, in priority order: defend own inner system, capture neutral
+outer planets, escort/attack in a group when team is ahead, retreat to refuel.
+Bots do not need perfect strategy; they must (a) never idle, (b) contest
+capture rings, (c) push sunward when defending, (d) not suicide into stars
+without pressure. Team bots share discovery.
+
+## 5. Implementation plan
+
+### Phase 0 — proto8 finish (now)
+
+- Final playtest, bug fixes only. Documentation frozen (this file included).
+- Acceptance: user confirms proto8 feel; no known crash/flicker/kill bugs.
+
+### Phase 1 — world model foundation
+
+- World definition table (bodies, orbits, density, colours) in client +
+  Worker, generated from one list; deterministic ephemeris from server time.
+- Render planets/orbit rings/names; solid collision; laser blocking;
+  projectile collision; fog/vision rules for large bodies.
+- Arena layout switch behind protocol 9; far boundary/belt moved;
+  spawn band = Earth orbit; bots constrained to inner system.
+- Acceptance: fly Earth → Mars → Jupiter; planets move; collision/laser/
+  rocket behaviour correct; FPS unchanged on website benchmark.
+
+### Phase 2 — discovery + fuel navigation
+
+- Discovery state (personal Arena / team Conquest), Observatory scan,
+  satellite probe, system map, expedition fuel readout, planet orbit
+  refuel/rewards, discovery bounties/announcements.
+- Acceptance: Neptune is findable only via scan/probe; expedition fuel
+  maths matches actual drain; return-leg warning is truthful.
+
+### Phase 3 — Solar Conquest mode
+
+- Team assignment/balance, mirrored two-star world, capture rings/progress,
+  owned-planet benefits, forward respawn, star capture win, score/time
+  limit, team discovery, bot team jobs, mode select UI + room codes per mode.
+- Worker validation for team/capture/discovery claims; capture state is
+  server-owned, never client-claimed.
+- Acceptance: full match playable with bots filling teams; star capture
+  win triggers; defenders can kill by sun-fall; no capture without presence.
+
+### Phase 4 — Beta 1 polish
+
+- Balance pass on distances/periods/capture times/bounties from real matches.
+- Tutorial/help text for discovery, expedition fuel and Conquest rules.
+- Version history + documentation updated; Beta 1 announced as protocol 9.
+
+## 6. Risks and open decisions
+
+| Risk / decision | Proposal | Needs |
+|---|---|---|
+| Outer distances make travel boring | Gravity assists, planet refuel stops, expedition readout, discovery race | Playtest timing Earth→Neptune |
+| Neptune period too slow/fast | Kepler-shaped periods, tune Mercury minutes / Neptune tens of minutes | Playtest |
+| Capture ring camping | Ring is an orbit band, not a point; progress needs uncontested presence; defenders respawn close | Match test |
+| Star capture impossible/too easy | 90s cumulative, decay, inner-ring geography | Match test |
+| Client authority cheating capture | Capture/discovery server-owned in Worker | Phase 3 validation |
+| Performance: 16 bodies × collision/projectiles | Deterministic positions, broad-phase by distance, gas-giant-only local gravity first | FPS benchmark |
+| Bots crossing interstellar gap | Bots defend/capture locally first; crossing only in groups when ahead | Bot playtest |
+| Team size / match length | 6v6 with bots, 45 min cap | Owner decision after first match |
+| Colonisation / building on planets | Not Beta 1. Capture + orbit benefits only | Later decision |
+
+## 7. Non-goals for Beta 1
+
+- No colonisation, no planet destruction, no new building/tech tree branch
+  (Observatory and Satellites gain jobs instead).
+- No autopilot. Navigation and orbit control stay skill-based.
+- No accounts/stats/matchmaking beyond room codes and Arena.
+- No third mode until Conquest proves fun.
