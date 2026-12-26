@@ -115,7 +115,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-beta1-arch1';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-beta1-revert1';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=900,PLANET_R=50,BELT_R=8960,BELT_W=600,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
@@ -308,11 +308,6 @@ sprite('techStar',g=>{ // stellar engineering: sun core in gravity rings
  g.strokeStyle='rgba(89,215,242,.5)';g.lineWidth=5;g.beginPath();g.arc(0,0,52,0,6.283);g.stroke();
  g.strokeStyle='rgba(89,215,242,.85)';g.beginPath();g.arc(0,0,40,0,6.283);g.stroke();
  circ(g,'#f59f00',0,0,27);circ(g,'#ffc93d',-8,-8,10,0,'rgba(0,0,0,0)');circ(g,'#d96f00',11,9,8,0,'rgba(0,0,0,0)')});
-sprite('b23',g=>{g.strokeStyle='#3cb54a';g.lineWidth=7;g.beginPath();g.arc(0,86,72,Math.PI*1.18,Math.PI*1.82);g.stroke();poly(g,'#7d8b96',[[-16,-34],[16,-34],[10,-6],[-10,-6]]);g.strokeStyle='#59636f';g.lineWidth=8;[-1,1].forEach(sg=>{g.beginPath();g.moveTo(sg*8,-10);g.lineTo(sg*34,26);g.stroke()});rect(g,'#ffd83d',-46,26,24,9);rect(g,'#ffd83d',22,26,24,9);circ(g,'#59d7f2',0,-44,10)});
-sprite('b24',g=>{rect(g,'#7d8b96',-40,38,80,12);poly(g,'#59636f',[[-24,38],[-10,0],[10,0],[24,38]]);g.strokeStyle='rgba(89,215,242,.55)';g.lineWidth=5;g.beginPath();g.arc(0,-22,36,0,6.283);g.stroke();g.strokeStyle='rgba(89,215,242,.9)';g.beginPath();g.arc(0,-22,23,0,6.283);g.stroke();circ(g,'#59d7f2',0,-22,11);circ(g,'#ffd83d',0,-22,5,0,'rgba(0,0,0,0)')});
-sprite('b25',g=>{rect(g,'#7d8b96',-42,38,84,12);poly(g,'#aebfca',[[-30,38],[-30,-22],[30,-22],[30,38]]);rect(g,'#59b7e8',-22,-12,44,34);rect(g,'#ffd83d',-22,8,44,7);circ(g,'#59636f',0,-32,9)});
-sprite('b26',g=>{poly(g,'#59636f',[[-8,50],[8,50],[4,6],[-4,6]]);poly(g,'#ffd83d',[[0,-52],[42,14],[0,2]]);poly(g,'#f59f00',[[0,-52],[-42,14],[0,2]]);poly(g,'#fff3c4',[[0,-38],[26,6],[0,-2]]);circ(g,'#59d7f2',0,10,8)});
-sprite('b27',g=>{rect(g,'#7d8b96',-46,38,92,12);poly(g,'#59636f',[[-30,38],[-16,8],[16,8],[30,38]]);g.strokeStyle='rgba(89,215,242,.5)';g.lineWidth=5;g.beginPath();g.arc(0,-18,40,0,6.283);g.stroke();g.strokeStyle='rgba(89,215,242,.85)';g.beginPath();g.arc(0,-18,28,0,6.283);g.stroke();circ(g,'#f59f00',0,-18,17);circ(g,'#ffc93d',-5,-24,6,0,'rgba(0,0,0,0)')});
 sprite('b28',g=>{rect(g,'#7d8b96',-46,38,92,12);poly(g,'#59636f',[[-34,38],[-22,12],[22,12],[34,38]]);poly(g,'#7d8b96',[[-44,38],[-38,-6],[-28,-6],[-28,38]]);poly(g,'#7d8b96',[[44,38],[38,-6],[28,-6],[28,38]]);circ(g,'#59d7f2',-33,-14,8);circ(g,'#59d7f2',33,-14,8);circ(g,'#59d7f2',0,-8,17);circ(g,'#d9f6ff',0,-8,8,0,'rgba(0,0,0,0)');g.beginPath();g.arc(0,38,54,Math.PI,0);g.closePath();g.fillStyle='rgba(89,215,242,.20)';g.fill();g.strokeStyle='#59d7f2';g.lineWidth=5;g.beginPath();g.arc(0,38,54,Math.PI,0);g.stroke()});
 sprite('b29',g=>{rect(g,'#7d8b96',-44,38,88,12);poly(g,'#59636f',[[-32,38],[-32,-8],[32,-8],[32,38]]);rect(g,'#2b333c',-22,-2,44,30);poly(g,'#59d7f2',[[-14,-34],[14,-34],[20,-14],[0,-4],[-20,-14]]);circ(g,'#ffd83d',0,-20,6,0,'rgba(0,0,0,0)')});
 sprite('b30',g=>{rect(g,'#7d8b96',-44,38,88,12);poly(g,'#59636f',[[-32,38],[-32,-8],[32,-8],[32,38]]);rect(g,'#2b333c',-22,-2,44,30);poly(g,'#c94f4f',[[0,-44],[18,-12],[8,0],[-8,0],[-18,-12]]);circ(g,'#ffd83d',0,-20,6,0,'rgba(0,0,0,0)')});
@@ -362,12 +357,12 @@ sprite('droneFight',g=>{ // fighter drone (invented): plain symmetrical red body
  poly(g,'#c94f4f',[[0,-34],[30,6],[18,38],[-18,38],[-30,6]]);
  circ(g,'#ffd83d',0,8,9)});
 const TECH=[
-[1,"Mass Conversion",50,0,[]],[2,"Gas Condensation",75,0,[]],[3,"Turrets",100,25,[1]],[4,"Magnetism",200,75,[2]],[5,"Energy Storage",150,75,[2]],[6,"Optics",200,150,[4]],[7,"Lasers",400,200,[3,6]],[8,"Photovoltaics",150,75,[5]],[9,"Satellites",300,250,[6,8,10]],[10,"Thrusters",125,50,[1]],[11,"Rockets",300,400,[3,10]],[12,"Energy Shields",900,0,[7]],[13,"Mining Drones",500,500,[11,9]],[14,"Fighter Drones",600,500,[7,13]],[15,"Geothermal Power",200,100,[5]],[16,"Fuel Collection",50,50,[2]],[17,"Gravity Manipulation",600,300,[4,10]],[18,"Landing Gear",400,200,[10,6]],[19,"Deep Scan",500,300,[6,9]],[20,"Expedition Tanks",500,400,[16,10]],[21,"Solar Sails",600,300,[8,17]],[22,"Stellar Engineering",1000,800,[17,12]]]; // top tier 2026-12-26: landing extraction x2 + wider tolerance, observatory scan 18->6s + satellite discovery 1100->1800, fuel cap +50%, thruster gas -30%, capstone gravity field 260->360 + shield block 25->35% // 2026-12-26 rescale: early vanilla costs kept, mid x1.5-2, late x2.5-3; gravity is high-tier (Magnetism+Thrusters)
+[1,"Mass Conversion",50,0,[]],[2,"Gas Condensation",75,0,[]],[3,"Turrets",100,25,[1]],[4,"Magnetism",200,75,[2]],[5,"Energy Storage",150,75,[2]],[6,"Optics",200,150,[4]],[7,"Lasers",400,200,[3,6]],[8,"Photovoltaics",150,75,[5]],[9,"Satellites",300,250,[6,8,10]],[10,"Thrusters",125,50,[1]],[11,"Rockets",300,400,[3,10]],[12,"Energy Shields",900,0,[7]],[13,"Mining Drones",500,500,[11,9]],[14,"Fighter Drones",600,500,[7,13]],[15,"Geothermal Power",200,100,[5]],[16,"Fuel Collection",50,50,[2]],[17,"Gravity Manipulation",600,300,[4,10]]];
 function researchSecs(t){let c=t[2]+t[3];return c<=200?30:c<=450?45:c<=750?60:c<=1000?75:90} // rounded tier times: early 30s, mid 45s, late 60s, gravity/shields/mining 75s, fighter drones 90s
 let researchDur=45;
 const BLD=[
 // [id,name,cat,mineralCost,gasCost,power(+gen/-use per s),techReq(-1=upgrade-only),icon] vanilla decompile; USER OVERRIDE turbine +50/s (vanilla +75), battery cap 5000mAs (vanilla 1500)
-[1,"Research Lab","Tech",50,0,-30,0,"◍"],[2,"Extractor","Resources",50,0,-30,0,"⛏"],[3,"Ultra Extractor","Resources",50,150,-90,-1,"⛏"],[4,"Gas Condenser","Resources",75,0,-40,2,"♨"],[5,"Mass Converter","Resources",75,0,-50,1,"♻"],[6,"Quantum Mass Converter","Resources",150,100,-100,-1,"⚛"],[7,"Wind Turbine","Energy",25,0,50,0,"✦"],[8,"Super Wind Turbine","Energy",50,0,100,-1,"✦"],[9,"Ultra Wind Turbine","Energy",75,0,125,-1,"✦"],[10,"Kinetic Turret","Combat",125,0,-10,3,"⌖"],[11,"Machine Gun","Combat",175,50,-20,-1,"⌖"],[12,"Laser Turret","Combat",200,75,-20,7,"☀"],[13,"Magnet","Tech",100,50,-20,4,"🧲"],[14,"Battery","Energy",100,50,0,5,"▭"],[15,"Observatory","Tech",100,50,-40,6,"◎"],[16,"Solar Panel","Energy",250,0,20,8,"▦"],[17,"Thruster","Tech",250,0,-20,10,"▲"],[18,"Collector","Resources",250,0,-100,16,"◉"],[19,"Satellite Launcher","Combat",200,200,0,9,"✧"],[20,"Rocket Launcher","Combat",200,200,0,11,"➤"],[21,"Geothermal Plant","Energy",250,50,180,15,"♨"],[22,"Gravity Tractor","Tech",250,100,-60,17,"◉"],[23,"Landing Pad","Tech",200,100,-40,18,"⌒"],[24,"Scanner Array","Tech",250,150,-80,19,"◎"],[25,"Fuel Depot","Resources",200,200,0,20,"▭"],[26,"Solar Sail","Tech",300,100,-20,21,"△"],[27,"Stellar Anchor","Tech",500,400,-120,22,"◉"],[28,"Shield Generator","Tech",300,100,-60,12,"◍"],[29,"Mining Drone Bay","Resources",200,100,-40,13,"⬢"],[30,"Fighter Drone Bay","Combat",250,150,-40,14,"⬢"]]; // geo +180 at full hp, scales 40+140*hpFrac
+[1,"Research Lab","Tech",50,0,-30,0,"◍"],[2,"Extractor","Resources",50,0,-30,0,"⛏"],[3,"Ultra Extractor","Resources",50,150,-90,-1,"⛏"],[4,"Gas Condenser","Resources",75,0,-40,2,"♨"],[5,"Mass Converter","Resources",75,0,-50,1,"♻"],[6,"Quantum Mass Converter","Resources",150,100,-100,-1,"⚛"],[7,"Wind Turbine","Energy",25,0,50,0,"✦"],[8,"Super Wind Turbine","Energy",50,0,100,-1,"✦"],[9,"Ultra Wind Turbine","Energy",75,0,125,-1,"✦"],[10,"Kinetic Turret","Combat",125,0,-10,3,"⌖"],[11,"Machine Gun","Combat",175,50,-20,-1,"⌖"],[12,"Laser Turret","Combat",200,75,-20,7,"☀"],[13,"Magnet","Tech",100,50,-20,4,"🧲"],[14,"Battery","Energy",100,50,0,5,"▭"],[15,"Observatory","Tech",100,50,-40,6,"◎"],[16,"Solar Panel","Energy",250,0,20,8,"▦"],[17,"Thruster","Tech",250,0,-20,10,"▲"],[18,"Collector","Resources",250,0,-100,16,"◉"],[19,"Satellite Launcher","Combat",200,200,0,9,"✧"],[20,"Rocket Launcher","Combat",200,200,0,11,"➤"],[21,"Geothermal Plant","Energy",250,50,180,15,"♨"],[22,"Gravity Tractor","Tech",250,100,-60,17,"◉"],[28,"Shield Generator","Tech",300,100,-60,12,"◍"],[29,"Mining Drone Factory","Resources",200,100,-40,13,"⬢"],[30,"Fighter Drone Factory","Combat",250,150,-40,14,"⬢"]]; // geo +180 at full hp, scales 40+140*hpFrac
 const UPGRADE={2:3,5:6,7:8,8:9,10:11}; // upgrade replaces placed buildings in slots; ultra tiers never in Build
 const UPGRADE_COST={2:[225,225],5:[675,150],7:[225,0],8:[340,0],10:[790,75]}; // OVERRIDE 2026-12-26: 4.5x mineral / 1.5x gas vs former displayed target costs (50/150,150/100,50/0,75/0,175/50), deducted on start, converts all placed
 function upgradeCost(from){return UPGRADE_COST[from]||[0,0]}
@@ -584,7 +579,7 @@ const COLLECTOR_RANGE=2150; // global buff: contested sun dive must not be manda
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
  let taper=d<=1900?1:1-Math.pow((d-1900)/250,2)*(3-2*(d-1900)/250); // smoothstep to exactly 0 at 2150
  return 12.5*Math.exp(-Math.max(0,d-(SUN_R+125))/480)*taper} // global buff3 rate>range: 900=7.42 1100=4.87 1300=3.21 1500=2.11 1750=1.26 2050=.31
-function fuelDrain(p){return Math.pow(Math.max(1,planetMass(p)),.35)}function fuelCapSeconds(p){return (1800+180*Math.max(0,Math.min(15,(p.slots||[]).length||5)-5))*(p.slots&&p.slots.includes(25)?1.5:1)}function fuelCap(p){return fuelCapSeconds(p)*fuelDrain(p)} // fuel duration capacity 30min at 5 slots -> 60min at 15 slots, +3min per slot
+function fuelDrain(p){return Math.pow(Math.max(1,planetMass(p)),.35)}function fuelCapSeconds(p){return (1800+180*Math.max(0,Math.min(15,(p.slots||[]).length||5)-5))}function fuelCap(p){return fuelCapSeconds(p)*fuelDrain(p)} // fuel duration capacity 30min at 5 slots -> 60min at 15 slots, +3min per slot
 function spoolTick(p,dt,on){p.spool=Math.max(0,Math.min(1,(p.spool||0)+(on?.55:-.9)*dt));return p.spool}
 function safeSpawnState(x,y,vx,vy){let r=Math.hypot(x,y);if(!(r>=3800&&r<=6200))return false;let vr=(x*vx+y*vy)/r,vt=(x*vy-y*vx)/r;return Math.abs(vr)<2&&Math.abs(Math.abs(vt)-circVel(r))<circVel(r)*.08} // periapsis ~= r >=1150 >> SUN_R+planetR+margin
 function spawn(a,r,planet){r=Math.max(3800,r);let x=Math.cos(a)*r,y=Math.sin(a)*r,v=planet?circVel(r):rawCircVel(r);return{x,y,px:x,py:y,rx:x,ry:y,vx:-Math.sin(a)*v,vy:Math.cos(a)*v}}
@@ -791,7 +786,7 @@ function shieldTick(p,dt){if(!counts(p,28)){p.shieldOn=false;return}
  if(p.shieldOn===undefined)p.shieldOn=p.min>0;
  if(!p.shieldOn&&p.min>=20){p.shieldOn=true;if(p===me)msg('Shield recharged — 4 minerals/s upkeep')}
  if(p.shieldOn){p.min=Math.max(0,p.min-dt*4);if(p.min<=0){p.shieldOn=false;if(p===me)msg('Shield down — minerals empty, recharges at 20 minerals')}}} // hysteresis: off at 0, back on only at 20, extractor income cannot flicker it
-function damagePlanet(p,dmg,src,hx,hy,noShake){if(!p||p.hp<=0)return 0;let shield=shieldActive(p)?(counts(p,27)?.65:.75):1;dmg*=shield;if(p===me&&dmg>0&&!noShake)hitShake(dmg); // shake proportional actual (shielded) damage; noShake only when visual tracer/rocket already shook at surface // vanilla: buildings have no health of their own (Building = type/slot/power only), all damage hits the planet
+function damagePlanet(p,dmg,src,hx,hy,noShake){if(!p||p.hp<=0)return 0;let shield=shieldActive(p)?.75:1;dmg*=shield;if(p===me&&dmg>0&&!noShake)hitShake(dmg); // shake proportional actual (shielded) damage; noShake only when visual tracer/rocket already shook at surface // vanilla: buildings have no health of their own (Building = type/slot/power only), all damage hits the planet
  p.hp=Math.max(0,p.hp-dmg);if(p!==me&&room){p._hpCeil=p.hp;p._hpCeilMax=p.hp+dmg;p._hpCeilAt=performance.now();
   if(p.hp<=0&&performance.now()-(p._deathFxAt||0)>3000){p._deathFxAt=performance.now();addBurst(p.x,p.y,p.vx||0,p.vy||0,80,['#ffd83d','#ff8c42','#3cb54a','#6fc3e7','#e8eef4'],120,1.3,5);msg(p.name+(p.bot?' (bot)':'')+' destroyed')}} // predicted kill explosion
  p.flash=performance.now();p.flashAmp=Math.min(1,.55+dmg/55);if(p===me&&dmg>0)lastDamageSrc=src||lastDamageSrc;if(hx!==undefined&&dmg>=8&&!['bullet','laser','rocket','satellite'].includes(src))addBurst(hx,hy,p.vx||0,p.vy||0,Math.min(16,4+dmg/6|0),['#ffd83d','#ff8c42','#e8eef4'],55,.5,3);return dmg}
@@ -904,8 +899,8 @@ function interp(o,a){let px=Number.isFinite(o.px)?o.px:o.x,py=Number.isFinite(o.
 function buildNow(id,slot){let b=BLD.find(x=>x[0]===id);if(b[6]===-1&&!(me.upgraded&&[...me.upgraded].some(k=>UPGRADE[k]===id)))return msg(b[1]+' is upgrade-only — use Research > Upgrades');if(me.slots[slot])return msg('Slot occupied — demolish first');if(id===12&&!(me.tech.has(3)&&me.tech.has(6)&&me.tech.has(7)))return msg('Laser Turret requires Turrets + Optics + Lasers research');if(b[6]>0&&!me.tech.has(b[6]))return msg('Research required');let bc=buildCost(id);if(me.min<bc[0]||me.gas<bc[1])return msg('Not enough resources');
 me.min-=bc[0];me.gas-=bc[1];me.slots[slot]=id;syncSlots(me);selBuild=null;selSlot=null;msg(b[1]+' built in slot '+(slot+1)+' · '+me.slots.length+' slots');renderPanel()}
 function demolish(slot){let id=me.slots[slot];if(!id)return;selOcc=null;hoverSlot=null;document.getElementById('destroyBox').style.display='none';document.getElementById('slotTip').style.display='none';let b=BLD.find(x=>x[0]===id);let bc=buildCost(id),rm=Math.floor(bc[0]/4),rg=Math.floor(bc[1]/4);me.min+=rm;me.gas+=rg;me.slots[slot]=0;syncSlots(me);selSlot=null;selBuild=null;msg('Demolished '+b[1]+' +'+rm+' minerals'+(rg?' +'+rg+' gas':''));renderPanel()}
-const TREE={22:[1050,100],19:[840,280],18:[840,370],20:[630,370],21:[630,460],17:[630,190],1:[0,120],2:[0,300],3:[210,10],10:[210,100],4:[210,190],16:[210,280],5:[210,460],6:[420,190],8:[420,370],15:[420,460],7:[630,10],11:[630,100],9:[630,280],12:[840,10],13:[840,190],14:[840,100]}; // vanilla research layout live_430: name/icon/costs only, no descriptions; late techs right column so everything visible
-const TECH_SPR={1:'b5',2:'b4',3:'b10',4:'b13',5:'b14',6:'b15',7:'b12',8:'b16',9:'b19',10:'b17',11:'b20',12:'techShield',13:'droneMine',14:'droneFight',15:'b21',16:'b18',17:'techMoon',18:'techLand',19:'b15',20:'b18',21:'b16',22:'techStar'};
+const TREE={17:[630,190],1:[0,120],2:[0,300],3:[210,10],10:[210,100],4:[210,190],16:[210,280],5:[210,460],6:[420,190],8:[420,370],15:[420,460],7:[630,10],11:[630,100],9:[630,280],12:[840,10],13:[840,190],14:[840,100]}; // vanilla research layout live_430: name/icon/costs only, no descriptions; late techs right column so everything visible
+const TECH_SPR={1:'b5',2:'b4',3:'b10',4:'b13',5:'b14',6:'b15',7:'b12',8:'b16',9:'b19',10:'b17',11:'b20',12:'techShield',13:'droneMine',14:'droneFight',15:'b21',16:'b18',17:'techMoon'};
 function name2(n){let w=n.split(' ');return w.length>2?w.slice(0,-1).join(' ')+'<br>'+w[w.length-1]:n} // two-line titles, never three
 function bldName(n,big){let lines=name2(n).split('<br>'),long=Math.max(...lines.map(x=>x.length))>11;return `<b class="out bldName${big?' big':''}${long?' long':''}">${name2(n)}</b>`}
 function paintCardSprites(root){root.querySelectorAll('canvas[data-spr]').forEach(c=>{let sp=SPR[c.dataset.spr];if(!sp)return;let g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(ATLAS,sp.x,sp.y,256,256,0,0,c.width,c.height);let id=+c.dataset.spr.slice(1);if(id===14){g.fillStyle='#3cb54a';g.fillRect(c.width*.37,c.height*.52,c.width*.26,c.height*.30)}if(id===7||id===8||id===9){let r=SPR['rotor'+(id-4)];g.drawImage(ATLAS,r.x,r.y,256,256,c.width*.16,c.height*.02,c.width*.68,c.height*.68)}
@@ -971,7 +966,7 @@ paintCardSprites(p);
 let paths='';TECH.forEach(t=>t[4].forEach(pre=>{let a=TREE[pre],b=TREE[t[0]];if(!a||!b)return;let x1=a[0]+175,y1=a[1]+29,x2=b[0],y2=b[1]+29,mx=x1+17;
 paths+=`<path d="M${x1},${y1} H${mx} V${y2} H${x2}" fill="none" stroke="#3d4652" stroke-width="4" stroke-linejoin="round" stroke-dasharray="10 8"/>`}));
 p.innerHTML=`<div class=tabs><button class="tab on" id=tabRes>Research</button><button class="tab off" id=tabUpg>Upgrades</button>${researchId?`<button id=cancelRes style="margin-left:auto;background:#e5484d;padding:7px 14px;font-size:14px">Cancel ${TECH.find(t=>t[0]===researchId)[1]} · no refund</button>`:''}</div>
-<div id=treeScale style="overflow:hidden"><div class=treeWrap><svg viewBox="0 0 1240 545">${paths}</svg>`+
+<div id=treeScale style="overflow:hidden"><div class=treeWrap><svg viewBox="0 0 1015 545">${paths}</svg>`+
 TECH.map(t=>{let done=me.tech.has(t[0]),avail=!done&&t[4].every(x=>me.tech.has(x)),L=TREE[t[0]],active=researchId===t[0];
 let cls=done?'done':active?'researching':avail?'avail':'lock';
 let unafford=!done&&(me.min<t[2]||me.gas<t[3]);
@@ -981,7 +976,7 @@ let tu=document.getElementById('tabUpg');if(tu)tu.onclick=()=>{panelTab='upgrade
 p.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{let t=TECH.find(x=>x[0]==e.dataset.t);if(me.tech.has(t[0]))return msg(t[1]+' already researched');if(researchId)return msg('Researching '+TECH.find(x=>x[0]===researchId)[1]+' — cancel it first to switch');if(!t[4].every(x=>me.tech.has(x)))return msg('Locked — requires '+t[4].map(x=>TECH.find(y=>y[0]===x)[1]).join(' + '));if(!paidResearch.has(t[0])&&(me.min<t[2]||me.gas<t[3]))return msg('Not enough resources');
 if(!paidResearch.has(t[0])){me.min-=t[2];me.gas-=t[3];paidResearch.add(t[0])}researchId=t[0];researchProg=0;researchDur=researchSecs(t);researchEndAt=performance.now()+researchDur*1000;lastResearchShown=Infinity;renderPanel()});
 let tw=p.querySelector('.treeWrap'),ts=document.getElementById('treeScale');
-let fitTree=()=>{let sc=Math.min(1,(p.clientWidth-24)/1240,(p.clientHeight-64)/545);if(sc>0){tw.style.transform='scale('+sc+')';ts.style.height=(545*sc+8)+'px'}};
+let fitTree=()=>{let sc=Math.min(1,(p.clientWidth-24)/1015,(p.clientHeight-64)/545);if(sc>0){tw.style.transform='scale('+sc+')';ts.style.height=(545*sc+8)+'px'}};
 fitTree();requestAnimationFrame(fitTree);
 fitFonts(p);paintCardSprites(p);}}
 document.getElementById('buildBtn').onclick=()=>{panelMode=panelMode==='build'?null:'build';document.getElementById('thr').style.display='none';renderPanel()};
@@ -1571,8 +1566,8 @@ function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math
 // converter growth, turret, thruster, collector, then higher tech buildings
 // (magnet/battery/observatory/solar/laser/satellite/rocket). Tech-locked
 // wants are skipped (slot never stalls), first buildable want is saved for.
-const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[13,1],[16,1],[12,1],[19,1],[14,1],[20,1],[22,1],[23,1],[25,1],[24,1],[26,1],[27,1],[28,1],[29,1],[30,1],[15,1],[21,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]];
-const BOT_TECH_SEQ=[1,2,3,10,16,5,4,6,8,7,9,11,17,12,15,13,14,18,20,21,19,22]; // mass,gas,turrets,thrusters,fuel,storage,magnet,optics,photo,lasers,sats,rockets,gravity-capturer,shields,geo,mining-drone,fighter-drone
+const BOT_WISH=[[7,1],[2,1],[1,1],[7,2],[5,1],[4,1],[10,1],[17,1],[4,2],[18,1],[13,1],[16,1],[12,1],[19,1],[14,1],[20,1],[22,1],[28,1],[29,1],[30,1],[15,1],[21,1],[7,3],[2,2],[10,2],[18,2],[5,2],[12,2],[17,2],[14,2],[16,2],[7,4],[2,3],[10,3]];
+const BOT_TECH_SEQ=[1,2,3,10,16,5,4,6,8,7,9,11,17,12,15,13,14]; // mass,gas,turrets,thrusters,fuel,storage,magnet,optics,photo,lasers,sats,rockets,gravity-capturer,shields,geo,mining-drone,fighter-drone
 function botCountTier(b,id){let n=counts(b,id),t=id;while(UPGRADE[t]){t=UPGRADE[t];n+=counts(b,t)}return n}
 function botUpgradeWant(b){b.upgraded=b.upgraded||new Set();if(b.upgFrom)return 0;
  for(let from of[7,10,2,8,5]){if(counts(b,from)&&!b.upgraded.has(from))return from}return 0}
@@ -1708,7 +1703,7 @@ function botBattleTick(b,dt,eff,targets){let tur=counts(b,10)+counts(b,11)*2+cou
  let od=(b.stance==='sun-escape'&&counts(b,14)&&(b.batteryCharge||0)>0)?1.5:1; // bot emergency overdrive parity player
  let ta=thrustAccel(b,counts(b,17))*.8*power*od*spoolTick(b,dt,true);
  if(od>1)b.batteryCharge=Math.max(0,b.batteryCharge-125*counts(b,17)*b.spool*dt);
- b.gas=Math.max(0,b.gas-dt*1.1*(counts(b,26)?.7:1)*b.spool*power*od);
+ b.gas=Math.max(0,b.gas-dt*1.1*b.spool*power*od);
  return[want[0]/wl*ta,want[1]/wl*ta]}
 
 function maybeDie(now){if(dead||!(me.hp<=0||now>fuelEndAt)||!(mode==='solo'||room))return false;
@@ -1755,7 +1750,7 @@ if((thrust.x||thrust.y)&&counts(me,17)&&me.gas<=0)msg('No gas — thrusters cann
 spoolTick(me,dt,thrustOn);
 if(thrustOn){let ta=thrustAccel(me,counts(me,17))*me.spool*(landedOn?Math.max(.35,_align):1);tax=thrust.x*ta;tay=thrust.y*ta;
  if(landedOn){takeoffBody=landedOn;takeoffT=3;msg('Taking off from '+landedOn.name)}if(_tl>1)me.batteryCharge=Math.max(0,(me.batteryCharge||0)-125*counts(me,17)*me.spool*(_tl-1)/.5*dt); // capacity spike: 125 mAs/s per thruster at full 150%, scaled spool+excess
- me.gas=Math.max(0,me.gas-dt*1.7*(counts(me,26)?.7:1)*me.spool*Math.hypot(thrust.x,thrust.y))} // 1.7 gas/s full power = old 3.4 mineral/s at gas=2x value; scales spool+power
+ me.gas=Math.max(0,me.gas-dt*1.7*me.spool*Math.hypot(thrust.x,thrust.y))} // 1.7 gas/s full power = old 3.4 mineral/s at gas=2x value; scales spool+power
 applyKick(me,dt);let d=verlet(me,dt,tax,tay,MOMENTUM_INERTIA);
 if(takeoffT>0&&takeoffBody){takeoffT-=dt;let bp=bodyPos(takeoffBody,simTime),dx=bp.x-me.x,dy=bp.y-me.y,dd=Math.hypot(dx,dy)||1;let drag=takeoffBody.density*3.2*Math.max(0,takeoffT/3)*Math.pow(takeoffBody.r/Math.max(dd,takeoffBody.r),2);me.vx+=dx/dd*drag*dt;me.vy+=dy/dd*drag*dt;if(takeoffT<=0)takeoffBody=null}
 if(!dead&&sunTouch(me)){if(me.hp>0&&(now<respawnGuardUntil||(room&&needRespawnSpawn))){let sp=pickSpawn([],0,Math.random()*6.283),ns=spawn(sp.angle,Math.max(4320,sp.radius),true);Object.assign(me,ns);me.hp=Math.max(me.hp,1000)}else{me.hp=0;lastDamageSrc='sun'}} // respawn guard: stale snapshot/local state can never re-kill in sun before safe spawn applied
@@ -1797,12 +1792,12 @@ for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime);
      else if(impact>14||tang>20)msg('Rough touchdown on '+bd.name+' — slow down more to land')}}}}
  if(!dead&&!discovered.has(bd.name)){
   let dMe=Math.hypot(me.x-bp.x,me.y-bp.y);
-  let satSee=satellites.some(q=>q.owner===me&&Math.hypot(q.x-bp.x,q.y-bp.y)<(counts(me,24)?1800:1100));
+  let satSee=satellites.some(q=>q.owner===me&&Math.hypot(q.x-bp.x,q.y-bp.y)<1100);
   if(dMe<vision(me)+bd.r||satSee){discovered.add(bd.name);discScore+=bd.disc;msg('Discovered '+bd.name+' +'+bd.disc+' score — resource: '+bd.res)}}
  if(!dead&&discovered.has(bd.name)){let dMe=Math.hypot(me.x-bp.x,me.y-bp.y);
   if(dMe>bd.r+40&&dMe<bd.r+300){specialRes[bd.res]=(specialRes[bd.res]||0)+dt*.05;
    if(Math.floor(specialRes[bd.res])>Math.floor(specialRes[bd.res]-dt*.05))msg('+1 '+bd.res+' ('+bd.name+')')}}}
-if(!dead&&counts(me,15)){scanProg+=dt;let need=counts(me,24)?6:18;
+if(!dead&&counts(me,15)){scanProg+=dt;let need=18;
  if(scanProg>=need){scanProg=0;let und=SOLAR_BODIES.filter(b=>!discovered.has(b.name));
   if(und.length){und.sort((a,b)=>a.orbit-b.orbit);let bd=und[0];discovered.add(bd.name);discScore+=bd.disc;msg('Observatory discovered '+bd.name+' +'+bd.disc+' score — resource: '+bd.res)}}} // 3 passes: cluster overlap fully resolved same step, impulse/damage once
 // Landing: park on a discovered planet, extract faster. Thrust breaks landing.
@@ -1811,10 +1806,10 @@ if(!dead){let wasLanded=landedOn;landedOn=null;
   let d=Math.hypot(me.x-bp.x,me.y-bp.y),rel=Math.hypot(me.vx-bp.vx,me.vy-bp.vy);
   let nx0=(me.x-bp.x)/(d||1),ny0=(me.y-bp.y)/(d||1);let radial=-((me.vx-bp.vx)*nx0+(me.vy-bp.vy)*ny0);let tang=Math.abs((me.vx-bp.vx)*(-ny0)+(me.vy-bp.vy)*nx0);
   let thrustBreaks=(thrust.x||thrust.y)&&thrusterAlign(thrust.x,thrust.y)>.85&&counts(me,17)&&me.gas>0;
-  if(d<bd.r+planetRadius(me)+18&&rel<(counts(me,23)?48:36)&&radial<(counts(me,23)?48:36)&&tang<(counts(me,23)?52:40)&&!thrustBreaks){landedOn=bd;
+  if(d<bd.r+planetRadius(me)+18&&rel<36&&radial<36&&tang<40&&!thrustBreaks){landedOn=bd;
    let nx=(me.x-bp.x)/(d||1),ny=(me.y-bp.y)/(d||1);
    me.x=bp.x+nx*(bd.r+planetRadius(me));me.y=bp.y+ny*(bd.r+planetRadius(me));me.vx=bp.vx;me.vy=bp.vy;
-   specialRes[bd.res]=(specialRes[bd.res]||0)+dt*.2*(counts(me,23)?2:1);me.min+=dt*3*(counts(me,23)?2:1);
+   specialRes[bd.res]=(specialRes[bd.res]||0)+dt*.2;me.min+=dt*3;
    if(wasLanded!==bd)msg('Landed on '+bd.name+' — extracting '+bd.res+' + minerals. Wait for thruster alignment to take off');
    break}}}
 else landedOn=null;
@@ -1825,10 +1820,10 @@ for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime);
   if(Math.hypot(a.x-bp.x,a.y-bp.y)<bd.r+a.r*.6){asteroids.splice(i,1)}}}
 // Roaming moons: capture requires Gravity Manipulation research (tech 17): your manipulated gravity field (radius 260) must hold the moon, capture progress faster deeper in the field. Limit 1 per player. +3 slots.
 if(!dead)for(let m of MOONS){let mp=moonPos(m,simTime);let d=Math.hypot(me.x-mp.x,me.y-mp.y);
- let fieldR=counts(me,27)?360:260;if(d<fieldR&&m.owner!==me){if(!me.tech.has(17)){m.cap=0;if(Math.random()<dt*.25)msg('Moon capture requires Gravity Manipulation research');continue}
+ if(d<260&&m.owner!==me){if(!me.tech.has(17)){m.cap=0;if(Math.random()<dt*.25)msg('Moon capture requires Gravity Manipulation research');continue}
   if(!counts(me,22)){m.cap=0;if(Math.random()<dt*.25)msg('Build a Gravity Tractor to capture moons');continue}
   if(myMoon&&myMoon!==m){if(Math.random()<dt*.2)msg('Moon limit: 1 per player — release yours first by dying or capture is blocked');continue}
-  m.cap+=dt*(2-d/fieldR);if(m.cap>=10){if(m.owner&&m.owner!==me&&m.owner.slots)m.owner.slots=m.owner.slots.slice(0,-3);
+  m.cap+=dt*(2-d/260);if(m.cap>=10){if(m.owner&&m.owner!==me&&m.owner.slots)m.owner.slots=m.owner.slots.slice(0,-3);
    m.owner=me;myMoon=m;m.cap=0;me.slots.push(0,0,0);discScore+=1500;msg('Moon captured by your gravity field +1500 — extra 3 slots')}
   else if(Math.floor(m.cap)>Math.floor(m.cap-dt))msg('Gravity field capturing moon '+Math.floor(m.cap)+'/10 — hold it in the field')}
  else if(m.owner!==me){if(m.cap>=2)msg('Gravity field lost the moon — stay in range');m.cap=Math.max(0,m.cap-dt*2)}}
@@ -2163,10 +2158,10 @@ __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
  if(bestBd&&bestD<bestBd.r+planetRadius(me)+420){let nx=(me.rx-bestBp.x)/(bestD||1),ny=(me.ry-bestBp.y)/(bestD||1);let rvx=me.vx-bestBp.vx,rvy=me.vy-bestBp.vy;let rel=Math.hypot(rvx,rvy);let tang=Math.abs(rvx*(-ny)+rvy*nx);let safe=rel<24&&tang<20,rough=!safe&&rel<36&&tang<40;let col=safe?'#35c759':rough?'#ffd83d':'#ff5a5a';let label=bestBd.name+' — '+(safe?'Safe':rough?'Rough':'Danger');
   ctx.save();ctx.font='700 '+(16/cam.z)+'px Ubuntu';let tw=ctx.measureText(label).width;let px=me.rx,py=me.ry-planetRadius(me)-44/cam.z;ctx.fillStyle='rgba(10,14,20,.88)';ctx.beginPath();ctx.roundRect(px-tw/2-12/cam.z,py-13/cam.z,tw+24/cam.z,26/cam.z,13/cam.z);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2/cam.z;ctx.stroke();ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,px,py+1/cam.z);ctx.restore()}}}
 {for(let m of MOONS){let mp=moonPos(m,simTime);let md=Math.hypot(mp.x-me.rx,mp.y-me.ry);if(md>vision(me)+60)continue;
-  if(!dead&&counts(me,22)&&m.owner!==me&&md<(counts(me,27)?560:460)){let fieldR=counts(me,27)?360:260; // manipulated gravity field: boundary = capture range, rings pulse inward, pull lines to moon
-   ctx.save();ctx.strokeStyle='rgba(89,215,242,.55)';ctx.lineWidth=3/cam.z;ctx.setLineDash([14/cam.z,9/cam.z]);ctx.beginPath();ctx.arc(me.rx,me.ry,fieldR,0,6.29);ctx.stroke();ctx.setLineDash([]);
-   for(let k=0;k<3;k++){let rr=fieldR-((simTime*55+k*87)%fieldR);ctx.strokeStyle='rgba(89,215,242,'+(.10+.22*rr/fieldR)+')';ctx.lineWidth=4/cam.z;ctx.beginPath();ctx.arc(me.rx,me.ry,rr,0,6.29);ctx.stroke()}
-   if(md<fieldR){ctx.strokeStyle='rgba(89,215,242,.8)';ctx.lineWidth=3/cam.z;for(let k=-1;k<=1;k++){let px=-(mp.y-me.ry)/(md||1)*k*16,py=(mp.x-me.rx)/(md||1)*k*16;ctx.beginPath();ctx.moveTo(mp.x+px,mp.y+py);ctx.lineTo(me.rx+px*.3,me.ry+py*.3);ctx.stroke()}}
+  if(!dead&&counts(me,22)&&m.owner!==me&&md<460){ // manipulated gravity field: boundary = capture range, rings pulse inward, pull lines to moon
+   ctx.save();ctx.strokeStyle='rgba(89,215,242,.55)';ctx.lineWidth=3/cam.z;ctx.setLineDash([14/cam.z,9/cam.z]);ctx.beginPath();ctx.arc(me.rx,me.ry,260,0,6.29);ctx.stroke();ctx.setLineDash([]);
+   for(let k=0;k<3;k++){let rr=260-((simTime*55+k*87)%260);ctx.strokeStyle='rgba(89,215,242,'+(.10+.22*rr/260)+')';ctx.lineWidth=4/cam.z;ctx.beginPath();ctx.arc(me.rx,me.ry,rr,0,6.29);ctx.stroke()}
+   if(md<260){ctx.strokeStyle='rgba(89,215,242,.8)';ctx.lineWidth=3/cam.z;for(let k=-1;k<=1;k++){let px=-(mp.y-me.ry)/(md||1)*k*16,py=(mp.x-me.rx)/(md||1)*k*16;ctx.beginPath();ctx.moveTo(mp.x+px,mp.y+py);ctx.lineTo(me.rx+px*.3,me.ry+py*.3);ctx.stroke()}}
    ctx.restore()}
   ctx.beginPath();ctx.arc(mp.x,mp.y,m.r,0,6.29);ctx.fillStyle='#c8ccd4';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=m.owner===me?'#35c759':'rgba(0,0,0,.3)';ctx.stroke();
   ctx.fillStyle='rgba(90,95,105,.5)';ctx.beginPath();ctx.arc(mp.x-10,mp.y-6,7,0,6.29);ctx.fill();ctx.beginPath();ctx.arc(mp.x+12,mp.y+10,5,0,6.29);ctx.fill();
