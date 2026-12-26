@@ -9,6 +9,22 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon5
+
+- Defense Turret damage 10 -> 15, reload unchanged (0.3s per turret
+  aggregate). Fighter drone hp50: 5 hits -> 4; satellite hp60: 6 -> 4.
+- Defense animation alignment: tracer now spawns at the barrel tip
+  (tip offset corrected 52 -> 64 sprite units: barrel top y-36 vs ball
+  centre y+28; was spawning at ball centre), barrel angle computed from
+  the muzzle to the lead point so barrel = aim, muzzle flash at the tip,
+  impact ring/sparks timed to tracer arrival.
+- Orange effects cleaned: fighter drone muzzle is a small clean burst at
+  the nose (was orange burst at drone centre), drone hit flash is a small
+  white flash (was orange circle), and impactFx globally (planets,
+  asteroids, drones, satellites, rockets) is small white/yellow sparks +
+  small flash scaled by damage, no orange ring/aura. Shield ripple stays
+  pale yellow.
+
 ## 2026-12-27-beta1-moon4
 
 - Sandbox upgrades list bug: completed instant upgrades stayed as options
