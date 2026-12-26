@@ -29,6 +29,12 @@ clients older than `minProto` are told to reload.
 - Gravity Tractor field: removed the 3 straight blue pull lines; field is
   dashed boundary + rings pulsing inward + curved arc streams sweeping
   tangent-ward.
+- Shield dome: animated spherical hex shell (radius planet+16, orthographic
+  projection, cells foreshorten toward rim, one consistent bend, slow
+  rotation), delicate thin lines, low-alpha base, brightness at rim/glow/
+  shimmer, pale shiny bright yellow palette (#fff8c9/#fff3a6/#ffe45e/
+  #f5c518, no cyan in generator/dome/ripple), impact ripple rings expand
+  from hit point. Buildings protrude above dome.
 - Verified: node --check client+worker, comment-swallow grep, headless
   drone release sim (8 angles x mining/fighter, min distance 257/293 vs
   collision radius 214 over 10s). In-play feel unverified.
