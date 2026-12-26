@@ -115,7 +115,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-beta1-revert1';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-beta1-place1';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=900,PLANET_R=50,BELT_R=8960,BELT_W=600,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
@@ -995,7 +995,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closes
 cv.onpointerdown=e=>{let pt=canvasPoint(e);mouse.x=pt.x;mouse.y=pt.y;let w=worldPoint(pt),px=me.rx??me.x,py=me.ry??me.y,best=-1,bestD=1e9;
 let nn=me.slots.length,rr=slotRing(me);window.__slotGeom={nn,rr,px,py};for(let i=0;i<nn;i++){let a=-Math.PI/2+i*6.283/nn+(me.rrot??me.rot??0),sx=px+Math.cos(a)*rr,sy=py+Math.sin(a)*rr,d=Math.hypot(w.x-sx,w.y-sy);if(d<bestD){bestD=d;best=i}}
 if(bestD<Math.max(46,3.14*rr/nn)){mouse.down=false;
- if(selBuild&&!me.slots[best])buildNow(selBuild,best);
+ if(selBuild){if(!me.slots[best])buildNow(selBuild,best);else{let nn2=me.slots.length,rr2=slotRing(me),be=-1,bd2=1e9;for(let i=0;i<nn2;i++){if(me.slots[i])continue;let a2=-Math.PI/2+i*6.283/nn2+(me.rrot??me.rot??0),d2=Math.hypot(w.x-(px+Math.cos(a2)*rr2),w.y-(py+Math.sin(a2)*rr2));if(d2<bd2){bd2=d2;be=i}}if(be>=0)buildNow(selBuild,be);else msg('No empty slot — recycle a building first')}} // armed build card: click on planet places in nearest empty slot, never recycle popup (rotating slots caused misclicks)
  else if(me.slots[best]){let wasSel=selOcc===best&&!anyPanelOpen();dragBld={slot:best,x:e.clientX,y:e.clientY,moved:false,toggle:wasSel};selOcc=best;selSlot=null;selBuild=null;panelMode=null;document.getElementById('thr').style.display='none';renderPanel();showRecycle(best)} // explicit occupied selection closes panel: recycle must show now, not after a research open/close cycle (overlay gating)
  else if(selSlot===best&&panelMode==='build'){selOcc=null;selSlot=null;panelMode=null;renderPanel()} // click selected empty slot again deselects/closes
  else{selOcc=null;document.getElementById('destroyBox').style.display='none';selSlot=best;panelMode='build';document.getElementById('thr').style.display='none';renderPanel()}return}
@@ -1820,8 +1820,8 @@ for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime);
   if(Math.hypot(a.x-bp.x,a.y-bp.y)<bd.r+a.r*.6){asteroids.splice(i,1)}}}
 // Roaming moons: capture requires Gravity Manipulation research (tech 17): your manipulated gravity field (radius 260) must hold the moon, capture progress faster deeper in the field. Limit 1 per player. +3 slots.
 if(!dead)for(let m of MOONS){let mp=moonPos(m,simTime);let d=Math.hypot(me.x-mp.x,me.y-mp.y);
- if(d<260&&m.owner!==me){if(!me.tech.has(17)){m.cap=0;if(Math.random()<dt*.25)msg('Moon capture requires Gravity Manipulation research');continue}
-  if(!counts(me,22)){m.cap=0;if(Math.random()<dt*.25)msg('Build a Gravity Tractor to capture moons');continue}
+ if(d<260&&m.owner!==me){if(!me.tech.has(17)){m.cap=0;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Moon capture requires Gravity Manipulation research')};continue}
+  if(!counts(me,22)){m.cap=0;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Build a Gravity Tractor to capture moons')};continue}
   if(myMoon&&myMoon!==m){if(Math.random()<dt*.2)msg('Moon limit: 1 per player — release yours first by dying or capture is blocked');continue}
   m.cap+=dt*(2-d/260);if(m.cap>=10){if(m.owner&&m.owner!==me&&m.owner.slots)m.owner.slots=m.owner.slots.slice(0,-3);
    m.owner=me;myMoon=m;m.cap=0;me.slots.push(0,0,0);discScore+=1500;msg('Moon captured by your gravity field +1500 — extra 3 slots')}
