@@ -2324,6 +2324,7 @@ if(now-fpsT>=500){fpsVal=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now;
 cam.z+=(cam.tz-cam.z)*(1-Math.exp(-frameDt*10));
 if(camFocus!==false){cam.x=me.rx;cam.y=me.ry}
 let shx=0,shy=0;if(shakeAmp>0&&shakeT>0){let k=shakeAmp*(shakeT/Math.max(.45,shakeDur))/cam.z;shx=Math.sin(now*.09)*k;shy=Math.cos(now*.113)*k*.8}
+if(camFocus!==false){let _cm=MOONS.find(m=>m.capState&&m.owner!==me);if(_cm){let _inst=Math.pow(1-Math.min(1,_cm.cap/10),2),_amp=7*_inst/cam.z,_a=_cm.capState.ang,_ph=_cm.capState.t*2.1;shx+=(Math.cos(_a)*Math.sin(_ph)-Math.sin(_a)*.5*Math.cos(_ph))*_amp;shy+=(Math.sin(_a)*Math.sin(_ph)+Math.cos(_a)*.5*Math.cos(_ph))*_amp}} // capture sway: max 7 screen px early, damping to zero at capture, Focus only
 ctx.save();ctx.translate(W/2,H/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x-shx,-cam.y-shy);
 {let bx0=Math.max(-14000,cam.x-W/2/cam.z),by0=Math.max(-14000,cam.y-H/2/cam.z),
  bx1=Math.min(14000,cam.x+W/2/cam.z),by1=Math.min(14000,cam.y+H/2/cam.z);

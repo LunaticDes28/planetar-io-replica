@@ -46,6 +46,9 @@ clients older than `minProto` are told to reload.
   with progress squared to stable orbit at capture, no teleport); tractor
   field rings distort/strain with the swing and relax as it settles.
   Satellite capture assist has a smaller, faster-decaying swing.
+- Capture camera sway: subtle low-frequency screen swing during moon
+  capture, max 7 screen px at full instability, damping to zero at
+  capture, Focus camera only (Free pan untouched).
 - Verified: node --check client+worker, comment-swallow grep, headless
   drone release sim (8 angles x mining/fighter, min distance 257/293 vs
   collision radius 214 over 10s). In-play feel unverified.
