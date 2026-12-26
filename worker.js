@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-spin';
+const BUILD='2026-12-26-proto8-mouth';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -129,10 +129,16 @@ function groundSinkOf(id,p){let n=Math.max(1,(p.slots||[]).length),ring=radiusOf
  let tang=({10:24,11:23,12:24,20:30}[id]||30)*sc,surfR=radiusOf(p),baseY=(id>=10&&id<=12)?52:50;
  let want=Math.sqrt(Math.max(120,surfR*surfR-tang*tang))-1.5;
  return Math.max(0,Math.min(24,(ring-baseY*sc)-want))} // parity client groundSink turret ids
-function turretMuzzleOf(p,i,aim){let n=Math.max(1,(p.slots||[]).length),ring=radiusOf(p)*1.28,ss=Math.max(18,Math.min(30,6.283*ring/n-5)),sc=(ss/38)*(76/128);
- let a=slotAngleOf(p,i),rad=ring-groundSinkOf(p.slots[i],p)-28*sc; // ball centre at CURRENT slot angle (earth spin), never centre+aim cached line
- let bx=p.x+Math.cos(a)*rad,by=p.y+Math.sin(a)*rad,tip=(p.slots[i]===12?84:p.slots[i]===11?46:52)*sc;
- return{x:bx+Math.cos(aim)*tip,y:by+Math.sin(aim)*tip}}
+function turretMuzzleOf(p,i,aim,advance){let n=Math.max(1,(p.slots||[]).length),ring=radiusOf(p)*1.28,ss=Math.max(18,Math.min(30,6.283*ring/n-5)),sc=(ss/38)*(76/128);
+ let a=slotAngleOf(p,i),id=p.slots[i];
+ // CALCULATED barrel MOUTH parity client: kinetic (0,-52), machine twin
+ // mouths (-14,-46)/(+14,-46) alternate per shot, laser front (0,-84),
+ // rocket nose (0,-56) in slot frame. Ball centre sprite (0,28).
+ if(id===20){let rad=ring-groundSinkOf(20,p)+56*sc;return{x:p.x+Math.cos(a)*rad,y:p.y+Math.sin(a)*rad}}
+ let rad=ring-groundSinkOf(id,p)-28*sc;
+ let bx=p.x+Math.cos(a)*rad,by=p.y+Math.sin(a)*rad,tip=(id===12?84:id===11?46:52)*sc,lat=0;
+ if(id===11){p._barrelSide=Array.isArray(p._barrelSide)?p._barrelSide:[];lat=(p._barrelSide[i]?14:-14)*sc;if(advance)p._barrelSide[i]=p._barrelSide[i]?0:1}
+ return{x:bx+Math.cos(aim)*tip-Math.sin(aim)*lat,y:by+Math.sin(aim)*tip+Math.cos(aim)*lat}}
 function botWeaponInArc(b,aim){return ((countId(b.slots,10)||countId(b.slots,11))&&turretInArc(b,aim,[10,11]))||(countId(b.slots,12)&&turretInArc(b,aim,[12]))||(countId(b.slots,20)&&rocketSpikeReady(b)&&turretInArc(b,aim,[20]))} // owned weapon exact arc, never another turret's arc
 function hitMomentumDv(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1,R=radiusOf(p);
  let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,R*R/2500),1.15));let rr=Math.hypot(p.x,p.y)||1;if(p.bot&&(dx*p.x+dy*p.y)/(l*rr)<0&&rr<1350)dv*=Math.max(.12,Math.min(1,(rr-680)/670));return{dvx:dx/l*dv,dvy:dy/l*dv}} // bot sunward impact capped
@@ -469,7 +475,7 @@ export class Room{
  recordShot(sh){this.shotEvents=this.shotEvents||[];this.shotEvents.push(sh);
   if(this.shotEvents.length>160)this.shotEvents=this.shotEvents.slice(-160)}
  spawnProjectile(owner,slot,ang,speed,dmg,src,life,cap,target,now){
-  let R=radiusOf(owner),mz=(slot>=0&&src!=='satellite')?turretMuzzleOf(owner,slot,ang):null;
+  let R=radiusOf(owner),mz=(slot>=0&&src!=='satellite')?turretMuzzleOf(owner,slot,ang,true):null;
   let mx=mz?mz.x:owner.x+Math.cos(ang)*(R+18),my=mz?mz.y:owner.y+Math.sin(ang)*(R+18); // bullet spawns at actual turret tip this instant
   if(src==='satellite'){mx=owner.x+Math.cos(ang)*(R+100);my=owner.y+Math.sin(ang)*(R+100)}
   let shotId='s'+(++this.shotSeq);

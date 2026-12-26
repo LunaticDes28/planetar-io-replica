@@ -115,7 +115,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-proto8-spin';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-proto8-mouth';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // leaving system: smoothstep 0@6000 -> 50@6750 -> 100@7500+, derivative 0 at boundary/cap, no instant 0->100 step
@@ -602,9 +602,17 @@ function slotAngle(p,i,render){let nn=Math.max(1,(p.slots||[]).length);
 function turretBall(p,i,render){let a=slotAngle(p,i,render),ss=slotSize(p),sc=(ss/38)*(76/128);
  let rad=slotRing(p)-groundSink(p.slots[i],p)-28*sc; // ball centre sprite y+28 (inward)
  return{x:(render?(p.rx??p.x):p.x)+Math.cos(a)*rad,y:(render?(p.ry??p.y):p.y)+Math.sin(a)*rad,a,ss,sc}}
-function turretMuzzle(p,i,aim,render){let b=turretBall(p,i,render),id=p.slots[i];
- let tip=(id===12?84:id===11?46:52)*b.sc; // ball centre -> barrel/lens tip, sprite units*scale
- return{x:b.x+Math.cos(aim)*tip,y:b.y+Math.sin(aim)*tip,ball:b}}
+function turretMuzzle(p,i,aim,render,advance){let b=turretBall(p,i,render),id=p.slots[i];
+ // CALCULATED barrel MOUTH from sprite geometry, ball centre=(0,28):
+ // kinetic barrel rect x[-12,12] top y-24 -> mouth offset (0,-52)
+ // machine TWIN barrels centres x=-14/+14 top y-18 -> mouths (-14,-46)/(+14,-46),
+ //   alternate per shot (old code fired from centre gap between barrels = offset)
+ // laser lens centre (0,-44) r12 -> front (0,-84). Rocket nose (0,-56) slot frame.
+ if(id===20){let a=slotAngle(p,i,render),rad=slotRing(p)-groundSink(20,p)+56*b.sc;
+  return{x:(render?(p.rx??p.x):p.x)+Math.cos(a)*rad,y:(render?(p.ry??p.y):p.y)+Math.sin(a)*rad,ball:b}}
+ let tip=(id===12?84:id===11?46:52)*b.sc,lat=0;
+ if(id===11){p._barrelSide=p._barrelSide||[];lat=(p._barrelSide[i]?14:-14)*b.sc;if(advance)p._barrelSide[i]=p._barrelSide[i]?0:1}
+ return{x:b.x+Math.cos(aim)*tip-Math.sin(aim)*lat,y:b.y+Math.sin(aim)*tip+Math.cos(aim)*lat,ball:b}}
 // Best turret whose arc CONTAINS aim; -1 if none (firing blocked, barrel tracks to edge).
 function pickTurret(p,aim,ids){let best=-1,bd=1e9;
  for(let i=0;i<(p.slots||[]).length;i++){if(!ids.includes(p.slots[i]))continue;
@@ -634,7 +642,7 @@ function barrelDelta(p,i,render){
  p._barrelDisp[i]=cur;return cur}
 function fireBullet(p,aim,opts={}){let idx=Number.isInteger(opts.slot)?opts.slot:pickTurret(p,aim,opts.ids||[10,11]); // opts.slot: server already arc-gated at fire time, visual must spawn
  if(idx<0)return null; // never writes p.aimAng: single aim owner (manual/auto/cursor) slews barrel, shot itself is exact aim // outside every turret arc: no shot at all
- let m=turretMuzzle(p,idx,aim),sp=opts.speed||340;
+ let m=turretMuzzle(p,idx,aim,false,true),sp=opts.speed||340; // advance twin-barrel alternation on actual shot
  let b={owner:p,slot:idx,dmg:opts.dmg,src:opts.src||'bullet',visualOnly:!!opts.visualOnly,shotId:opts.shotId||null,
   x:m.x+Math.cos(aim)*3,y:m.y+Math.sin(aim)*3,px:m.x,py:m.y,rx:m.x,ry:m.y,
   vx:p.vx+Math.cos(aim)*sp,vy:p.vy+Math.sin(aim)*sp,life:opts.life||2.2,age:0};
