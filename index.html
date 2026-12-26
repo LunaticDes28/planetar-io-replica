@@ -115,7 +115,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><button type=button id=netBanner></button><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-proto8-hpscale';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-26-proto8-laserpierce';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=525,PLANET_R=50,BELT_R=2600,BELT_W=380,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // leaving system: smoothstep 0@6000 -> 50@6750 -> 100@7500+, derivative 0 at boundary/cap, no instant 0->100 step
@@ -1729,20 +1729,26 @@ laserCd-=dt;laserBeam=null;manualCd-=dt;autoCd-=dt;
      me._turretCd[i]=.1/Math.max(eff,.05);
      let cand=nearestTarget(700,true),la=gunAim,lm=turretMuzzle(me,i,la);
      // beam ray vs nearest planet/asteroid disc along cursor direction
-     let best=null,bestO=null,bestPlanet=false;
+     // laser pierces light asteroids (r<60: damaged, beam continues), blocked by large masses (planet or r>=60 asteroid)
+     let hits=[];
      for(let o of[...bots,...remotes]){if(o.hp<=0)continue;let R=planetRadius(o)+(o.tech&&o.tech.has&&o.tech.has(12)?6:0);
       let t=segCircleT(lm.x,lm.y,lm.x+Math.cos(la)*820,lm.y+Math.sin(la)*820,o.x,o.y,R);
-      if(t!==null&&(!best||t<best.t)){best={t,R};bestO=o;bestPlanet=true}}
+      if(t!==null)hits.push({t,R,o,planet:true,block:true})}
      for(let o of asteroids){let t=segCircleT(lm.x,lm.y,lm.x+Math.cos(la)*820,lm.y+Math.sin(la)*820,o.x,o.y,o.r);
-      if(t!==null&&(!best||t<best.t)){best={t,R:o.r};bestO=o;bestPlanet=false}}
+      if(t!==null)hits.push({t,R:o.r,o,planet:false,block:o.r>=60})}
+     hits.sort((a,b)=>a.t-b.t);
      recoil(me,la,.5);
-     if(bestO){let hx=lm.x+Math.cos(la)*820*best.t,hy=lm.y+Math.sin(la)*820*best.t;
-      let nl=Math.hypot(hx-bestO.x,hy-bestO.y)||1;hx=bestO.x+(hx-bestO.x)/nl*best.R;hy=bestO.y+(hy-bestO.y)/nl*best.R;
-      laserBeam={x:hx,y:hy,mx:lm.x,my:lm.y};
-      impactFx(hx,hy,(hx-bestO.x)/best.R,(hy-bestO.y)/best.R,18,!!(bestPlanet&&bestO.tech&&bestO.tech.has&&bestO.tech.has(12)),bestO.vx||0,bestO.vy||0,bestO);
-      if(bestPlanet){let mom=hitMomentum(bestO,Math.cos(la),Math.sin(la),18,1.3);queueKick(bestO,mom.dvx,mom.dvy);
-       sendDamage(bestO,5,'laser',hx,hy,mom.dvx,mom.dvy,queueShot('laser',i,la,lm.x,lm.y,0,0,5,0,bestO.name,hx,hy))}else damageAsteroid(bestO,9,'laser')}
-     else{laserBeam={x:lm.x+Math.cos(la)*620,y:lm.y+Math.sin(la)*620,mx:lm.x,my:lm.y};queueShot('laser',i,la,lm.x,lm.y,0,0,5,0,null,laserBeam.x,laserBeam.y)}
+     let endT=null,shotSent=false;
+     for(let h of hits){let hx=lm.x+Math.cos(la)*820*h.t,hy=lm.y+Math.sin(la)*820*h.t;
+      let nl=Math.hypot(hx-h.o.x,hy-h.o.y)||1;hx=h.o.x+(hx-h.o.x)/nl*h.R;hy=h.o.y+(hy-h.o.y)/nl*h.R;
+      impactFx(hx,hy,(hx-h.o.x)/h.R,(hy-h.o.y)/h.R,18,!!(h.planet&&h.o.tech&&h.o.tech.has&&h.o.tech.has(12)),h.o.vx||0,h.o.vy||0,h.o);
+      if(h.planet){let mom=hitMomentum(h.o,Math.cos(la),Math.sin(la),18,1.3);queueKick(h.o,mom.dvx,mom.dvy);
+       sendDamage(h.o,5,'laser',hx,hy,mom.dvx,mom.dvy,queueShot('laser',i,la,lm.x,lm.y,0,0,5,0,h.o.name,hx,hy));shotSent=true}
+      else damageAsteroid(h.o,9,'laser');
+      if(h.block){endT={x:hx,y:hy};break}}
+     if(endT)laserBeam={x:endT.x,y:endT.y,mx:lm.x,my:lm.y};
+     else{laserBeam={x:lm.x+Math.cos(la)*620,y:lm.y+Math.sin(la)*620,mx:lm.x,my:lm.y};
+      if(!shotSent)queueShot('laser',i,la,lm.x,lm.y,0,0,5,0,null,laserBeam.x,laserBeam.y)}
     }else{ // kinetic/machine projectile body from THIS slot
      me._turretCd[i]=(id===11?.12:.2)/Math.max(eff,.05);
      {let _sid=queueShot('bullet',i,gunAim,me.x,me.y,me.vx+Math.cos(gunAim)*340,me.vy+Math.sin(gunAim)*340,id===11?12:15,2.2,null);let _b=fireBullet(me,gunAim,{dmg:id===11?12:15,slot:i,shotId:_sid});if(_b){recoil(me,gunAim,.9);let _q=pendingShots[pendingShots.length-1];if(_q&&_q.uid===_sid.split(':').pop()){_q.x=_b.x;_q.y=_b.y;_q.vx=_b.vx;_q.vy=_b.vy}}}}
