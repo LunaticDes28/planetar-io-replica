@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-geo2';
+const BUILD='2026-12-26-beta1-geo3';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -42,7 +42,7 @@ function slotLevel(mass){mass=Math.max(0,mass||0);let lvl=0;while(lvl<SLOT_MASS.
 function radiusOf(p){let l=slotLevel(p&&p.mass);return 10*Math.min(MAX_SLOTS,l.slots+(l.slots>=MAX_SLOTS?0:l.frac))}
 function segCircleT(x1,y1,x2,y2,r){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy,c=x1*x1+y1*y1-r*r;if(c<=0)return 0;if(l2<1e-9)return null;let bq=2*(x1*dx+y1*dy),disc=bq*bq-4*l2*c;if(disc<0)return null;let te=(-bq-Math.sqrt(disc))/(2*l2);return te>=0&&te<=1?te:null}
 function sunTouch(p,px,py){let R=SUN_R+radiusOf(p);return Math.hypot(p.x,p.y)<=R||segCircleT(px,py,p.x,p.y,R)!==null} // visual SUN_R + planet radius: touching is death
-function geoTotalOf(n){let t=0;for(let i=1;i<=n;i++)t+=180*Math.pow(.75,Math.pow(i-1,1.15));return t} // geothermal count decay parity client: marginal 180/135/95/65
+function geoTotalOf(n){let t=0;for(let i=1;i<=n;i++)t+=180*Math.pow(.8,Math.pow(i-1,1.4));return t} // geothermal count decay parity client: marginal 180/144/100/64
 function energyCapOf(slots,x,y,hp){let d=Math.hypot(x||0,y||0),solar=20+180*Math.max(0,Math.min(1,(2600-d)/1800));
  return countId(slots,7)*50+countId(slots,8)*100+countId(slots,9)*125+countId(slots,16)*solar+geoTotalOf(countId(slots,21))}
 function energyUseOf(slots){return countId(slots,1)*30+countId(slots,2)*30+countId(slots,3)*90+countId(slots,4)*40
