@@ -55,6 +55,25 @@ clients older than `minProto` are told to reload.
   resources, HP1250, fuel 3600, charged battery). Sandbox is local-only;
   Worker arena/room bots keep normal respawn.
 
+- Moon capture tangent motion: once progress starts, the moon leaves its
+  roaming orbit and spin-orbits the player tangentially (omega 0.5, like a
+  satellite), spiralling from capture distance to owned orbit radius
+  (planetRadius+180) as progress goes 0->10; completion is seamless (phase
+  set from capture angle). Leaving the field releases it with a 2s smooth
+  blend back to the roaming orbit, no teleport. Rendering, collision and
+  field distance share the capture state position.
+
+- Satellite planet capture was practically impossible: launch 150 + owner
+  velocity vs escape 25-78 in the capture zone, bound-energy only, station
+  keeping 0.18. Capture assist now: inside r+700 and relative speed under
+  2x escape, velocity blends toward circular orbit at 0.4/s until bound;
+  faster flybys still escape. Captured station-keeping 0.35, dashed ring +
+  planet label on captured satellite, capture toast already existed.
+  Headless sim (entry at r+500, tangential): before assist 1.2-1.9x escape
+  never bound (Mars/Jupiter/Venus); with assist bound in 1.0-3.5s and held
+  orbit. Escape at capture edge: Mars 24.6, Venus 32.2, Jupiter 63.1;
+  assist ceilings 49/64/126.
+
 - Verified: node --check client+worker, comment-swallow grep, headless
   geometry + moon-slot click test. Not yet user-verified in play.
 

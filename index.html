@@ -136,7 +136,12 @@ function moonOrbitR(p){return planetRadius(p)+180}
 function moonAngOf(p){if(p===me&&myMoon)return simTime*MOON_OMEGA+myMoon.phase;if(Number.isFinite(p&&p.moonAng))return p.moonAng+(performance.now()-(p._moonAngAt||performance.now()))/1000*MOON_OMEGA;return simTime*MOON_OMEGA+((p&&p.moonPhase)||0)} // remotes: synced moonAng extrapolated, simTime is per-client
 function ownedMoonPos(p,render){let a=moonAngOf(p),or=moonOrbitR(p),cx=render?(p.rx??p.x):p.x,cy=render?(p.ry??p.y):p.y;return{x:cx+Math.cos(a)*or,y:cy+Math.sin(a)*or,vx:(p.vx||0)-Math.sin(a)*or*MOON_OMEGA,vy:(p.vy||0)+Math.cos(a)*or*MOON_OMEGA,angle:a,orbitR:or}}
 function moonPos(m,t){if(m.owner){let a=t*MOON_OMEGA+m.phase,or=moonOrbitR(m.owner);return{x:m.owner.x+Math.cos(a)*or,y:m.owner.y+Math.sin(a)*or,vx:m.owner.vx-Math.sin(a)*or*MOON_OMEGA,vy:m.owner.vy+Math.cos(a)*or*MOON_OMEGA,angle:a,orbitR:or}}
- let period=240*Math.pow(m.orbit/850,1.5);let a=m.phase+6.283185307*(t/period);return{x:Math.cos(a)*m.orbit,y:Math.sin(a)*m.orbit,vx:-Math.sin(a)*6.283185307*m.orbit/period,vy:Math.cos(a)*6.283185307*m.orbit/period}}chatBubbles=[],chatSeen=new Set(),pendingChats=[];
+ if(m.capState)return{x:m.capState.x,y:m.capState.y,vx:m.capState.vx,vy:m.capState.vy,angle:m.capState.ang,orbitR:m.capState.rad}; // tangent capture spin-orbit state, rendering/collision/field share it
+ let period=240*Math.pow(m.orbit/850,1.5);let a=m.phase+6.283185307*(t/period);let ro={x:Math.cos(a)*m.orbit,y:Math.sin(a)*m.orbit,vx:-Math.sin(a)*6.283185307*m.orbit/period,vy:Math.cos(a)*6.283185307*m.orbit/period};
+ if(m.release){let k=Math.min(1,Math.max(0,(t-m.release.t0)/2)),e=k*k*(3-2*k); // release: blend back to roaming orbit over 2s, no teleport pop
+  let rx=m.release.x+m.release.vx*(t-m.release.t0),ry=m.release.y+m.release.vy*(t-m.release.t0);
+  if(k>=1)m.release=null;else return{x:rx+(ro.x-rx)*e,y:ry+(ro.y-ry)*e,vx:ro.vx,vy:ro.vy}}
+ return ro}chatBubbles=[],chatSeen=new Set(),pendingChats=[];
 function bodyPos(b,t){let period=240*Math.pow(b.orbit/850,1.5);let a=b.phase+6.283185307*(t/period);return{x:Math.cos(a)*b.orbit,y:Math.sin(a)*b.orbit,vx:-Math.sin(a)*6.283185307*b.orbit/period,vy:Math.cos(a)*6.283185307*b.orbit/period}}
 function teamOf(p){return p&&Number.isInteger(p.team)?p.team:-1}
 function sameTeam(a,b){let ta=teamOf(a),tb=teamOf(b);return ta>=0&&ta===tb}
@@ -1951,13 +1956,20 @@ for(let bd of SOLAR_BODIES){let bp=bodyPos(bd,simTime);
 if(!dead)for(let m of MOONS){let mp=moonPos(m,simTime);let d=Math.hypot(me.x-mp.x,me.y-mp.y);
  if(m.owner!==me&&d<planetRadius(me)+m.r&&d>0){let nx=(me.x-mp.x)/d,ny=(me.y-mp.y)/d;me.x=mp.x+nx*(planetRadius(me)+m.r);me.y=mp.y+ny*(planetRadius(me)+m.r);let vn=(me.vx-(mp.vx||0))*nx+(me.vy-(mp.vy||0))*ny;if(vn<0){me.vx-=1.4*vn*nx;me.vy-=1.4*vn*ny;if(vn<-18)damagePlanet(me,Math.min(120,(-vn-18)*2.2),'moon collision',mp.x+nx*m.r,mp.y+ny*m.r)}}
  let fieldR=planetRadius(me)+260,dSurf=d-planetRadius(me); // surface-relative field: centre 260 left only 12u shell at max size, capture impossible
- if(d<fieldR&&m.owner!==me){if(!me.tech.has(17)){m.cap=0;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Moon capture requires Gravity Manipulation research')};continue}
-  if(!counts(me,22)){m.cap=0;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Build a Gravity Tractor to capture moons')};continue}
+ if(d<fieldR&&m.owner!==me){if(!me.tech.has(17)){m.cap=0;m.capState=null;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Moon capture requires Gravity Manipulation research')};continue}
+  if(!counts(me,22)){m.cap=0;m.capState=null;m.toastT=(m.toastT||0)-dt;if(m.toastT<=0){m.toastT=4;msg('Build a Gravity Tractor to capture moons')};continue}
   if(myMoon&&myMoon!==m){if(Math.random()<dt*.2)msg('Moon limit: 1 per player — release yours first by dying or capture is blocked');continue}
-  m.cap+=dt*Math.max(.5,2-dSurf/260);if(m.cap>=10){if(m.owner&&m.owner!==me)m.owner.moonSlots=[];
+  if(!m.capState){m.release=null;m.capState={ang:Math.atan2(mp.y-me.y,mp.x-me.x),rad0:d,rad:d,x:mp.x,y:mp.y,vx:mp.vx||0,vy:mp.vy||0}} // enter tangent spin-orbit like satellite
+  m.cap+=dt*Math.max(.5,2-dSurf/260);
+  {let cs=m.capState;cs.ang+=dt*MOON_OMEGA;cs.rad=cs.rad0+(moonOrbitR(me)-cs.rad0)*Math.min(1,m.cap/10); // spiral to owned orbit radius as progress 0->10
+   cs.x=me.x+Math.cos(cs.ang)*cs.rad;cs.y=me.y+Math.sin(cs.ang)*cs.rad;
+   cs.vx=me.vx-Math.sin(cs.ang)*cs.rad*MOON_OMEGA;cs.vy=me.vy+Math.cos(cs.ang)*cs.rad*MOON_OMEGA} // tangent velocity
+  if(m.cap>=10){if(m.owner&&m.owner!==me)m.owner.moonSlots=[];
+   m.phase=m.capState.ang-simTime*MOON_OMEGA;m.capState=null; // seamless: same angle, radius already owned orbit radius
    m.owner=me;myMoon=m;m.cap=0;me.moonPhase=m.phase;let _base=me.slots.length,_add=Math.max(0,Math.min(3,MAX_SLOTS-_base));for(let k=0;k<_add;k++)me.slots.push(0);me.moonSlots=Array.from({length:_add},(_,k)=>_base+k);discScore+=1500;msg('Moon captured by your gravity field +1500 — extra '+_add+' moon slots')}
   else if(Math.floor(m.cap)>Math.floor(m.cap-dt))msg('Gravity field capturing moon '+Math.floor(m.cap)+'/10 — hold it in the field')}
- else if(m.owner!==me){if(m.cap>=2)msg('Gravity field lost the moon — stay in range');m.cap=Math.max(0,m.cap-dt*2)}}
+ else if(m.owner!==me){if(m.cap>=2)msg('Gravity field lost the moon — stay in range');m.cap=Math.max(0,m.cap-dt*2);
+  if(m.capState&&(m.cap<=0||d>=fieldR)){m.release={x:m.capState.x,y:m.capState.y,vx:m.capState.vx,vy:m.capState.vy,t0:simTime};m.capState=null;m.cap=0}}} // released: blend back to roaming
 function collideAsteroid(a,p,isMe){/*asteroid vs planet DISC only, buildings no hitbox*/let dx=a.x-p.x,dy=a.y-p.y,dd=Math.hypot(dx,dy),pR=planetRadius(p);if(dd>=a.r+pR||dd===0)return;let nx=dx/dd,ny=dy/dd;a.x=p.x+nx*(a.r+pR+1);a.y=p.y+ny*(a.r+pR+1);if(p.tx!==undefined&&!isMe){}let rvx=a.vx-p.vx,rvy=a.vy-p.vy,vn=rvx*nx+rvy*ny;if(vn>=0)return;let ma=entityMass(a)/25,mp=planetMass(p),e=a.massive?.18:.28,j=-(1+e)*vn/(1/ma+1/mp),dvCap=a.massive?8:6,dvp=j/mp;if(dvp>dvCap){j*=dvCap/dvp;dvp=dvCap} // size-dependent momentum, capped planet dv: massive shoves hard, never catapults
 a.vx+=j/ma*nx;a.vy+=j/ma*ny;if(!(p.bumpCd>0)){bumpKick(p,-j/mp*nx,-j/mp*ny);p.bumpCd=.45} // planet shove queued smooth + sunward-softened, once per contact; asteroid bounces instant
 let txv=-ny,tyv=nx,vt=rvx*txv+rvy*tyv,jt=Math.max(-j*.15,Math.min(j*.15,-vt*.1/(1/ma+1/mp)));a.vx+=jt/ma*txv;a.vy+=jt/ma*tyv;p.vx-=jt/mp*txv;p.vy-=jt/mp*tyv;
@@ -2159,7 +2171,10 @@ satellites=satellites.filter(q=>{
     if(q.owner===me)msg('Satellite crashed into '+bd.name);return false}
    let mu=bd.density*Math.pow(bd.r,3)*.0125;
    if(d<bd.r*7){let a=mu/(d*d);q.vx+=dx/d*a*dt;q.vy+=dy/d*a*dt;
-    let rvx=q.vx-bp.vx,rvy=q.vy-bp.vy,energy=(rvx*rvx+rvy*rvy)/2-mu/d;
+    let rvx=q.vx-bp.vx,rvy=q.vy-bp.vy,energy=(rvx*rvx+rvy*rvy)/2-mu/d,relSp=Math.hypot(rvx,rvy),vesc=Math.sqrt(2*mu/d);
+    if(d<bd.r+700&&relSp<2*vesc&&energy>=0){let ux=-dx/d,uy=-dy/d,h=ux*rvy-uy*rvx,sgn=h>=0?1:-1,vc=Math.sqrt(mu/d); // capture assist: inside capture radius and under 2x escape, velocity blends toward circular orbit (rate .4/s), dissipating energy until bound; faster flybys still escape
+     let k=1-Math.exp(-.4*dt);q.vx+=(bp.vx-uy*sgn*vc-q.vx)*k;q.vy+=(bp.vy+ux*sgn*vc-q.vy)*k;
+     rvx=q.vx-bp.vx;rvy=q.vy-bp.vy;energy=(rvx*rvx+rvy*rvy)/2-mu/d}
     if(energy<0&&d<bd.r+700)bound={bd,bp,dx,dy,d,mu,rvx,rvy}}}
   if(bound&&!q.captured){q.captured=bound.bd;if(q.owner===me)msg('Satellite captured by '+bound.bd.name+' gravity — stabilizing orbit')}
   if(!bound&&q.captured){if(q.owner===me)msg('Satellite escaped '+q.captured.name+' gravity');q.captured=null}
@@ -2167,7 +2182,7 @@ satellites=satellites.filter(q=>{
    let ux=-dx/d,uy=-dy/d; // outward from body
    let h=ux*rvy-uy*rvx,sgn=h>=0?1:-1;
    let vc=Math.sqrt(mu/d),tvx=-uy*sgn*vc,tvy=ux*sgn*vc; // circular-orbit velocity
-   let k=1-Math.exp(-.18*dt); // gentle station-keeping toward stable circular orbit
+   let k=1-Math.exp(-.35*dt); // station-keeping toward stable circular orbit, holds captured satellite
    q.vx+=(bp.vx+tvx-q.vx)*k;q.vy+=(bp.vy+tvy-q.vy)*k;
    q.ang=Math.atan2(q.y-bp.y,q.x-bp.x)}}
  if(!q.spinOrbit){for(let o of allPlanets){let R=planetRadius(o)+16,dx=q.x-o.x,dy=q.y-o.y,d=Math.hypot(dx,dy);if(d<R&&d>0){let nx=dx/d,ny=dy/d;q.x=o.x+nx*R;q.y=o.y+ny*R;let vn=(q.vx-o.vx)*nx+(q.vy-o.vy)*ny;if(vn<0){q.vx-=1.6*vn*nx;q.vy-=1.6*vn*ny;if(vn<-35)q.hp=(q.hp??60)+vn*.8;q.flash=.15}}}
@@ -2427,6 +2442,7 @@ if(mode==='solo'||mode==='sandbox'||(room&&hasNetSnap)){let safeDraw=(p,isMe)=>{
   ctx.fillStyle=c.team>=0?TEAM_COLS[c.team]:'#fff';ctx.fillText(c.text,x,y+3/cam.z)}}
 for(let q of satellites)if(q.owner===me||seenByMe(q.rx,q.ry)){let sc=46*Math.min(1,.35+(q.age||0)*1.3);drawSpr((q.age||0)<.8?'satFold':'sat',q.rx,q.ry,sc,q.ang+Math.PI/2);
  if(Math.sin(performance.now()/280+q.ang*3)>0){ctx.beginPath();ctx.arc(q.rx,q.ry,3/cam.z,0,6.29);ctx.fillStyle='#ff5a5a';ctx.fill()} // blinking beacon
+ if(q.captured){ctx.beginPath();ctx.arc(q.rx,q.ry,30/cam.z,0,6.29);ctx.strokeStyle='rgba(89,215,242,.9)';ctx.lineWidth=2.5/cam.z;ctx.setLineDash([6/cam.z,5/cam.z]);ctx.stroke();ctx.setLineDash([]);text('◉ '+q.captured.name,q.rx,q.ry-38/cam.z,11/cam.z,'#59d7f2')} // captured: dashed ring + planet label
  if(q.flash>0){ctx.beginPath();ctx.arc(q.rx,q.ry,14/cam.z,0,6.29);ctx.fillStyle='rgba(89,215,242,.55)';ctx.fill()}} // muzzle flash
 for(let q of drones)if(Math.hypot(q.rx-me.x,q.ry-me.y)<=vision(me)){let sc=34*Math.min(1,.18+(q.age||0)*.9);drawSpr(q.kind==='mine'?'droneMine':'droneFight',q.rx,q.ry,sc,q.ang+Math.PI/2);if(q.flash>0){ctx.beginPath();ctx.arc(q.rx,q.ry,11/cam.z,0,6.29);ctx.fillStyle='rgba(255,140,66,.5)';ctx.fill()}}
 for(let e of effects){if(e.t<0)continue;let _ex=e.muzzle&&e.owner?e.owner.rx??e.owner.x:e.x,_ey=e.muzzle&&e.owner?e.owner.ry??e.owner.y:e.y;if(Math.hypot(_ex-me.rx,_ey-me.ry)>vision(me)+120)continue; // fog cull effects
