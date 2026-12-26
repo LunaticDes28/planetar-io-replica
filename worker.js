@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-toast2';
+const BUILD='2026-12-26-beta1-landphys1';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=23000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -14,7 +14,7 @@ const MAX_BODY=16384,EVENT_TTL_MS=30000,MAX_EVENTS=500,ROLLUP_MS=60000;
 // population (not one narrow orbit), golden-angle candidate search maximising
 // minimum distance to existing planets/bots, sun/belt clearance, matched
 // circular velocity sqrt(g*r), g=gravG(r) tangential; lanes >=1250-60=1190 periapsis >> SUN_R+margin.
-function spawnLanes(count){return count<=4?[2500,2900,3300]:count<=8?[2400,2800,3200,3600]:[2300,2700,3100,3500,3900]}
+function spawnLanes(count){return count<=4?[2800,3100,3400]:count<=8?[2700,3000,3300,3500]:[2700,2900,3100,3300,3500]}
 function spawnFor(index,others,seed=0){
  others=others||[];let lanes=spawnLanes(others.length+1),best=null;
  for(let k=0;k<144;k++){
