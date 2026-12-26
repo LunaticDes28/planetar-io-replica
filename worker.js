@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-mouth';
+const BUILD='2026-12-26-proto8-aim';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -52,7 +52,7 @@ function energyEffOf(slots,x,y,hp){const cap=energyCapOf(slots,x,y,hp),use=energ
 function publicPlayer(v){
  return{id:v.id,name:v.name,spawnIndex:v.spawnIndex,x:v.x,y:v.y,vx:v.vx,vy:v.vy,
   hp:v.hp,slots:v.slots,bldHp:(v.slots||[]).map(()=>100),min:v.min,gas:v.gas,tech:v.tech,upg:v.upg||[],mass:v.mass,
-  fuel:v.fuel,aimAng:v.aimAng??null,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0,pendingPreMass:0,pendingDeathSlots:5,pendingTech:[]},score:scoreOf(v)};
+  fuel:v.fuel,aimAng:v.aimAng??null,aimPoint:v.aimPoint||null,joinedAt:v.joinedAt||v.t,research:v.research,researchLeft:v.researchLeft,upgFrom:v.upgFrom||0,upgLeft:v.upgLeft||0,idle:!!v.idle,respawnProg:v.respawnProg||{spent:0,milestones:0,pendingMass:0,pendingPreMass:0,pendingDeathSlots:5,pendingTech:[]},score:scoreOf(v)};
 }
 function extrapolated(v,now){
  let age=Math.min(IDLE_MS/1000,Math.max(0,(now-v.t)/1000));
@@ -96,7 +96,7 @@ function stateFromPayload(p){
  return{x:clamp(p.x,-12000,12000,0),y:clamp(p.y,-12000,12000,0), // beyond far-damage 6000 so an ejected player can still thrust back, not clamped at the boundary
   vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
-  mass:clamp(p.mass,15625,140625,15626),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,fuel:clamp(p.fuel,0,3600,1800),
+  mass:clamp(p.mass,15625,140625,15626),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,aimPoint:(p.aimPoint&&Number.isFinite(+p.aimPoint.x)&&Number.isFinite(+p.aimPoint.y))?{x:clamp(p.aimPoint.x,-12000,12000,0),y:clamp(p.aimPoint.y,-12000,12000,0)}:null,fuel:clamp(p.fuel,0,3600,1800),
   research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10].includes(p.upgFrom|0)?p.upgFrom|0:0,upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
   slots:slots.slice(0,MAX_SLOTS),respawnProg:(()=>{let pre=clamp(p.respawnProg&&p.respawnProg.pendingPreMass,0,120,0),ds=Math.max(5,Math.min(MAX_SLOTS,(p.respawnProg&&p.respawnProg.pendingDeathSlots)|0||5));return{spent:clamp(p.respawnProg&&p.respawnProg.spent,0,9,0)|0,milestones:clamp(p.respawnProg&&p.respawnProg.milestones,0,511,0)|0,pendingMass:respawnRetainedMass(pre,ds),pendingPreMass:pre,pendingDeathSlots:ds,pendingTech:respawnFixedTech(ds)}})()}; // respawn slots 5+round((death-5)/3), retained mass derived server-side grants exactly that
 }
@@ -139,6 +139,9 @@ function turretMuzzleOf(p,i,aim,advance){let n=Math.max(1,(p.slots||[]).length),
  let bx=p.x+Math.cos(a)*rad,by=p.y+Math.sin(a)*rad,tip=(id===12?84:id===11?46:52)*sc,lat=0;
  if(id===11){p._barrelSide=Array.isArray(p._barrelSide)?p._barrelSide:[];lat=(p._barrelSide[i]?14:-14)*sc;if(advance)p._barrelSide[i]=p._barrelSide[i]?0:1}
  return{x:bx+Math.cos(aim)*tip-Math.sin(aim)*lat,y:by+Math.sin(aim)*tip+Math.cos(aim)*lat}}
+function turretAimAngleOf(p,i,tx,ty){let n=Math.max(1,(p.slots||[]).length),ring=radiusOf(p)*1.28,ss=Math.max(18,Math.min(30,6.283*ring/n-5)),sc=(ss/38)*(76/128);
+ let a=slotAngleOf(p,i),rad=ring-groundSinkOf(p.slots[i],p)-28*sc,bx=p.x+Math.cos(a)*rad,by=p.y+Math.sin(a)*rad,aim=Math.atan2(ty-by,tx-bx);
+ for(let k=0;k<4;k++){let m=turretMuzzleOf(p,i,aim,false);aim=Math.atan2(ty-m.y,tx-m.x)}return aim} // barrel mouth -> target point, parity client
 function botWeaponInArc(b,aim){return ((countId(b.slots,10)||countId(b.slots,11))&&turretInArc(b,aim,[10,11]))||(countId(b.slots,12)&&turretInArc(b,aim,[12]))||(countId(b.slots,20)&&rocketSpikeReady(b)&&turretInArc(b,aim,[20]))} // owned weapon exact arc, never another turret's arc
 function hitMomentumDv(p,dx,dy,dmg,cap=2.5){let l=Math.hypot(dx,dy)||1,R=radiusOf(p);
  let dv=Math.min(cap,dmg*.038/Math.pow(Math.max(.6,R*R/2500),1.15));let rr=Math.hypot(p.x,p.y)||1;if(p.bot&&(dx*p.x+dy*p.y)/(l*rr)<0&&rr<1350)dv*=Math.max(.12,Math.min(1,(rr-680)/670));return{dvx:dx/l*dv,dvy:dy/l*dv}} // bot sunward impact capped
@@ -561,7 +564,7 @@ export class Room{
     if(hittable&&dd<bd){bd=dd;cand=p}} // nearest hittable = retarget
    let moveX=0,moveY=0;
    if(cand){let mine=planetStrength(b),theirs=planetStrength(cand),aggr=.85+((b.name.charCodeAt(0)+b.name.length*7)%40)/100;
-    let tof0=bd/340;b.aimAng=Math.atan2(cand.y+(cand.vy||0)*tof0-b.y,cand.x+(cand.vx||0)*tof0-b.x); // barrel tracks target
+    let tof0=bd/340;b.aimAng=Math.atan2(cand.y+(cand.vy||0)*tof0-b.y,cand.x+(cand.vx||0)*tof0-b.x);b.aimPoint={x:cand.x+(cand.vx||0)*tof0,y:cand.y+(cand.vy||0)*tof0}; // barrel tracks target point
     let inArc=botWeaponInArc(b,b.aimAng);
     let fight=(tur>0||(countId(b.slots,20)&&rocketSpikeReady(b))||countId(b.slots,19))&&eff>.3&&bd<620&&(inArc||(countId(b.slots,19)&&b.tech.includes(9)))&&(mine*aggr>=theirs*.82||bd<300)&&(b.hp>360||mine>theirs*1.25);
     if(b.hp<300&&mine<theirs*1.1)fight=false;
@@ -569,7 +572,7 @@ export class Room{
     let dx=cand.x-b.x,dy=cand.y-b.y,dd=Math.hypot(dx,dy)||1,ux=dx/dd,uy=dy/dd;
     if(fight&&b.fireCd<=0&&(countId(b.slots,10)||countId(b.slots,11))){let burst=b.burst||0;b.fireCd=(burst>=3?1.4:.62)/(tur*Math.max(.35,eff));b.burst=burst>=3?0:burst+1;
      let tof=dd/340,tx=cand.x+(cand.vx||0)*tof,ty=cand.y+(cand.vy||0)*tof; // aim lead
-     let bAng=Math.atan2(ty-b.y,tx-b.x),bSlot=turretSlotInArc(b,bAng,[10,11]);
+     let bSlot=turretSlotInArc(b,Math.atan2(ty-b.y,tx-b.x),[10,11]),bAng=bSlot>=0?turretAimAngleOf(b,bSlot,tx,ty):0; // mouth -> lead point
      if(bSlot<0){b.fireCd=.3}else{ // lead out of kinetic arc: no shot/recoil; exact arc gate otherwise
      let dmg=countId(b.slots,11)?18:22;
      b.shotAt=now;b.shotTx=tx;b.shotTy=ty;b.shotAng=bAng;b.shotSlot=bSlot;b.shotKind='bullet';b.shotTarget=cand.name;b.shotDmg=dmg;
@@ -577,8 +580,9 @@ export class Room{
     // Higher weapons: laser (instant, arc), rocket (heavy, cd), satellite (orbit gun)
     let botHit=(dmg,src,hitP,arcIds,recoilDv)=>{let ang=Math.atan2(dy,dx),slot=arcIds?turretSlotInArc(b,ang,arcIds):-2;
      if(slot===-1)return false;
+     if(slot>=0)ang=turretAimAngleOf(b,slot,cand.x,cand.y); // barrel mouth -> target centre
      if(recoilDv)botRecoil(b,ang,recoilDv);
-     let tr=radiusOf(cand),hx=cand.x-ux*tr,hy=cand.y-uy*tr;
+     let tr=radiusOf(cand),hx=cand.x-Math.cos(ang)*tr,hy=cand.y-Math.sin(ang)*tr;
      b.shotAt=now;b.shotTx=hx;b.shotTy=hy;b.shotAng=ang;b.shotSlot=slot;b.shotKind=src;b.shotTarget=cand.name;b.shotDmg=dmg;
      if(src==='rocket'){b.shotId=this.spawnProjectile(b,slot,ang,60,dmg,'rocket',12,2.6,cand,now);return true}
      if(src==='satellite'){b.shotId=this.spawnProjectile(b,slot,ang,320,dmg,'satellite',1.6,1.3,cand,now);return true}
@@ -602,7 +606,7 @@ export class Room{
     let want=botNavSlew(b,botNavWant(b,eff,battleWant,b.stance),h);
     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,od=(b.stance==='sun-escape'&&countId(b.slots,14)&&(b.batteryCharge||0)>0)?1.5:1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*od*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;if(od>1)b.batteryCharge=Math.max(0,b.batteryCharge-75*countId(b.slots,17)*b.spool*h);b.gas=Math.max(0,b.gas-h*1.1*b.spool*power*od)}
     else b.spool=Math.max(0,(b.spool||0)-.9*h)}
-   else{b.stance='truce';b.targetName=null;b.aimAng=null; // no hittable target: drop lock, barrel idle sway (client)
+   else{b.stance='truce';b.targetName=null;b.aimAng=null;b.aimPoint=null; // no hittable target: drop lock, barrel idle sway (client)
     let want=botNavSlew(b,botNavWant(b,eff,null,'truce'),h);
     if(want){b.spool=Math.min(1,(b.spool||0)+.55*h);let wl=Math.hypot(want[0],want[1])||1,power=want[2]||1,od=(b.stance==='sun-escape'&&countId(b.slots,14)&&(b.batteryCharge||0)>0)?1.5:1,ta=thrustAccel(b.x,b.y,countId(b.slots,17),b.mass)*.8*power*od*b.spool;moveX=want[0]/wl*ta;moveY=want[1]/wl*ta;if(od>1)b.batteryCharge=Math.max(0,b.batteryCharge-75*countId(b.slots,17)*b.spool*h);b.gas=Math.max(0,b.gas-h*1.1*b.spool*power*od)}
     else b.spool=Math.max(0,(b.spool||0)-.9*h)}
