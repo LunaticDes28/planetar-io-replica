@@ -9,6 +9,17 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon6
+
+- Defense Turret damage 20 (supersedes moon5's 15 before it deployed),
+  reload unchanged: fighter hp50 = 3 hits, satellite hp60 = 3, mining
+  hp40 = 2. Priority verified/extended: rockets > fighter drones >
+  satellites > mining drones.
+- Mining drone absorption: shards within 190 are dragged toward the
+  drone by an accelerating mini-magnet pull with tangential damping,
+  shrink as they near, and are absorbed on contact (<18) with a small
+  clean burst. No instant vacuum vanish at 70 / collect at 26.
+
 ## 2026-12-27-beta1-moon5
 
 - Defense Turret damage 10 -> 15, reload unchanged (0.3s per turret

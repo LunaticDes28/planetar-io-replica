@@ -117,7 +117,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=termPop style="pointer-events:auto;display:none;position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);align-items:center;justify-content:center"><div class=sheet style="background:#1c222b;border-radius:14px;padding:22px 26px;text-align:center;color:#fff;max-width:340px"><h2 style="margin:0 0 8px">Terminate session?</h2><p style="opacity:.85">This planet is deleted fully. Refresh or rejoin starts a new session.</p><button id=termYes style="background:#a32727;color:#fff;padding:10px 18px;border-radius:9px;margin-right:8px">Terminate</button><button id=termNo style="padding:10px 18px;border-radius:9px">Cancel</button></div></div><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-27-beta1-moon5';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-27-beta1-moon6';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=1400,PLANET_R=50,BELT_R=11000,BELT_W=1600,MAX_SLOTS=15,FAR_R=50000,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
@@ -2246,12 +2246,12 @@ for(let owner of[me,...(room?[]:bots)]){if(owner===me&&dead)continue;
 // Defense Turret: auto-intercept rockets, then fighter drones, then satellites. Never planets.
 for(let owner of[me,...(room?[]:bots)]){let n=counts(owner,31);if(!n)continue;
  owner.defCd=(owner.defCd||0)-dt;
- {let pools=[rockets.filter(r=>r.owner!==owner&&!(owner.team>=0&&r.owner&&r.owner.team===owner.team)),drones.filter(q=>q.owner!==owner&&q.kind==='fight'),satellites.filter(q=>q.owner!==owner)];
+ {let pools=[rockets.filter(r=>r.owner!==owner&&!(owner.team>=0&&r.owner&&r.owner.team===owner.team)),drones.filter(q=>q.owner!==owner&&q.kind==='fight'),satellites.filter(q=>q.owner!==owner),drones.filter(q=>q.owner!==owner&&q.kind==='mine')]; // priority rockets > fighter > satellite > mining
   let tgt=null,si=-1,bestD=1e9;for(let pool of pools){for(let q of pool){
     for(let i=0;i<owner.slots.length;i++){if(owner.slots[i]!==31)continue;let bb=turretBall(owner,i,false);if(Math.hypot(q.x-bb.x,q.y-bb.y)>=320+planetRadius(owner))continue;let dd=Math.abs(wrapAng(Math.atan2(q.y-bb.y,q.x-bb.x)-slotAngle(owner,i))); // range from the turret ball: moon defense covers the moon
      if(dd<=DEF_ARC&&dd<bestD){bestD=dd;tgt=q;si=i}}}if(tgt)break}
   if(tgt)owner.defAim={x:tgt.x,y:tgt.y,until:performance.now()+900};
-  if(tgt&&owner.defCd<=0){owner.defCd=.3/n;tgt.hp=(tgt.hp===undefined?30:tgt.hp)-15;tgt.flash=.12;
+  if(tgt&&owner.defCd<=0){owner.defCd=.3/n;tgt.hp=(tgt.hp===undefined?30:tgt.hp)-20;tgt.flash=.12;
    let ball=turretBall(owner,si,false);
    let SPD=2800,travel=Math.hypot(tgt.x-ball.x,tgt.y-ball.y)/SPD,ax=tgt.x,ay=tgt.y;
    for(let k=0;k<3;k++){ax=tgt.x+(tgt.vx||0)*travel;ay=tgt.y+(tgt.vy||0)*travel;let mz0=turretMuzzle(owner,si,turretAimAngle(owner,si,ax,ay,false),false,false);travel=Math.hypot(ax-mz0.x,ay-mz0.y)/SPD}
@@ -2270,16 +2270,13 @@ drones=drones.filter(q=>{
   q.fightTgt=best;if(best){let aa=Math.atan2(q.y-best.y,q.x-best.x),rr=planetRadius(best)+90;tx=best.x+Math.cos(aa)*rr;ty=best.y+Math.sin(aa)*rr}}
  if(q.kind==='mine'){ // miner auto-collects dropped shards from destroyed asteroids
   if(!q.shard||!shards.includes(q.shard)){let bs=null,bd=(vision(q.owner)+200)**2;for(let sh of shards){let d=(sh.x-q.x)**2+(sh.y-q.y)**2;if(d<bd){bd=d;bs=sh}}q.shard=bs}
-  if(q.shard){tx=q.shard.x;ty=q.shard.y;
-   if(Math.hypot(q.shard.x-q.x,q.shard.y-q.y)<26){let sh=q.shard;q.shard=null;shards=shards.filter(x=>x!==sh);
-    if(sh.kind==='min')q.owner.min+=sh.amt||8;else q.owner.gas+=sh.amt||6;
-    addBurst(q.x,q.y,q.vx,q.vy,5,['#e5484d','#ffd83d'],40,.3,2.2);
-    if(q.owner===me)msg('Mining drone collected +'+(sh.amt||8)+' '+(sh.kind==='min'?'minerals':'gas'))}}}
+  if(q.shard){tx=q.shard.x;ty=q.shard.y}} // magnet absorption below: shard is dragged in, never vanishes
  q.px=q.x;q.py=q.y;let dx2=tx-q.x,dy2=ty-q.y,dd2=Math.hypot(dx2,dy2)||1;let desX=q.owner.vx+dx2/dd2*Math.min(q.shard?170:130,dd2*1.4),desY=q.owner.vy+dy2/dd2*Math.min(q.shard?170:130,dd2*1.4);let _odx=q.x-q.owner.x,_ody=q.y-q.owner.y,_od=Math.hypot(_odx,_ody)||1,_oR=planetRadius(q.owner);if(_od<_oR+84){let _push=150*(1-Math.max(0,_od-_oR-14)/70);desX+=_odx/_od*_push;desY+=_ody/_od*_push} // liftoff/avoidance propulsion away from own surface, thrust not anti-gravity
  let _ax=(desX-(q.dvx??q.owner.vx))*2.2,_ay=(desY-(q.dvy??q.owner.vy))*2.2,_am=Math.hypot(_ax,_ay),_cap=160;if(_am>_cap){_ax*=_cap/_am;_ay*=_cap/_am}q.dvx=(q.dvx??q.owner.vx)+_ax*dt;q.dvy=(q.dvy??q.owner.vy)+_ay*dt; // propulsion thrust cap 160 u/s^2, gravity applied next line at full strength
  {let[pgx,pgy]=accel(q.x,q.y);q.dvx+=pgx*dt;q.dvy+=pgy*dt} // uniform gravity: drones feel sun+planet gravity like everything else, steering is propulsion on top
  q.x+=q.dvx*dt;q.y+=q.dvy*dt;q.vx=q.dvx;q.vy=q.dvy;
- if(q.kind==='mine')for(let sh of[...shards])if(Math.hypot(sh.x-q.x,sh.y-q.y)<70){shards=shards.filter(x=>x!==sh);if(q.shard===sh)q.shard=null;if(sh.kind==='min')q.owner.min+=sh.amt||8;else q.owner.gas+=sh.amt||6} // vacuum pass-by
+ if(q.kind==='mine')for(let sh of[...shards]){let dx=sh.x-q.x,dy=sh.y-q.y,d=Math.hypot(dx,dy)||1;if(d<190){let pull=dt*(240+1500*Math.pow(1-d/190,2));sh.vx-=dx/d*pull;sh.vy-=dy/d*pull;let rvx=sh.vx-q.dvx,rvy=sh.vy-q.dvy,vr=(rvx*dx+rvy*dy)/d,damp=1-Math.exp(-3*dt);sh.vx-=(rvx-vr*dx/d)*damp;sh.vy-=(rvy-vr*dy/d)*damp;sh.shrink=Math.max(.25,Math.min(1,d/90))} // mini-magnet: accelerating pull, tangential damping, shrink as it nears
+  if(d<18){shards=shards.filter(x=>x!==sh);if(q.shard===sh)q.shard=null;if(sh.kind==='min')q.owner.min+=sh.amt||8;else q.owner.gas+=sh.amt||6;addBurst(q.x,q.y,q.dvx,q.dvy,4,[sh.kind==='min'?'#59d7f2':'#3cb54a','#ffffff'],35,.25,1.8);if(q.owner===me)msg('Mining drone absorbed +'+(sh.amt||8)+' '+(sh.kind==='min'?'minerals':'gas'))}}
  if(q.kind==='mine'){let ba=null,bdd=460*460;for(let a2 of asteroids){let d=(a2.x-q.x)**2+(a2.y-q.y)**2;if(d<bdd){bdd=d;ba=a2}}
   q.mineTgt=ba;q.owner.min+=(ba?.8:.25)*dt;if(ba&&q.cd<=0){q.cd=.7;let a=Math.atan2(ba.y-q.y,ba.x-q.x);addBurst(q.x+Math.cos(a)*16,q.y+Math.sin(a)*16,q.vx,q.vy,3,['#e5484d','#ffffff'],35,.16,1.8);bullets.push({owner:q.owner,dmg:8,src:'mineDrone',x:q.x,y:q.y,px:q.x,py:q.y,vx:q.owner.vx+Math.cos(a)*320,vy:q.owner.vy+Math.sin(a)*320,life:1.6,age:0,shotId:null})}}
  else if(q.cd<=0){let best=null,bd=430*430;
@@ -2457,7 +2454,7 @@ __prof.traj=__prof.traj*.85+(performance.now()-_tt)*.15}
   ctx.beginPath();ctx.arc(cx2-cr*.25,cy2-cr*.3,cr*.62,0,6.29);ctx.fillStyle='rgba(255,220,180,.18)';ctx.fill()}
  ctx.restore();if(a.hp<a.maxHp){ctx.fillStyle='#333';ctx.fillRect(a.rx-a.r,a.ry-a.r-16,2*a.r,7);ctx.fillStyle='#e5484d';ctx.fillRect(a.rx-a.r,a.ry-a.r-16,2*a.r*Math.max(0,a.hp/a.maxHp),7)}ctx.restore()}}}
 for(let s of shards){if(!seenByMe(s.rx,s.ry))continue;
- drawSpr(s.kind==='min'?'shardMin':'shardGas',s.rx,s.ry,s.amt>20?30:15,s.x*.01)}
+ drawSpr(s.kind==='min'?'shardMin':'shardGas',s.rx,s.ry,(s.amt>20?30:15)*(s.shrink||1),s.x*.01)}
 bullets.forEach(b=>{if(Math.hypot(b.rx-me.rx,b.ry-me.ry)>vision(me)+24&&Math.hypot(b.rx-b.vx*.05-me.rx,b.ry-b.vy*.05-me.ry)>vision(me)+24)return; // fog cull: bullets never visible outside FOV (asteroids/shards/planets already culled, bullets were not)
  let col=b.src==='defense'?'#7df9ff':b.src==='mineDrone'?'#e5484d':b.src==='satellite'||b.src==='drone'?'#59d7f2':b.visualOnly?'#ff8c42':'#ffd83d'; // enemy tracer orange, own yellow
  let tailSec=b.src==='defense'?Math.min(.085,Math.max(.004,(b.age||0))):Math.min(.05,Math.max(.004,(b.age||0)+3/340)); // tail starts AT barrel mouth, never inside barrel/planet
