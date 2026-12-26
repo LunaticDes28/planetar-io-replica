@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-scale3';
+const BUILD='2026-12-26-beta1-team1';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -570,7 +570,7 @@ export class Room{
    let tur=countId(b.slots,10)+countId(b.slots,11)*2+countId(b.slots,12)*2;
    b.fireCd=(b.fireCd||0)-h;b.laserCd=(b.laserCd||0)-h;b.rocketCd=(b.rocketCd||0)-h;b.satCd=(b.satCd||0)-h;b.hitCd=Math.max(0,(b.hitCd||0)-h);
    let cand=null,bd=1e18;
-   for(let p of[...humans,...this.bots.filter(q=>q!==b)]){if(!p||p.hp<=0)continue;if(this.room==='ARENA'&&Number.isInteger(b.team)&&b.team===p.team)continue;let dd=Math.hypot(p.x-b.x,p.y-b.y);if(dd>=700||sunOccludes(b.x,b.y,p.x,p.y))continue;
+   for(let p of[...humans,...this.bots.filter(q=>q!==b)]){if(!p||p.hp<=0)continue;if(this.room.startsWith('ARENA')&&Number.isInteger(b.team)&&b.team===p.team)continue;let dd=Math.hypot(p.x-b.x,p.y-b.y);if(dd>=700||sunOccludes(b.x,b.y,p.x,p.y))continue;
     let tof=dd/340,la=Math.atan2(p.y+(p.vy||0)*tof-b.y,p.x+(p.vx||0)*tof-b.x);
     // Target ONLY if some owned weapon can hit (exact arc, or satellite
     // orbital no-arc). Out of every arc: no lock/aim/reposition at all.
@@ -714,7 +714,7 @@ export class Room{
    let targetBot=targetId.startsWith('bot:')?this.bots.find(b=>b.name===targetId.slice(4)):null;
    let target=targetBot||this.players.get(targetId);
    if(!target||(!targetBot&&!activeSet.has(target))){drop('target_inactive');continue}
-   if(this.room==='ARENA'&&Number.isInteger(attacker.team)&&attacker.team===target.team){drop('friendly');continue}
+   if(this.room.startsWith('ARENA')&&Number.isInteger(attacker.team)&&attacker.team===target.team){drop('friendly');continue}
    if(src==='drone'&&!attacker.tech.includes(14)){drop('no_weapon');continue}
    if(rule.slots&&!rule.slots.some(id=>attacker.slots.includes(id))){drop('no_weapon');continue}
    let dmg=clamp(ev.dmg,0,rule.cap,0);
@@ -751,11 +751,11 @@ export class Room{
   return accepted;
  }
  snapshot(now,selfId=null,extra={}){
-  let activeList=this.active(now);let players=activeList.map(v=>{let e=extrapolated(v,now);if(this.room!=='ARENA')e.team=-1;return e});
+  let activeList=this.active(now);let players=activeList.map(v=>{let e=extrapolated(v,now);if(!this.room.startsWith('ARENA'))e.team=-1;return e});
   let self=selfId&&this.players.has(selfId)?extrapolated(this.players.get(selfId),now):null;
   let host=[...activeList].sort((a,b)=>(a.joinedAt||a.t)-(b.joinedAt||b.t)||a.id.localeCompare(b.id))[0];
   return{build:BUILD,cap:MAX_REAL,realCount:players.length,hostId:host?host.id:null,
-   you:self?{...self}:null,bots:this.bots.map(b=>({...b,team:this.room==='ARENA'?b.team:-1,score:scoreOf(b)})),chats:(this.chats||[]).filter(c=>now-c.t<15000).slice(-20),
+   you:self?{...self}:null,bots:this.bots.map(b=>({...b,team:this.room.startsWith('ARENA')?b.team:-1,score:scoreOf(b)})),chats:(this.chats||[]).filter(c=>now-c.t<15000).slice(-20),
    // Shot queue (every enemy shot) + in-flight authoritative projectiles
    // fallback: client spawns each unseen shotId body exactly once.
    shots:(this.shotEvents||[]).filter(q=>now-q.t<(q.src==='rocket'?13000:3000)).slice(-96),
@@ -1002,11 +1002,11 @@ export class Room{
    if(isNew)this.log('join',{id,seq,sessTag:sessTag(session),activeN:this.active(now).length});
    this.acceptShots(p,existing,now);accepted=this.acceptEvents(p,existing,now);
   }
-  if(this.room==='ARENA'&&!Number.isInteger(existing.team)){let counts=[0,0,0];
+  if(this.room.startsWith('ARENA')&&!Number.isInteger(existing.team)){let counts=[0,0,0];
    for(let v of this.active(now))if(v.id!==id&&Number.isInteger(v.team))counts[v.team]++;
    for(let b of this.bots)if(Number.isInteger(b.team))counts[b.team]++;
    existing.team=counts.indexOf(Math.min(...counts))}
-  if(this.room!=='ARENA')existing.team=-1;
+  if(!this.room.startsWith('ARENA'))existing.team=-1;
   if(Array.isArray(p.chats)){this.chats=this.chats||[];
    for(let c of p.chats.slice(0,5)){let text=String(c&&c.text||'').replace(/[<>&]/g,'').trim().slice(0,120);
     if(!text)continue;
