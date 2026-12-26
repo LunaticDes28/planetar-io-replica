@@ -1,8 +1,8 @@
-const BUILD='2026-12-26-beta1-emerg1';
+const BUILD='2026-12-26-beta1-presence1';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=23000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
-const SLOT_MASS=[15625,22500,30625,40000,50625,62500,75625,90000,105625,122500,140625],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=1800000,BELT_R=5600,BELT_W=380;
+const SLOT_MASS=[15625,22500,30625,40000,50625,62500,75625,90000,105625,122500,140625],ACTIVE_MS=15000,RESTORE_MS=120000,IDLE_MS=300000,BELT_R=5600,BELT_W=380;
 const MOMENTUM_INERTIA=4/3; // parity client escape-favored: gravity/I=0.75x accumulation, thruster full raw, thrust/(g/I)=1.333x old
 function gravG(r){r=Math.max(1,r);return 470/Math.pow(r,.7)+50.6*Math.exp(-Math.max(0,r-575)/170)}
 function circVel(r){return Math.sqrt(gravG(r)*r/MOMENTUM_INERTIA)}
@@ -466,8 +466,8 @@ export class Room{
   for(let[k,exp]of this.closedSessions)if(now>exp)this.closedSessions.delete(k);
  }
  socketIds(){let ids=new Set();for(let ws of this.wsSockets()){try{let a=ws.deserializeAttachment();if(a&&a.id)ids.add(a.id)}catch(e){}}return ids}
- active(now){let sockIds=this.socketIds();return[...this.players.values()].filter(v=>!v.leftAt&&
-  (now-v.t<=ACTIVE_MS||(sockIds.has(v.id)&&now-v.t<=45000)))} // leaderboard/arena only while actually present: 15s after last update, 45s if socket still open; idle flag no longer keeps ghost entries 30m
+ active(now){let sockIds=this.socketIds();return[...this.players.values()].filter(v=>
+  (v.leftAt?now-v.leftAt<=RESTORE_MS:(now-v.t<=ACTIVE_MS||sockIds.has(v.id)&&now-v.t<=IDLE_MS)))} // disconnected planet stays in arena+leaderboard 2m, reconnect restores; background/idle tab stays, 5m without update disconnects it
  maybeRollup(now){
   if(!this.lastRollup){this.lastRollup=now;return}
   if(now-this.lastRollup<ROLLUP_MS)return;
@@ -1119,8 +1119,7 @@ export class Room{
     this.log('idle_socket_close',{id:p.id,code,activeN:this.active(now).length});
     this.broadcastPresence('idle',ws);
    }else if(p&&p.session===att.session&&!p.leftAt){
-    p.leftAt=now;p.closedSession=att.session;
-    p.t=Math.min(p.t,now-ACTIVE_MS-1);
+    p.leftAt=now;p.closedSession=att.session; // planet remains visible 2m for reconnect restore
     this.recordClosed(p.id+'\0'+att.session,now+RESTORE_MS);
     this.dirty.add(p.id);this.flushSql(true);
     this.log('leave',{id:p.id,reason:'ws_close',activeN:this.active(now).length});
