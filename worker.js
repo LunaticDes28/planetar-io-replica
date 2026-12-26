@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-sat3';
+const BUILD='2026-12-26-beta1-sat4';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -550,7 +550,7 @@ export class Room{
    if(!countId(b.slots,28))b.shieldOn=false;else{if(b.shieldOn===undefined)b.shieldOn=b.min>0;if(!b.shieldOn&&b.min>=20)b.shieldOn=true;if(b.shieldOn){b.min=Math.max(0,b.min-4*h);if(b.min<=0)b.shieldOn=false}} // shield hysteresis off0/on20 parity
    // Abstract production parity: satellite 40m+10g/90s cap3/launcher; mining drone 30m/90s cap3 +0.8m/s; fighter drone 45m/90s cap3.
    b.satLife=(b.satLife||[]).map(x=>x-h).filter(x=>x>0);b.mineDrones=(b.mineDrones||[]).map(x=>x-h).filter(x=>x>0);b.fightDrones=(b.fightDrones||[]).map(x=>x-h).filter(x=>x>0);
-   b.satProdT=Math.min(2,(b.satProdT||0)+h*eff);if(countId(b.slots,19)&&b.tech.includes(9)&&b.satProdT>=2&&b.satLife.length<countId(b.slots,19)*3&&b.min>=40&&b.gas>=10){b.satProdT=0;b.min-=40;b.gas-=10;b.satLife.push(1e9)}
+   b.satProdT=Math.min(2,(b.satProdT||0)+h*eff);if(countId(b.slots,19)&&b.tech.includes(9)&&b.satProdT>=2&&b.satLife.length<countId(b.slots,19)*5&&b.min>=40&&b.gas>=10){b.satProdT=0;b.min-=40;b.gas-=10;b.satLife.push(1e9)}
    b.mineDroneT=Math.min(2,(b.mineDroneT||0)+h*eff);if(countId(b.slots,29)&&b.mineDroneT>=2&&b.mineDrones.length<3&&b.min>=30){b.mineDroneT=0;b.min-=30;b.mineDrones.push(90)}b.min+=b.mineDrones.length*.8*h;
    b.fightDroneT=Math.min(2,(b.fightDroneT||0)+h*eff);if(countId(b.slots,30)&&b.fightDroneT>=2&&b.fightDrones.length<3&&b.min>=45){b.fightDroneT=0;b.min-=45;b.fightDrones.push(90)}
    botEconomyTick(b,h,eff);
