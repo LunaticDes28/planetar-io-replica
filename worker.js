@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-geo';
+const BUILD='2026-12-26-proto8-coll3';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -187,10 +187,10 @@ function collidePair(a,b,h,fixedA,positionalOnly){
    let jtMax=Math.max(Math.abs(jt)*invA,Math.abs(jt)*invB);if(jtMax>6)jt*=6/jtMax;
    if(!fixedA){a.vx-=jt*invA*txv;a.vy-=jt*invA*tyv}b.vx+=jt*invB*txv;b.vy+=jt*invB*tyv}} // instant friction parity client
  return impact}
-const COLLECTOR_RANGE=2050; // parity global buff, zero at r>=2050
+const COLLECTOR_RANGE=2150; // parity global buff, zero at r>=2050
 function collectorGain(d){if(!Number.isFinite(d)||d>=COLLECTOR_RANGE)return 0;
- let taper=d<=1800?1:1-Math.pow((d-1800)/250,2)*(3-2*(d-1800)/250); // smoothstep to exactly 0 at 2050
- return 11*Math.exp(-Math.max(0,d-(SUN_R+125))/450)*taper} // global buff2 parity: 1100=4.02 1500=1.64 1750=.94
+ let taper=d<=1900?1:1-Math.pow((d-1900)/250,2)*(3-2*(d-1900)/250); // smoothstep to exactly 0 at 2150
+ return 12.5*Math.exp(-Math.max(0,d-(SUN_R+125))/480)*taper} // global buff3 parity rate>range
 function fuelDrainOf(p){let R=radiusOf(p);return Math.pow(Math.max(1,R*R/2500),.35)}function fuelCapOf(p){return 1800*fuelDrainOf(p)}
 function planetStrength(p){let tur=countId(p.slots,10)+countId(p.slots,11)*2+countId(p.slots,12)*2;return (p.hp||0)/1000+tur*.45+builtCount(p.slots)*.08+((p.tech||[]).length)*.04}
 function sunOccludes(x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/l2));return Math.hypot(x1+t*dx,y1+t*dy)<SUN_R+20}
