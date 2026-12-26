@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-kill';
+const BUILD='2026-12-26-proto8-hp1500';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -73,7 +73,7 @@ function extrapolated(v,now){
   -((countId(v.slots,5)||countId(v.slots,6))?ea*.05*eff:0));
  out.hp=hp;
  if(!dead&&(countId(v.slots,5)||countId(v.slots,6))&&out.gas>0){
-  out.hp=Math.min(1000,out.hp+ea*5*eff); // converter heal, never resurrects dead
+  out.hp=Math.min(1500,out.hp+ea*5*eff); // player max hp 1500 // converter heal, never resurrects dead
   out.mass=Math.min(140625,(v.mass||15626)+ea*eff*(countId(v.slots,5)*320+countId(v.slots,6)*416));
   let target=slotLevel(out.mass).slots;
   out.slots=[...(v.slots||[])];
@@ -94,7 +94,7 @@ function cleanName(v){return String(v||'Commander').replace(/[<>&"'\\]/g,'').tri
 function stateFromPayload(p){
  const slots=cleanSlots(p.slots);
  return{x:clamp(p.x,-12000,12000,0),y:clamp(p.y,-12000,12000,0), // beyond far-damage 6000 so an ejected player can still thrust back, not clamped at the boundary
-  vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1000,1000),
+  vx:clamp(p.vx,-300,300,0),vy:clamp(p.vy,-300,300,0),hp:clamp(p.hp,0,1500,1500),
   min:clamp(p.min,0,1e6,130),gas:clamp(p.gas,0,1e6,25),tech:cleanTech(p.tech),
   mass:clamp(p.mass,15625,140625,15626),aimAng:Number.isFinite(+p.aimAng)?clamp(p.aimAng,-Math.PI,Math.PI,0):null,aimPoint:(p.aimPoint&&Number.isFinite(+p.aimPoint.x)&&Number.isFinite(+p.aimPoint.y))?{x:clamp(p.aimPoint.x,-12000,12000,0),y:clamp(p.aimPoint.y,-12000,12000,0)}:null,fuel:clamp(p.fuel,0,3600,1800),
   research:clamp(p.research,0,16,0)|0,researchLeft:clamp(p.researchLeft,0,3600,0),upgFrom:[2,5,7,8,10].includes(p.upgFrom|0)?p.upgFrom|0:0,upgLeft:clamp(p.upgLeft,0,120,0),idle:!!p.idle,upg:Array.isArray(p.upg)?[...new Set(p.upg.map(x=>+x|0).filter(x=>[2,5,7,8,10].includes(x)))]:[],
