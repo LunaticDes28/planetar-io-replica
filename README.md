@@ -21,6 +21,9 @@ rockets, satellites and drones — and do not fall into the sun.
 | Room code | Live | Private room by code; share the link/code with friends. |
 | Solar Conquest (2 teams, 2 solar systems) | Beta 1 design | Conquer the opponent team's solar system. Defenders win fights by forcing attackers into their own star. See Beta 1 design. |
 
+Beta 1: both Arena and Solar Conquest will be available as Singleplayer,
+public Multiplayer, and private Room code.
+
 ## How to play
 
 - **Build:** open Build, choose a category, drag a card onto a surface slot.

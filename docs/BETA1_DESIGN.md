@@ -5,7 +5,17 @@ Proto8 finishes first. Beta 1 ships as protocol 9 (`proto9`, `minProto 9`)
 because world layout, discovery state and team/capture state change the wire
 format.
 
-Two deliverables, one shared foundation:
+Two deliverables, one shared foundation. **Both modes exist in all three
+play types** (owner direction 2026-12-26):
+
+|  | Singleplayer | Multiplayer (public) | Room code (private) |
+|---|---|---|---|
+| **Arena** | Solo + 8 local bots, 8-planet system | Public Arena room, server bots fill | Private Arena room by code |
+| **Solar Conquest** | Solo + team bots both sides, 8-planet systems | Public Conquest queue/room, bots fill teams | Private Conquest room by code, teams by join order/host |
+
+Mode (Arena/Conquest) and play type (single/multi/room) are independent
+choices on the menu. Room codes carry the mode; joining a code joins that
+mode. Singleplayer Conquest must be fully playable with bots on both teams.
 
 1. **Arena (default mode):** full 8-planet solar system. Mercury → Neptune
    orbit the star. Earth orbit is reserved for player/bot spawns (no NPC
