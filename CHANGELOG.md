@@ -9,6 +9,31 @@ clients older than `minProto` are told to reload.
 > "Deployed" means Pages + API build ids were checked live. It does not mean
 > the user has accepted the feel in play; acceptance is stated separately.
 
+## 2026-12-27-beta1-moon1
+
+- Moon slots: the +3 captured-moon slots are tracked by index (`moonSlots`,
+  synced + restored; mass growth appends planet slots after them), marked
+  with a dashed pale ring + crescent. Sandbox starts with an owned moon,
+  moon slots 13-15, Gravity Tractor on a planet slot, energy 574 vs 450.
+- Moon building modifiers (moon slots only): Extractor 2.8→4.2, Ultra
+  7.5→11.25 minerals/s; Gas Condenser 1.05→0.63 (belt 2.1→1.26);
+  Observatory vision 1600→2200; Wind 75/100/125→25/35/45; Geothermal
+  marginals halved (planet plants take first marginals, moon plants later
+  ones halved); Solar ×1.5; Kinetic/Twin/Laser zero recoil; Rocket launch
+  30/15→18/9; Satellite launch 40/10→24/6 and spin-orbits the moon
+  (moon.r+40) before escape, inheriting moon orbital velocity (owner +
+  95 tangent) + 150, escape paths crossing the owner disc rejected;
+  Collector +50%; Battery capacity −20%. Gravity Tractor banned on moon
+  (build, armed-card and drag-swap blocked).
+- Battery upgrade: Battery → High-Capacity Battery (building 34), upgrade
+  450 minerals/100 gas, capacity 12000mAs (9600 on moon), build cost
+  150/75, same tank art with bright yellow `#ffe600` charge core. All
+  battery sites count 14+34 (client + Worker).
+- Moon capture fix: field radius is now surface-relative
+  (planetRadius+260, was centre 260 leaving a 12-unit shell at max size);
+  rate by surface distance, clamped ≥0.5/s inside the field; field visual
+  boundary/rings match.
+
 ## Current: proto8 (almost finished)
 
 **Latest build:** `2026-12-26-proto8-fuelcap`, protocol 8.
