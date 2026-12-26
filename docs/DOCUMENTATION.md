@@ -5,7 +5,7 @@
 clone/remote URLs).
 **Live:** https://planetar-io-replica.pages.dev/
 **API:** https://planetar-api.tsaisteven1119.workers.dev/health
-**Current build:** `2026-12-26-proto8-fuelcap`, protocol 8, minProto 8.
+**Current build:** `2026-12-26-proto8-satbalance`, protocol 8, minProto 8.
 **Status:** proto8 almost finished; Beta 1 in preparation/design.
 
 Related: [`../README.md`](../README.md) ·
@@ -147,9 +147,9 @@ vanilla weapon damage was not isolated in decompilation.
 | Machine Gun | 12 | 0.12s | — |
 | Laser Turret | 5/tick | 0.10s tick | 1 gas/s per laser while firing |
 | Rocket Launcher | 100, splash 50: 100→25 | 4s | 30 minerals + 15 gas + 600mAs spike, Battery required |
-| Satellite | 10 | 0.8s | Production 40m + 10g, 90s life, cap 3/launcher |
+| Satellite | 6 | 0.8s | Production 40m + 10g, 90s life, cap 3/launcher; exploration-first, battle weaker than Fighter Drone |
 | Mining Drone | +0.8 minerals/s | — | Production 30m, 90s life, cap 3 |
-| Fighter Drone | 8 | 0.8s | Production 45m, 90s life, cap 3 |
+| Fighter Drone | 12 | 0.8s | Production 45m, 90s life, cap 3; the dedicated battle unit |
 | Energy Shield | Blocks 25% | Passive tech | Upkeep 4 minerals/s; off at 0, recharge at 20 |
 
 - Manual fire: every turret whose arc can aim at the cursor fires on its own

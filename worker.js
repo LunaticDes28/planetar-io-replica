@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-fuelcap';
+const BUILD='2026-12-26-proto8-satbalance';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -289,7 +289,7 @@ function freshBots(){let names=pickBotDefs().map(d=>d[0]),placed=[];
 const EVENT_RULES={
  bullet:{cap:15,slots:[10,11],range:820},mg:{cap:15,slots:[11],range:820},
  laser:{cap:20,slots:[12],range:870},rocket:{cap:120,slots:[20],range:1800},
- sat:{cap:40,slots:[19],range:1600},drone:{cap:8,slots:null,range:1600},collision:{cap:120,slots:null,range:320}}; // collision range = sum of planet radii + margin, computed per pair
+ sat:{cap:40,slots:[19],range:1600},drone:{cap:12,slots:null,range:1600},collision:{cap:120,slots:null,range:320}}; // collision range = sum of planet radii + margin, computed per pair
 function normalizeSrc(src){
  src=String(src||'').toLowerCase();
  if(src.includes('collision'))return'collision';
@@ -610,8 +610,8 @@ export class Room{
      else{let sd=(cand.tech||[]).includes(12)&&cand.min>0&&cand.shieldOn!==false?dmg*.75:dmg;cand.hp=Math.max(0,cand.hp-sd);queueKick(cand,mom.dvx,mom.dvy)}return true};
     if(fight&&countId(b.slots,12)&&b.tech.includes(7)&&b.laserCd<=0){let _n=countId(b.slots,12),_hit=false;for(let _k=0;_k<_n;_k++){if(b.gas<.1)break;if(botHit(5,'laser',.95,[12],.5)){b.gas-=.1;_hit=true}}if(_hit)b.laserCd=.1/Math.max(eff,.05);else{b.laserCd=.3}} // laser gas 1/s per laser // laser slot arc only, kinetic arc does not authorize
     if(fight&&countId(b.slots,20)&&b.tech.includes(11)&&b.rocketCd<=0&&dd<900){if(b.min<30||b.gas<15||!rocketSpikeReady(b))b.rocketCd=.4;else if(botHit(100,'rocket',.7,[20],2.2)){b.min-=30;b.gas-=15;b.batteryCharge-=ROCKET_SPIKE;b.rocketCd=4}else{b.rocketCd=.4}} // rocket 30 minerals + 15 gas + 600mAs spike // spike consumed only on actual launch, not arc-blocked
-    if(countId(b.slots,19)&&b.tech.includes(9)&&(b.satLife||[]).length&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.8;botHit(10,'satellite',.8,null,0)}
-    b.droneCd=(b.droneCd||0)-h;if(b.tech.includes(14)&&(b.fightDrones||[]).length&&b.droneCd<=0&&dd<700&&eff>.3){b.droneCd=.8;botHit(8,'drone',.8,null,0)}
+    if(countId(b.slots,19)&&b.tech.includes(9)&&(b.satLife||[]).length&&b.satCd<=0&&dd<700&&eff>.3){b.satCd=.8;botHit(6,'satellite',.8,null,0)}
+    b.droneCd=(b.droneCd||0)-h;if(b.tech.includes(14)&&(b.fightDrones||[]).length&&b.droneCd<=0&&dd<700&&eff>.3){b.droneCd=.8;botHit(12,'drone',.8,null,0)}
     let battleWant=null;
     let botR=Math.hypot(b.x,b.y),tgtR=Math.hypot(cand.x,cand.y);
     if(b.stance==='flee')battleWant=[-ux,-uy];
@@ -675,7 +675,7 @@ export class Room{
   // damage event arrived, enemy human bullets were never rendered.
   let list=Array.isArray(p.shots)?p.shots.slice(0,40):[];
   const W={bullet:{slots:[10,11],dmg:15,life:2.2},laser:{slots:[12],dmg:5,life:0},
-   rocket:{slots:[20],dmg:100,life:12},satellite:{slots:[19],dmg:10,life:1.6},drone:{slots:[],tech:14,dmg:8,life:1.6}};
+   rocket:{slots:[20],dmg:100,life:12},satellite:{slots:[19],dmg:6,life:1.6},drone:{slots:[],tech:14,dmg:12,life:1.6}};
   for(let sh of list){
    if(!sh||!W[sh.src]||!sh.uid)continue;
    let rule=W[sh.src];

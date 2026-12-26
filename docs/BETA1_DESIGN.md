@@ -135,6 +135,11 @@ Mechanic:
 - **Observatory:** while built, slowly scans: reveals bearing (direction
   wedge) to the nearest undiscovered planet, then exact orbit ring after
   sustained scan. Observatory finally gets a real job.
+- **Satellite = exploration first, battle second.** Satellite battle damage
+  (6 / 0.8s = 7.5 DPS) is deliberately weaker than Fighter Drone
+  (12 / 0.8s = 15 DPS). You build satellites to find planets and watch space;
+  you build fighter drones to fight. Beta 1 exploration value must stay
+  ahead of satellite battle value in every balance pass.
 - **Satellite probe:** a satellite can be sent on a discovery burn: it leaves
   orbit toward a chosen bearing, travels, and pings back anything within its
   sensor radius — exact position, name, orbit. Probe is consumed. This is

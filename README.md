@@ -7,7 +7,7 @@ rockets, satellites and drones — and do not fall into the sun.
 
 - **Play:** https://planetar-io-replica.pages.dev/
 - **Multiplayer API:** https://planetar-api.tsaisteven1119.workers.dev/health
-- **Current build:** `2026-12-26-proto8-fuelcap` (protocol 8)
+- **Current build:** `2026-12-26-proto8-satbalance` (protocol 8)
 - **Status:** proto8 almost finished. Beta 1 preparation has started:
   full 8-planet Arena solar system + a new two-solar-system team conquest mode.
   See [`docs/BETA1_DESIGN.md`](docs/BETA1_DESIGN.md).
@@ -48,9 +48,9 @@ public Multiplayer, and private Room code.
 | Machine Gun | 12 damage, 0.12s |
 | Laser Turret | 5 damage per 0.10s tick, 1 gas/s per laser while firing |
 | Rocket | 100 damage, splash radius 50 decaying 100 → 25, 4s cooldown, 30 minerals + 15 gas + 600mAs battery spike |
-| Satellite | 10 damage / 0.8s; production 40 minerals + 10 gas, 90s life, cap 3/launcher |
+| Satellite | 6 damage / 0.8s (exploration-first, weaker in battle than Fighter Drone); production 40 minerals + 10 gas, 90s life, cap 3/launcher |
 | Mining Drone | 30 minerals, 90s life, cap 3, +0.8 minerals/s |
-| Fighter Drone | 45 minerals, 90s life, cap 3, 8 damage / 0.8s |
+| Fighter Drone | 45 minerals, 90s life, cap 3, 12 damage / 0.8s (the battle unit) |
 | Energy Shield | Blocks 25% damage; upkeep 4 minerals/s; off at 0 minerals, recharges at 20 |
 | Converter heal | Mass 15 HP/s, Quantum 22 HP/s, gas + energy efficiency required |
 | Geothermal Plant | 180 energy at full HP → 0 at 20% HP and below |
