@@ -461,3 +461,46 @@ Calibration targets:
 
 Next score sources to add with Conquest: planet capture, star capture
 progress checkpoints, kills scaled by victim score, team score total.
+
+## Landing, moons, research expansion
+
+- **Landing:** park on a discovered planet (close + slow relative speed,
+  no thrust) to land. Landed extraction: special resource 4x orbit rate
+  plus minerals. Thrust takes off. Landed = exposed target, no hiding.
+- **Roaming moons:** 6 moons roam the system. Stay within 260 for 10s to
+  capture. Captured moon orbits you and grants **+3 building slots**.
+  **Limit 1 moon per player.** Stealable: another player can capture it
+  off you the same way, you lose the 3 slots. Death releases it.
+- **Research expansion (expedition branch, next):** Landing Gear
+  (faster extraction), Moon Tether (faster capture, moon shield),
+  Deep Scan (observatory reveals outer planets faster), Expedition
+  Tanks (fuel cap +), Solar Sails (Collector range), Anchor Warfare
+  (capture structures faster). Each unlocks a verb, not just +stats.
+
+## Conquest star structures, spacing, the void between
+
+Conquest suns are artificially modified: **you do not capture the sun
+directly. Each sun has 3 orbiting Stellar Anchors, conquer all 3.**
+
+1. **Aegis Anchor** — shield pylon. While enemy-held, other anchors take
+   half capture speed. Subtle self-defence: slow pulse that pushes
+   attackers outward.
+2. **Lance Anchor** — defence turret. Slow, telegraphed laser shots at
+   the nearest attacker in ring. Dodgeable, not aimbot.
+3. **Crown Anchor** — control core. Capture last, longest hold.
+
+Capture each anchor with the same ring rule: stay in its ring,
+defender entry pauses, checkpoints lock. All 3 = system conquered.
+Anchors orbit at r 800 / 1000 / 1200, spaced 120 degrees, so attackers
+must rotate around the star and defenders must choose where to stand.
+
+**Spacing:** Conquest systems are compressed (Neptune ~6000) with star
+centres **14,000 apart**. Earth-to-enemy-anchors is roughly 12,000 units:
+about 3 minutes at cruise, less with slingshots. Long enough that an
+attack is a commitment, short enough that respawn defence matters.
+
+**Between the systems: the Void.** A 2,000-wide band with no star
+gravity dominance: roaming moons, asteroid fields, gas nebula pockets
+(refuel ambush points), and derelict structures. Crossing is where
+expeditions get intercepted. Midpoint gravity cancels: drift, plan,
+burn.
