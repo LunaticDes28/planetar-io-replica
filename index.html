@@ -117,7 +117,7 @@ input{-webkit-user-select:text;user-select:text;font:700 16px Ubuntu;padding:8px
 <div id=converter class=out><div class=bar><i></i><span></span></div></div><div id=msg class=out></div><div id=chatLog></div><input id=chatInput maxlength="120" placeholder="Chat — Enter to send, Tab team/all" style="display:none"><button type=button id=netBanner></button><div id=termPop style="pointer-events:auto;display:none;position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);align-items:center;justify-content:center"><div class=sheet style="background:#1c222b;border-radius:14px;padding:22px 26px;text-align:center;color:#fff;max-width:340px"><h2 style="margin:0 0 8px">Terminate session?</h2><p style="opacity:.85">This planet is deleted fully. Refresh or rejoin starts a new session.</p><button id=termYes style="background:#a32727;color:#fff;padding:10px 18px;border-radius:9px;margin-right:8px">Terminate</button><button id=termNo style="padding:10px 18px;border-radius:9px">Cancel</button></div></div><div id=death><div class=sheet><h2 id=deathTitle>Planet destroyed</h2><p id=deathCause></p><p id=deathStats></p><div id=deathProg></div><div id=deathTech></div><button id=respawnBtn>Respawn</button><button id=deathMenuBtn>Menu</button></div></div><div id=fps class=out style="position:absolute;right:12px;bottom:12px;font-size:13px;opacity:.85"></div><pre id=prof style="display:none;position:absolute;left:8px;bottom:140px;z-index:9;background:rgba(0,0,0,.78);color:#0f0;font:11px/1.3 monospace;padding:6px 8px;pointer-events:none;border:1px solid #333;margin:0"></pre>
 </div>
 <script>
-window.__BUILD_ID__='2026-12-26-beta1-defart1';const API="https://planetar-api.tsaisteven1119.workers.dev";
+window.__BUILD_ID__='2026-12-27-beta1-defarc1';const API="https://planetar-api.tsaisteven1119.workers.dev";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});let W,H,DPR=1;function rs(){let nd=Math.min(devicePixelRatio||1,2),nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H&&nd===DPR&&cv.width)return;DPR=nd;W=nw;H=nh;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium'}addEventListener('resize',rs);rs();
 const SUN_R=1400,PLANET_R=50,BELT_R=11000,BELT_W=1600,MAX_SLOTS=15,FAR_R=50000,FAR_RAMP=1500,FAR_DPS=100;
 const TEAM_COLS=['#ff5a5a','#4da3ff','#35c759'],TEAM_NAMES=['Red','Blue','Green'];
@@ -348,6 +348,8 @@ function droneSpr(core){return g=>{let pts=[];for(let k=0;k<6;k++){let a=k*Math.
 sprite('droneMine',droneSpr('#e5484d'));
 sprite('droneFight',droneSpr('#59d7f2'));
 sprite('b31',g=>{poly(g,'#4e5963',[[0,0],[36,54],[-36,54]]);rect(g,'#7d8b96',-12,-36,24,56);circ(g,'#7d8b96',0,28,15.53)}); // tri sides tangent to bearing ball r15.53@cy28
+sprite('b31base',g=>{poly(g,'#4e5963',[[0,0],[36,54],[-36,54]])});
+sprite('b31gun',g=>{rect(g,'#7d8b96',-12,-36,24,56);circ(g,'#7d8b96',0,28,15.53)});
 sprite('b32',g=>{rect(g,'#ffd23d',-23,-28,46,20);rect(g,'#9aa7b1',-23,-8,46,58)});
 sprite('b33',g=>{rect(g,'#7d8b96',-40,30,80,16);poly(g,'#b8e6f2',[[-14,-38],[14,-38],[26,30],[-26,30]]);poly(g,'#59d7f2',[[-19,2],[19,2],[26,30],[-26,30]]);circ(g,'#ffffff',-6,16,5);circ(g,'#ffffff',8,22,4)});
 const TECH=[
@@ -649,6 +651,7 @@ function groundSink(id,p){let ss=slotSize(p),sc=(ss/38)*(76/128),tang=(BASE_HALF
 // Slot outward normal angle a; sprite local -y = outward. Barrel direction after
 // rotating sprite by delta in slot frame = a+delta (verified in harness, dot>0.99).
 const TURRET_ARC=80*Math.PI/180; // +-80deg from slot outward normal; outside = NO FIRE (no clamped shot)
+const DEF_ARC=120*Math.PI/180; // Defense Turret bearing arc +-120deg (240deg total, vs manual +-80): tri base + ball bearing
 function wrapAng(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 function slotAngle(p,i,render){let nn=Math.max(1,(p.slots||[]).length);
  return -Math.PI/2+i*6.283185307179586/nn+((render?(p.rrot??p.rot):p.rot)||0)}
@@ -689,7 +692,9 @@ function nearestTurret(p,aim,ids){let best=-1,bd=1e9;
 // recoil escape. Transition to sway slews smooth.
 function barrelDelta(p,i,render){
  let target=Math.sin(performance.now()/750+i*1.93)*.45,aiming=false; // idle sway
- if(p.aimPoint&&Number.isFinite(p.aimPoint.x)&&[10,11,12].includes(p.slots[i])){
+ if(p.slots[i]===31&&p.defAim&&performance.now()<p.defAim.until){let bb=turretBall(p,i,render),aa=Math.atan2(p.defAim.y-bb.y,p.defAim.x-bb.x);
+  if(Math.abs(wrapAng(aa-slotAngle(p,i,render)))<=DEF_ARC){target=wrapAng(aa-slotAngle(p,i,render));aiming=true}}
+ else if(p.aimPoint&&Number.isFinite(p.aimPoint.x)&&[10,11,12].includes(p.slots[i])){
   let aa=turretAimAngle(p,i,p.aimPoint.x,p.aimPoint.y,render); // barrel faces clicked/target point from its own mouth
   if(Math.abs(wrapAng(aa-slotAngle(p,i,render)))<=TURRET_ARC){target=wrapAng(aa-slotAngle(p,i,render));aiming=true}}
  else if(Number.isFinite(p.aimAng)&&[10,11,12].includes(p.slots[i])&&Math.abs(wrapAng(p.aimAng-slotAngle(p,i,render)))<=TURRET_ARC){
@@ -1101,6 +1106,8 @@ if(id){ctx.translate(0,groundSink(id,p)/(ss/38));let tNow=performance.now(),powe
   }else drawSpr('drill'+id,0,0,76);
  }else if(id>=10&&id<=12){let bd2=barrelDelta(p,i,true); // barrel exact aim in arc, idle sway out of arc (no clamp pointing)
   ctx.save();ctx.translate(0,16.625);ctx.rotate(bd2);drawSpr('b'+id,0,-16.625,76);ctx.restore();
+ }else if(id===31){drawSpr('b31base',0,0,76);let bd2=barrelDelta(p,i,true); // tri base fixed, barrel+ball rotate on bearing within +-120deg arc
+  ctx.save();ctx.translate(0,16.625);ctx.rotate(bd2);drawSpr('b31gun',0,-16.625,76);ctx.restore();
  }else drawSpr('b'+id,0,0,76);
  if(id===19){let open=Math.max(0,Math.min(1,(p.satAnim||0)>0&&p.satSlot===i?Math.sin(Math.min(1,p.satAnim/1.4)*Math.PI):0))*18; // gate opens, satellite emerges, gate closes
   for(let side=-1;side<=1;side+=2){let x0=(side<0?-23:0)+side*open;ctx.save();ctx.beginPath();ctx.rect(x0,-9,23,10);ctx.clip();
@@ -2135,10 +2142,13 @@ for(let owner of[me,...(room?[]:bots)]){if(owner===me&&dead)continue;
 // Defense Turret: auto-intercept rockets, then fighter drones, then satellites. Never planets.
 for(let owner of[me,...(room?[]:bots)]){let n=counts(owner,31);if(!n)continue;
  owner.defCd=(owner.defCd||0)-dt;
- if(owner.defCd<=0){let pools=[rockets.filter(r=>r.owner!==owner&&!(owner.team>=0&&r.owner&&r.owner.team===owner.team)),drones.filter(q=>q.owner!==owner&&q.kind==='fight'),satellites.filter(q=>q.owner!==owner)];
-  let tgt=null;for(let pool of pools){for(let q of pool){if(Math.hypot(q.x-owner.x,q.y-owner.y)<320+planetRadius(owner)){tgt=q;break}}if(tgt)break}
-  if(tgt){owner.defCd=.3/n;tgt.hp=(tgt.hp===undefined?30:tgt.hp)-10;tgt.flash=.12;
-   let si=owner.slots.indexOf(31),ball=si>=0?turretBall(owner,si,false):{x:owner.x,y:owner.y};
+ {let pools=[rockets.filter(r=>r.owner!==owner&&!(owner.team>=0&&r.owner&&r.owner.team===owner.team)),drones.filter(q=>q.owner!==owner&&q.kind==='fight'),satellites.filter(q=>q.owner!==owner)];
+  let tgt=null,si=-1,bestD=1e9;for(let pool of pools){for(let q of pool){if(Math.hypot(q.x-owner.x,q.y-owner.y)>=320+planetRadius(owner))continue;
+    for(let i=0;i<owner.slots.length;i++){if(owner.slots[i]!==31)continue;let bb=turretBall(owner,i,false),dd=Math.abs(wrapAng(Math.atan2(q.y-bb.y,q.x-bb.x)-slotAngle(owner,i)));
+     if(dd<=DEF_ARC&&dd<bestD){bestD=dd;tgt=q;si=i}}}if(tgt)break}
+  if(tgt)owner.defAim={x:tgt.x,y:tgt.y,until:performance.now()+900};
+  if(tgt&&owner.defCd<=0){owner.defCd=.3/n;tgt.hp=(tgt.hp===undefined?30:tgt.hp)-10;tgt.flash=.12;
+   let ball=turretBall(owner,si,false);
    let SPD=2800,dist=Math.hypot(tgt.x-ball.x,tgt.y-ball.y),travel=dist/SPD;
    let ax=tgt.x+(tgt.vx||0)*travel,ay=tgt.y+(tgt.vy||0)*travel,ad=Math.hypot(ax-ball.x,ay-ball.y)||1;
    bullets.push({owner,dmg:0,src:'defense',x:ball.x,y:ball.y,px:ball.x,py:ball.y,vx:(ax-ball.x)/ad*SPD,vy:(ay-ball.y)/ad*SPD,life:travel+.03,age:0});
