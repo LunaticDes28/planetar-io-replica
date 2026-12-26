@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-beta1-icons2';
+const BUILD='2026-12-26-beta1-mass1';
 const PROTO_VER=9,MIN_PROTO_VER=9; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=999,SUN_R=900,MAX_SLOTS=15,FAR_R=36800,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -78,7 +78,7 @@ function extrapolated(v,now){
  out.hp=hp;
  if(!dead&&(countId(v.slots,5)||countId(v.slots,6))&&out.gas>0){
   out.hp=Math.min(1000+25*Math.max(0,Math.min(15,(out.slots||[]).length)-5),out.hp+ea*((out.slots||[]).includes(6)?22:15)*eff); // converter heal, never resurrects dead
-  out.mass=Math.min(140625,(v.mass||15626)+ea*eff*(countId(v.slots,5)*320+countId(v.slots,6)*416));
+  out.mass=Math.min(140625,(v.mass||15626)+ea*eff*(countId(v.slots,5)*320+countId(v.slots,6)*416)*(5/Math.max(5,(v.slots||[]).length)));
   let target=slotLevel(out.mass).slots;
   out.slots=[...(v.slots||[])];
   while(out.slots.length<target)out.slots.push(0)}
