@@ -1,4 +1,4 @@
-const BUILD='2026-12-26-proto8-hpfix';
+const BUILD='2026-12-26-proto8-geo';
 const PROTO_VER=8,MIN_PROTO_VER=8; // proto5: gravity g=558/r^0.7+7exp(-(r-575)/420), upgrade costs, bot battle AI; old clients 426 reloadRequired, arena never killed
 const MAX_REAL=12,SUN_R=525,MAX_SLOTS=15,FAR_R=6000,FAR_RAMP=1500,FAR_DPS=100;
 function farDps(d){let t=Math.max(0,Math.min(1,(d-FAR_R)/FAR_RAMP));return FAR_DPS*t*t*(3-2*t)} // parity client: smoothstep 0@6000 -> 50@6750 -> 100@7500+
@@ -84,7 +84,7 @@ function extrapolated(v,now){
  if(out.upgLeft!==undefined)out.upgLeft=dead?0:Math.max(0,out.upgLeft-ea);
  return out;
 }
-function cleanSlots(v){return Array.isArray(v)?v.slice(0,MAX_SLOTS).map(x=>{x=+x|0;return x>=0&&x<=20?x:0}):Array(5).fill(0)}
+function cleanSlots(v){return Array.isArray(v)?v.slice(0,MAX_SLOTS).map(x=>{x=+x|0;return x>=0&&x<=21?x:0}):Array(5).fill(0)} // 21=Geothermal Plant (was capped 20: sanitized to empty)
 function cleanTech(v){return Array.isArray(v)?[...new Set(v.map(x=>+x|0).filter(x=>x>=1&&x<=16))].slice(0,16):[]}
 function respawnFixedTech(deathSlots){deathSlots=deathSlots|0;return deathSlots>=13?[1,2,10,16]:deathSlots>=10?[1,2]:[]} // death >=10 Mass+Gas, >=13 +Thrusters+Fuel Collection; derived from death slots, client tech list ignored
 function respawnSlotsFor(d){d=Math.max(5,Math.min(MAX_SLOTS,d|0||5));return d>=15?9:5+Math.round((d-5)/3)} // death5-15 -> 5,5,6,6,6,7,7,7,8,8,9
